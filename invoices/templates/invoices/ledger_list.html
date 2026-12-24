@@ -1,319 +1,3142 @@
 {% extends 'invoices/base.html' %}
+{% load static %}
 
 {% block content %}
-<div class="container-fluid py-4" id="ledger-wrapper">
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-5 animate-fade-in gap-3">
-        <div>
-            <h2 class="fw-bold text-navy mb-1" style="letter-spacing: -1px;">General Ledger</h2>
-            <p class="text-muted mb-0">Comprehensive financial audit trail of all transactions.</p>
-        </div>
-        <div class="d-flex gap-2">
-            <button onclick="window.print()" class="btn btn-outline-navy px-4 py-2 shadow-sm rounded-pill fw-bold w-100 w-md-auto">
-                <i class="fas fa-print me-2"></i> Print Report
-            </button>
-        </div>
-    </div>
+<div class="container-fluid px-0 animate-fade-in" id="executive-ledger-wrapper">
 
-    <div class="row mb-5 animate-fade-in">
-        <div class="col-12">
-            <div class="card border-0 shadow-sm rounded-4 p-3 p-md-4 bg-white">
-                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
-                    <h5 class="fw-bold text-navy mb-0">Collection Intelligence <span class="text-muted fw-normal small">({{ selected_currency }} YoY Comparison)</span></h5>
-                    <div class="small">
-                        <span class="me-3"><i class="fas fa-circle text-navy me-1"></i> Current Year</span>
-                        <span><i class="fas fa-circle text-gold me-1"></i> Previous Year</span>
+    <!-- EXECUTIVE COMMAND HEADER -->
+    <div class="card border-0 shadow-sm adaptive-card rounded-4 p-3 p-md-4 mb-4 no-print">
+        <div class="d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                    <span class="exec-kicker-pill">
+                        <i class="fas fa-book-open me-1"></i> Double-Entry Accounting
+                    </span>
+                    <span id="ledgerActiveSliceBadge" class="exec-slice-badge">
+                        {{ ledger_payload.currency }} &bull; {{ ledger_payload.period_label }}
+                    </span>
+                    <span id="ledgerLockBadge"
+                          class="badge rounded-pill px-2.5 py-1 fw-bold {% if not ledger_payload.active_lock_date %}d-none{% endif %}"
+                          style="background: rgba(239, 68, 68, 0.14); color: #DC2626; border: 1px solid rgba(239, 68, 68, 0.35); font-size: 0.66rem;">
+                        <i class="fas fa-lock me-1"></i>Closed Through <span id="ledgerLockDateText">{{ ledger_payload.active_lock_display }}</span>
+                    </span>
+                    <span id="ledgerSyncSpinner" class="small fw-bold d-none" style="color: var(--brand-secondary-ink, #9E721E);">
+                        <i class="fas fa-circle-notch fa-spin me-1"></i>Syncing...
+                    </span>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3 ledger-title-row">
+                    <h4 class="fw-900 mb-0 dashboard-title">General Ledger &amp; Cashbook</h4>
+                    <button type="button"
+                            id="openLedgerGuideBtn"
+                            onclick="openLedgerGuideModal()"
+                            class="ledger-guide-trigger preserve-colors"
+                            data-guide-url="{% static 'docs/NanaBill General Ledger User Guide.pdf' %}"
+                            title="Read or download the NanaBill General Ledger User Guide">
+                        <span class="lg-beacon" aria-hidden="true"></span>
+                        <span class="lg-icon" aria-hidden="true"><i class="fas fa-book-open"></i></span>
+                        <span>User Guide</span>
+                        <span class="lg-tag">Read &amp; PDF</span>
+                    </button>
+                </div>
+
+                <p class="small text-muted mb-0 mt-1">
+                    Chart of Accounts (1010–5290), Cashbook, Expenses, Paystack Fees, Bank/MoMo Reconciliation &amp; Balanced Trial Balance.
+                </p>
+            </div>
+
+            <div class="ledger-controls-bar">
+                <!-- Segmented Currency Pills -->
+                <div class="exec-pill-group ledger-currency-group" role="group" aria-label="Select Ledger Currency">
+                    {% for curr in all_currencies %}
+                    <button type="button"
+                            class="exec-pill-btn {% if ledger_payload.currency == curr %}is-active{% endif %}"
+                            data-ledger-currency="{{ curr }}">
+                        <span>{{ curr }}</span>
+                        <span class="exec-activity-dot d-none" data-ledger-curr-dot="{{ curr }}" title="Has recorded transactions"></span>
+                    </button>
+                    {% endfor %}
+                </div>
+
+                <!-- Segmented Period Pills -->
+                <div class="exec-pill-group ledger-period-group" role="group" aria-label="Select Ledger Period">
+                    {% for p_key, p_label in all_periods %}
+                    <button type="button"
+                            class="exec-pill-btn {% if ledger_payload.period == p_key %}is-active{% endif %}"
+                            data-ledger-period="{{ p_key }}">
+                        {{ p_label }}
+                    </button>
+                    {% endfor %}
+                </div>
+
+                {% if ledger_payload.ledger_enabled %}
+                <div class="ledger-action-deck">
+                    <div class="ledger-action-primary-row">
+                        <button type="button"
+                                id="openExpenseModalBtn"
+                                onclick="openRecordExpenseModal()"
+                                class="btn btn-exec-primary preserve-colors px-3 py-2 fw-bold shadow-sm">
+                            <i class="fas fa-plus-circle me-1"></i> Expense
+                        </button>
+
+                        <button type="button"
+                                id="openStmtReconcileBtn"
+                                onclick="openStatementReconcileModal()"
+                                class="btn btn-exec-outline preserve-colors px-3 py-2 fw-bold shadow-sm"
+                                title="Import Bank or Mobile Money statement (CSV/PDF) to auto-reconcile Cashbook">
+                            <i class="fas fa-file-import me-1"></i> Auto-Reconcile
+                        </button>
+                    </div>
+
+                    <div class="ledger-action-utility-row">
+                        {% if is_workspace_owner %}
+                        <button type="button"
+                                id="openPeriodLockBtn"
+                                onclick="openPeriodLockModal()"
+                                class="btn btn-exec-outline preserve-colors px-3 py-2 fw-bold shadow-sm"
+                                title="Lock or unlock closed accounting months">
+                            <i class="fas fa-lock me-1"></i> Period Close
+                        </button>
+                        {% endif %}
+
+                        <button type="button"
+                                id="exportLedgerPdfBtn"
+                                onclick="exportLedgerPdfWithStopwatch()"
+                                class="btn btn-exec-export preserve-colors px-3 py-2 fw-bold shadow-sm">
+                            <i class="fas fa-file-pdf me-1"></i> PDF
+                        </button>
+                        <button type="button"
+                                id="exportLedgerCsvBtn"
+                                onclick="exportLedgerCsv()"
+                                class="btn btn-exec-outline preserve-colors px-3 py-2 fw-bold shadow-sm">
+                            <i class="fas fa-file-csv me-1"></i> CSV
+                        </button>
                     </div>
                 </div>
-                <div class="chart-container" style="position: relative; height: 40vh; min-height: 250px; width: 100%;">
-                    <canvas id="yoyChart"></canvas>
-                </div>
+                {% endif %}
             </div>
         </div>
-    </div>
 
-    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white animate-fade-in filter-card">
-        <form method="GET" class="row g-3 align-items-end">
-            <div class="col-md-3">
-                <label class="form-label small fw-bold text-navy">Currency</label>
-                <select name="currency" class="form-select rounded-pill border-light">
-                    {% for curr in all_currencies %}
-                        <option value="{{ curr }}" {% if selected_currency == curr %}selected{% endif %}>{{ curr }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-bold text-navy">Start Date</label>
-                <input type="date" name="start_date" class="form-control rounded-pill border-light" value="{{ start_date|default:'' }}">
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-bold text-navy">End Date</label>
-                <input type="date" name="end_date" class="form-control rounded-pill border-light" value="{{ end_date|default:'' }}">
-            </div>
-            <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-navy-action px-4 flex-grow-1 rounded-pill fw-bold text-white" style="background-color: var(--ugc-navy);">
-                    <i class="fas fa-filter me-2"></i> Filter Ledger
+        <!-- ACCOUNTANT WORKSPACE TABS -->
+        <div class="mt-3 pt-3 ledger-tabs-bar" style="border-top: 1px solid rgba(148, 163, 184, 0.2);">
+            <div class="exec-pill-group ledger-tabs-group" role="tablist" aria-label="Ledger Views">
+                <button type="button" class="exec-pill-btn {% if ledger_payload.tab == 'journal' %}is-active{% endif %}" data-ledger-tab="journal">
+                    <i class="fas fa-list-alt"></i> General Ledger
                 </button>
-                <a href="{% url 'ledger_list' %}" class="btn btn-light px-3 rounded-pill border shadow-sm">
-                    <i class="fas fa-redo"></i>
-                </a>
+                <button type="button" class="exec-pill-btn {% if ledger_payload.tab == 'cashbook' %}is-active{% endif %}" data-ledger-tab="cashbook">
+                    <i class="fas fa-wallet"></i> Cashbook &amp; Reconciliation
+                </button>
+                <button type="button" class="exec-pill-btn {% if ledger_payload.tab == 'trial_balance' %}is-active{% endif %}" data-ledger-tab="trial_balance">
+                    <i class="fas fa-balance-scale"></i> Trial Balance
+                </button>
             </div>
-        </form>
+
+            <span id="trialBalanceHeaderSeal" class="badge rounded-pill px-3 py-1.5 fw-bold preserve-colors"
+                  style="background: rgba(16, 185, 129, 0.14); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.35); font-size: 0.7rem;">
+                <i class="fas fa-check-double me-1"></i>Trial Balance: BALANCED
+            </span>
+        </div>
+
+        <!-- FILTER & SEARCH BAR -->
+        <div id="ledgerFilterRow" class="mt-3">
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-md-4 col-xl-2">
+                    <label for="ledgerSearchInput" class="form-label ledger-filter-label">Search</label>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text"
+                               id="ledgerSearchInput"
+                               name="ledger_search_q"
+                               class="form-control"
+                               autocomplete="off"
+                               autocapitalize="off"
+                               spellcheck="false"
+                               placeholder="Ref, Vendor, Client, Code..."
+                               value="{{ ledger_payload.q }}">
+                        <button type="button"
+                                id="ledgerSearchClearBtn"
+                                class="btn btn-outline-secondary {% if not ledger_payload.q %}d-none{% endif %}"
+                                title="Clear search"
+                                aria-label="Clear search">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-4 col-xl-2">
+                    <label for="ledgerClientFilter" class="form-label ledger-filter-label">Client Sub-Ledger</label>
+                    <select id="ledgerClientFilter" class="form-select form-select-sm fw-600">
+                        <option value="">Full Company Books</option>
+                        {% for cli in clients %}
+                        <option value="{{ cli.id }}" {% if ledger_payload.client_id == cli.id|stringformat:'s' %}selected{% endif %}>
+                            {{ cli.full_name }}{% if cli.index_number %} ({{ cli.index_number }}){% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-6 col-md-4 col-xl-2">
+                    <label for="ledgerTypeFilter" class="form-label ledger-filter-label">Entry Type</label>
+                    <select id="ledgerTypeFilter" class="form-select form-select-sm fw-600">
+                        <option value="all" {% if ledger_payload.entry_type == 'all' %}selected{% endif %}>All Postings</option>
+                        <option value="invoice" {% if ledger_payload.entry_type == 'invoice' %}selected{% endif %}>Invoices (AR Debit)</option>
+                        <option value="payment" {% if ledger_payload.entry_type == 'payment' %}selected{% endif %}>Payments (Inflow)</option>
+                        <option value="expense" {% if ledger_payload.entry_type == 'expense' %}selected{% endif %}>Operating Expenses</option>
+                        <option value="fee" {% if ledger_payload.entry_type == 'fee' %}selected{% endif %}>Paystack Processing Fees</option>
+                        <option value="reversal" {% if ledger_payload.entry_type == 'reversal' %}selected{% endif %}>Reversals (Contra)</option>
+                    </select>
+                </div>
+
+                <div class="col-6 col-md-4 col-xl-2">
+                    <label for="ledgerModeFilter" class="form-label ledger-filter-label">Payment Mode</label>
+                    <select id="ledgerModeFilter" class="form-select form-select-sm fw-600">
+                        <option value="all" {% if ledger_payload.mode == 'all' %}selected{% endif %}>All Modes</option>
+                        <option value="momo" {% if ledger_payload.mode == 'momo' %}selected{% endif %}>Mobile Money (MoMo)</option>
+                        <option value="card" {% if ledger_payload.mode == 'card' %}selected{% endif %}>Card</option>
+                        <option value="bank" {% if ledger_payload.mode == 'bank' %}selected{% endif %}>Bank Transfer</option>
+                        <option value="cash" {% if ledger_payload.mode == 'cash' %}selected{% endif %}>Cash</option>
+                    </select>
+                </div>
+
+                <div class="col-6 col-md-4 col-xl-2">
+                    <label for="ledgerReconFilter" class="form-label ledger-filter-label">Reconciliation</label>
+                    <select id="ledgerReconFilter" class="form-select form-select-sm fw-600">
+                        <option value="all" {% if ledger_payload.recon == 'all' %}selected{% endif %}>All Statuses</option>
+                        <option value="reconciled" {% if ledger_payload.recon == 'reconciled' %}selected{% endif %}>Reconciled Only</option>
+                        <option value="pending" {% if ledger_payload.recon == 'pending' %}selected{% endif %}>Unreconciled Only</option>
+                    </select>
+                </div>
+
+                <div class="col-6 col-md-4 col-xl-1">
+                    <label for="ledgerSortFilter" class="form-label ledger-filter-label">Order</label>
+                    <select id="ledgerSortFilter" class="form-select form-select-sm fw-600">
+                        <option value="desc" {% if ledger_payload.sort == 'desc' %}selected{% endif %}>Newest</option>
+                        <option value="asc" {% if ledger_payload.sort == 'asc' %}selected{% endif %}>Oldest</option>
+                    </select>
+                </div>
+
+                <div class="col-6 col-md-4 col-xl-1 d-grid">
+                    <button type="button" id="ledgerResetBtn" class="btn btn-sm btn-outline-secondary fw-bold" title="Reset filters">
+                        <i class="fas fa-redo"></i>
+                    </button>
+                </div>
+
+                <!-- Custom Date Range Row -->
+                <div id="ledgerCustomDateRow" class="col-12 mt-2 {% if ledger_payload.period != 'custom' %}d-none{% endif %}">
+                    <div class="d-flex flex-wrap align-items-end gap-2 p-2.5 rounded-3" style="background: rgba(212, 175, 55, 0.08); border: 1px dashed rgba(212, 175, 55, 0.45);">
+                        <div>
+                            <label for="ledgerStartDate" class="form-label ledger-filter-label mb-1">Start Date</label>
+                            <input type="date" id="ledgerStartDate" class="form-control form-control-sm" value="{{ ledger_payload.start_date }}">
+                        </div>
+                        <div>
+                            <label for="ledgerEndDate" class="form-label ledger-filter-label mb-1">End Date</label>
+                            <input type="date" id="ledgerEndDate" class="form-control form-control-sm" value="{{ ledger_payload.end_date }}">
+                        </div>
+                        <button type="button" id="ledgerApplyDatesBtn" class="btn btn-sm btn-exec-export preserve-colors px-3 fw-bold">
+                            <i class="fas fa-check me-1"></i>Apply Dates
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Search Status Strip (Always Visible Above KPI Cards) -->
+                <div id="ledgerSearchStatusBar" class="col-12 mt-2 d-none">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2 rounded-3 small fw-700"
+                         style="background: rgba(14, 165, 233, 0.1); border: 1px solid rgba(14, 165, 233, 0.35);">
+                        <span id="ledgerSearchStatusText" class="adaptive-text-main"></span>
+                        <button type="button" id="ledgerSearchStatusClearBtn" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold" style="font-size: 0.72rem;">
+                            <i class="fas fa-times me-1"></i>Clear Search
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <div class="row g-4 mb-5 animate-slide-up">
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-5 border-info">
-                <div class="card-body">
-                    <h6 class="text-muted text-uppercase fs-xs fw-bold mb-2">Opening Balance</h6>
-                    <h3 class="fw-bold text-navy">{{ selected_currency }} {{ opening_balance|floatformat:2 }}</h3>
+    <!-- 5 EXECUTIVE ACCOUNTING KPI CARDS -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl">
+            <div class="card border-0 shadow-sm p-3 adaptive-card kpi-card h-100" style="border-top: 3px solid #0EA5E9 !important;">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <small id="kpi1Label" class="kpi-label">Opening AR Balance</small>
+                    <i class="fas fa-forward kpi-icon" style="color: #0EA5E9;"></i>
                 </div>
+                <h4 id="ledgerKpiOpening" class="fw-900 mb-1 adaptive-text-main kpi-figure">
+                    {{ ledger_payload.currency }} {{ ledger_payload.opening_balance|floatformat:2 }}
+                </h4>
+                <small id="ledgerKpiOpeningNote" class="text-muted fw-600" style="font-size: 0.71rem;">
+                    {{ ledger_payload.opening_note }}
+                </small>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-5 border-navy">
-                <div class="card-body">
-                    <h6 class="text-muted text-uppercase fs-xs fw-bold mb-2">Period Billed</h6>
-                    <h3 class="fw-bold text-navy">{{ selected_currency }} {{ total_billed|floatformat:2 }}</h3>
+
+        <div class="col-12 col-sm-6 col-xl">
+            <div class="card border-0 shadow-sm p-3 adaptive-card kpi-card h-100" style="border-top: 3px solid #10B981 !important;">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <small class="kpi-label">Cash Inflows (Collected)</small>
+                    <i class="fas fa-arrow-down kpi-icon" style="color: #10B981;"></i>
                 </div>
+                <h4 id="ledgerKpiCredits" class="fw-900 mb-1 kpi-figure" style="color: #10B981;">
+                    {{ ledger_payload.currency }} {{ ledger_payload.period_credits|floatformat:2 }}
+                </h4>
+                <small id="ledgerKpiCreditsCount" class="text-muted fw-600" style="font-size: 0.71rem;">
+                    {{ ledger_payload.payment_count }} receipt(s) &bull; Billed: {{ ledger_payload.currency }} {{ ledger_payload.period_debits|floatformat:2 }}
+                </small>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-5 border-success">
-                <div class="card-body">
-                    <h6 class="text-muted text-uppercase fs-xs fw-bold mb-2">Period Received</h6>
-                    <h3 class="fw-bold text-success">{{ selected_currency }} {{ total_received|floatformat:2 }}</h3>
+
+        <div class="col-12 col-sm-6 col-xl">
+            <div class="card border-0 shadow-sm p-3 adaptive-card kpi-card h-100" style="border-top: 3px solid #DC2626 !important;">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <small class="kpi-label">Expenses &amp; Fees</small>
+                    <i class="fas fa-arrow-up kpi-icon" style="color: #DC2626;"></i>
                 </div>
+                <h4 id="ledgerKpiOutflows" class="fw-900 mb-1 kpi-figure" style="color: #DC2626;">
+                    {{ ledger_payload.currency }} {{ ledger_payload.cash_outflows|floatformat:2 }}
+                </h4>
+                <small id="ledgerKpiOutflowsNote" class="text-muted fw-600" style="font-size: 0.71rem;">
+                    Ops: {{ ledger_payload.currency }} {{ ledger_payload.period_expenses|floatformat:2 }} &bull; Fees: {{ ledger_payload.currency }} {{ ledger_payload.period_fees|floatformat:2 }}
+                </small>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-5 border-gold">
-                <div class="card-body">
-                    <h6 class="text-muted text-uppercase fs-xs fw-bold mb-2">Closing Balance</h6>
-                    <h3 class="fw-bold text-navy">{{ selected_currency }} {{ outstanding_balance|floatformat:2 }}</h3>
+
+        <div class="col-12 col-sm-6 col-xl">
+            <div class="card border-0 shadow-sm p-3 adaptive-card kpi-card h-100" style="border-top: 3px solid #8B5CF6 !important;">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <small class="kpi-label">Net Cash Position</small>
+                    <i class="fas fa-vault kpi-icon" style="color: #8B5CF6;"></i>
                 </div>
+                <h4 id="ledgerKpiClosingCash" class="fw-900 mb-1 adaptive-text-main kpi-figure">
+                    {{ ledger_payload.currency }} {{ ledger_payload.closing_cash|floatformat:2 }}
+                </h4>
+                <small id="ledgerKpiCashNote" class="text-muted fw-600" style="font-size: 0.71rem;">
+                    Period Surplus: {{ ledger_payload.currency }} {{ ledger_payload.net_operating_surplus|floatformat:2 }}
+                </small>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-12 col-xl">
+            <div class="card border-0 shadow-sm p-3 adaptive-card kpi-card h-100" style="border-top: 3px solid var(--brand-secondary, #D4AF37) !important;">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <small class="kpi-label">Closing AR Balance</small>
+                    <i class="fas fa-balance-scale kpi-icon" style="color: var(--brand-secondary-ink, #9E721E);"></i>
+                </div>
+                <h4 id="ledgerKpiClosing" class="fw-900 mb-1 adaptive-text-main kpi-figure">
+                    {{ ledger_payload.currency }} {{ ledger_payload.closing_balance|floatformat:2 }}
+                </h4>
+                <small id="ledgerKpiReconSummary" class="text-muted fw-600" style="font-size: 0.71rem;">
+                    Reconciled: {{ ledger_payload.reconciled_cash_count }} / {{ ledger_payload.cashbook_count }} cash entries
+                </small>
             </div>
         </div>
     </div>
 
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden animate-slide-up" style="animation-delay: 0.1s;">
+    <!-- YEAR-OVER-YEAR COLLECTION INTELLIGENCE CHART -->
+    <div id="ledgerChartPanel" class="card border-0 shadow-sm adaptive-card exec-panel p-3 p-md-4 mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
+            <div>
+                <h6 class="fw-800 text-uppercase small mb-0 adaptive-text-main">
+                    <i class="fas fa-chart-area me-2" style="color: var(--brand-secondary-ink, #9E721E);"></i>Collection Intelligence
+                </h6>
+                <small id="yoyChartSubtitle" class="text-muted">
+                    {{ ledger_payload.currency }} Year-over-Year Monthly Verified Collections
+                </small>
+            </div>
+            <div class="d-flex align-items-center gap-3 small fw-700">
+                <span class="d-inline-flex align-items-center gap-1">
+                    <span id="yoyLegendCurDot" style="width: 10px; height: 10px; border-radius: 50%; background: var(--brand-primary, #002147); display: inline-block;"></span>
+                    <span id="yoyLegendCurText">{{ ledger_payload.yoy_chart.current_year_label }}</span>
+                </span>
+                <span class="d-inline-flex align-items-center gap-1">
+                    <span style="width: 10px; height: 10px; border-radius: 50%; background: #D4AF37; display: inline-block;"></span>
+                    <span id="yoyLegendPrevText">{{ ledger_payload.yoy_chart.prev_year_label }}</span>
+                </span>
+            </div>
+        </div>
+        <div style="position: relative; height: 225px; width: 100%;">
+            <canvas id="yoyChart"></canvas>
+        </div>
+    </div>
+
+    <!-- PANEL A: GENERAL LEDGER / CASHBOOK TABLE -->
+    <div id="ledgerEntriesCard" class="card border-0 shadow-sm adaptive-card exec-panel overflow-hidden">
+        <div class="card-header bg-transparent border-0 pt-3 px-4 pb-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h6 id="ledgerTableTitle" class="fw-800 text-uppercase small mb-0 adaptive-text-main">
+                    <i class="fas fa-list-alt me-2" style="color: var(--brand-secondary-ink, #9E721E);"></i>Double-Entry Transaction Journal
+                </h6>
+                <small id="ledgerTableMeta" class="text-muted">
+                    Click any reconciliation pill to verify against your Bank or Mobile Money statement
+                </small>
+            </div>
+            <span id="ledgerFilterNotice" class="badge rounded-pill d-none exec-soft-pill px-3 py-1 fw-bold" style="font-size: 0.7rem;">
+                Filtered View
+            </span>
+        </div>
+
         <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+            <div class="ledger-table-wrap">
+                <table class="table table-hover align-middle mb-0 ledger-mobile-table">
                     <thead>
-                        <tr class="bg-light">
-                            <th class="px-4 py-3 text-uppercase fs-xs fw-bold text-muted border-0">Date</th>
-                            <th class="px-4 py-3 text-uppercase fs-xs fw-bold text-muted border-0">Reference / Description</th>
-                            <th class="px-4 py-3 text-uppercase fs-xs fw-bold text-muted border-0">Type</th>
-                            <th class="px-4 py-3 text-uppercase fs-xs fw-bold text-muted border-0 text-end">Debit (Billed)</th>
-                            <th class="px-4 py-3 text-uppercase fs-xs fw-bold text-muted border-0 text-end">Credit (Paid)</th>
-                            <th class="px-4 py-3 text-uppercase fs-xs fw-bold text-muted border-0 text-end">Running Balance</th>
+                        <tr class="text-muted small">
+                            <th class="px-4 py-3 border-0">DATE</th>
+                            <th class="py-3 border-0">REFERENCE &amp; COUNTERPARTY</th>
+                            <th class="py-3 border-0">ACCOUNTING LEGS &amp; MODE</th>
+                            <th class="py-3 border-0 text-end">DEBIT</th>
+                            <th class="py-3 border-0 text-end">CREDIT</th>
+                            <th id="ledgerRunningColHeader" class="py-3 border-0 text-end">AR BALANCE</th>
+                            <th class="px-4 py-3 border-0 text-end">AUDIT / RECON</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        {% if config.auto_generate_ledger %}
-                            {% if not ledger_entries.has_previous %}
-                            <tr class="table-light">
-                                <td class="px-4 py-3 text-muted small">{{ start_date|default:"Beginning" }}</td>
-                                <td class="px-4 py-3"><div class="fw-bold text-navy">OPENING BALANCE</div></td>
-                                <td class="px-4 py-3"><span class="badge bg-secondary px-2 py-1">Forward</span></td>
-                                <td class="px-4 py-3 text-end">-</td>
-                                <td class="px-4 py-3 text-end">-</td>
-                                <td class="px-4 py-3 text-end fw-bold text-navy">{{ selected_currency }} {{ opening_balance|floatformat:2 }}</td>
-                            </tr>
-                            {% endif %}
+                    <tbody id="ledgerTableBody"></tbody>
+                </table>
+            </div>
+        </div>
 
-                            {% for entry in ledger_entries %}
-                            <tr>
-                                <td class="px-4 py-3 text-muted small">
-                                    {{ entry.date|date:"d M, Y" }}
-                                </td>
-                                <td class="px-4 py-3">
-                                    <div class="fw-bold text-navy mb-0">{{ entry.reference }}</div>
-                                    <div class="small text-muted">{{ entry.description }}</div>
-                                </td>
-                                <td class="px-4 py-3">
-                                    {% if entry.type == 'INVOICE' %}
-                                        <span class="badge bg-soft-navy text-navy px-2 py-1">Invoice</span>
-                                    {% else %}
-                                        <span class="badge bg-soft-success text-success px-2 py-1">Payment</span>
-                                    {% endif %}
-                                </td>
-                                <td class="px-4 py-3 text-end text-navy fw-medium">
-                                    {% if entry.type == 'INVOICE' %}
-                                        {{ selected_currency }} {{ entry.amount|floatformat:2 }}
-                                    {% else %}
-                                        <span class="text-light-gray">-</span>
-                                    {% endif %}
-                                </td>
-                                <td class="px-4 py-3 text-end text-success fw-medium">
-                                    {% if entry.type == 'PAYMENT' %}
-                                        {{ selected_currency }} {{ entry.amount|floatformat:2 }}
-                                    {% else %}
-                                        <span class="text-light-gray">-</span>
-                                    {% endif %}
-                                </td>
-                                <td class="px-4 py-3 text-end fw-bold text-navy">
-                                    {{ selected_currency }} {{ entry.running_balance|floatformat:2 }}
-                                </td>
-                            </tr>
-                            {% empty %}
-                            <tr>
-                                <td colspan="6" class="text-center py-5 text-muted">No transactions found in the ledger.</td>
-                            </tr>
-                            {% endfor %}
-                        {% else %}
-                            <tr>
-                                <td colspan="6" class="text-center py-5 text-muted">
-                                    <i class="fas fa-lock me-2"></i> Ledger generation is currently disabled.
-                                </td>
-                            </tr>
-                        {% endif %}
-                    </tbody>
+        <div id="ledgerPaginationFooter" class="px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-2 no-print" style="border-top: 1px solid rgba(148, 163, 184, 0.18);">
+            <small id="ledgerPageInfo" class="text-muted fw-700" style="font-size: 0.74rem;"></small>
+            <div id="ledgerPaginationControls" class="d-flex align-items-center gap-1 flex-wrap"></div>
+        </div>
+    </div>
+
+    <!-- PANEL B: TRIAL BALANCE & CHART OF ACCOUNTS -->
+    <div id="trialBalanceCard" class="card border-0 shadow-sm adaptive-card exec-panel overflow-hidden d-none">
+        <div class="card-header bg-transparent border-0 pt-3 px-4 pb-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h6 class="fw-800 text-uppercase small mb-0 adaptive-text-main">
+                    <i class="fas fa-balance-scale me-2" style="color: var(--brand-secondary-ink, #9E721E);"></i>Trial Balance &amp; Chart of Accounts
+                </h6>
+                <small class="text-muted">Cumulative double-entry verification across Assets, Revenue &amp; Expenses</small>
+            </div>
+            <span id="trialBalanceStatusBadge" class="badge rounded-pill px-3 py-1.5 fw-bold preserve-colors"
+                  style="background: rgba(16, 185, 129, 0.16); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.4); font-size: 0.72rem;">
+                <i class="fas fa-check-circle me-1"></i>BALANCED (0.00 Variance)
+            </span>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="ledger-table-wrap">
+                <table class="table table-hover align-middle mb-0 ledger-mobile-table">
+                    <thead>
+                        <tr class="text-muted small">
+                            <th class="px-4 py-3 border-0">CODE</th>
+                            <th class="py-3 border-0">ACCOUNT NAME</th>
+                            <th class="py-3 border-0">CLASS</th>
+                            <th class="py-3 border-0 text-end">PERIOD DEBITS</th>
+                            <th class="py-3 border-0 text-end">PERIOD CREDITS</th>
+                            <th class="py-3 border-0 text-end">ENDING DEBIT</th>
+                            <th class="px-4 py-3 border-0 text-end">ENDING CREDIT</th>
+                        </tr>
+                    </thead>
+                    <tbody id="trialBalanceBody"></tbody>
+                    <tfoot id="trialBalanceFoot"></tfoot>
                 </table>
             </div>
         </div>
     </div>
+</div>
 
-    {% if ledger_entries.has_other_pages %}
-    <div class="mt-5 border-top pt-4 no-print">
-        <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-4 animate-fade-in">
-            <div class="text-uppercase fw-bold text-muted tracking-wider" style="font-size: 10px; letter-spacing: 2px;">
-                Showing {{ ledger_entries.start_index }} - {{ ledger_entries.end_index }} of {{ ledger_entries.paginator.count }} Transactions
+<!-- MODAL 1: RECORD OPERATING EXPENSE / OUTFLOW -->
+<div class="modal fade no-print" id="recordExpenseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content adaptive-card rounded-4 border-0 shadow-lg overflow-hidden">
+            <div class="modal-header border-0 px-4 pt-4 pb-2">
+                <div>
+                    <span class="exec-kicker-pill mb-1">Double-Entry Outflow</span>
+                    <h5 class="fw-900 adaptive-text-main mb-0">Record Operating Expense</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            {% include 'invoices/pagination.html' with page_obj=ledger_entries %}
+            <form id="recordExpenseForm" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body px-4 py-3">
+                    <div id="expenseFormAlert" class="alert d-none small fw-bold py-2 rounded-3"></div>
+
+                    <!-- Snap-to-Expense AI OCR Strip -->
+                    <div class="nb-snap-ocr-box mb-3">
+                        <div class="nb-snap-ocr-copy">
+                            <strong><i class="fas fa-wand-magic-sparkles me-1"></i>Snap-to-Expense AI Auto-Fill</strong>
+                            <span>Attach a receipt photo or PDF below, then click Scan Receipt to auto-fill Vendor, Date, Amount &amp; Account Code.</span>
+                        </div>
+                        <button type="button" id="snapExpenseScanBtn" class="nb-snap-ocr-btn">
+                            <i class="fas fa-camera me-1"></i>Scan Receipt
+                        </button>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label ledger-filter-label">Supporting Receipt (PDF / Photo, Max 5 MB)</label>
+                            <input type="file" name="receipt_file" id="expReceiptFile" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label ledger-filter-label">Account Category *</label>
+                            <select name="account_code" id="expAccountCode" class="form-select fw-600" required>
+                                {% for code, label in expense_accounts %}
+                                <option value="{{ code }}" {% if code == '5200' %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 d-none" id="expFlowDirectionWrap">
+                            <label class="form-label ledger-filter-label">Director's Loan / Equity Direction *</label>
+                            <select name="flow_direction" id="expFlowDirection" class="form-select fw-600">
+                                <option value="INFLOW">Cash Inflow — Owner Capital / Loan Injection (+ Cash)</option>
+                                <option value="OUTFLOW">Cash Outflow — Owner Drawing / Loan Repayment (- Cash)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6" id="expVendorCol">
+                            <label class="form-label ledger-filter-label">Vendor / Payee / Director *</label>
+                            <input type="text" name="vendor_name" id="expVendorName" class="form-control" placeholder="e.g. ECG Power, Landlord, Director Name" maxlength="160" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label ledger-filter-label">Date *</label>
+                            <input type="date" name="date" id="expDate" class="form-control" value="{{ today_iso }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label ledger-filter-label">Currency *</label>
+                            <select name="currency" id="expCurrency" class="form-select fw-600" required>
+                                {% for curr in all_currencies %}
+                                <option value="{{ curr }}">{{ curr }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label ledger-filter-label">Amount *</label>
+                            <input type="number" step="0.01" min="0.01" name="amount" id="expAmount" class="form-control fw-bold" placeholder="0.00" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label ledger-filter-label">Account / Wallet *</label>
+                            <select name="payment_method" id="expPaymentMethod" class="form-select fw-600" required>
+                                <option value="momo">Mobile Money (1010 MoMo Clearing)</option>
+                                <option value="bank">Bank Transfer (1020 Bank Account)</option>
+                                <option value="card">Card (1020 Bank/Card)</option>
+                                <option value="cash">Cash (1030 Cash on Hand)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label ledger-filter-label">Receipt / MoMo Txn Ref (Optional)</label>
+                            <input type="text" name="external_reference" id="expExternalRef" class="form-control" placeholder="e.g. MoMo ID or Voucher #" maxlength="120">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label ledger-filter-label">Description *</label>
+                            <input type="text" name="description" id="expDescription" class="form-control" placeholder="e.g. December office internet & fiber subscription" maxlength="255" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4 pt-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="expSubmitBtn" class="btn btn-sm btn-exec-export preserve-colors rounded-pill px-4 py-2 fw-bold">
+                        <i class="fas fa-check-circle me-1"></i> Post Expense to Ledger
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
-    {% endif %}
+</div>
+
+<!-- MODAL 2: FORMAL EXPENSE REVERSAL (NON-DESTRUCTIVE AUDIT CONTRA) -->
+<div class="modal fade no-print" id="reverseExpenseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content adaptive-card rounded-4 border-0 shadow-lg">
+            <div class="modal-header border-0 px-4 pt-4 pb-2">
+                <div>
+                    <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill mb-1 fw-bold" style="font-size: 0.66rem;">Audit-Safe Reversal</span>
+                    <h5 class="fw-900 adaptive-text-main mb-0">Reverse Posted Expense</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="reverseExpenseForm">
+                {% csrf_token %}
+                <input type="hidden" id="revExpenseId" value="">
+                <div class="modal-body px-4 py-3">
+                    <div id="revFormAlert" class="alert d-none small fw-bold py-2 rounded-3"></div>
+                    <p class="small text-muted mb-3">
+                        Posted ledger expenses are immutable and never silently deleted. Confirming will post a formal contra entry against
+                        <strong id="revTargetLabel" class="adaptive-text-main"></strong> to restore your cashbook balance cleanly.
+                    </p>
+                    <label for="revReasonInput" class="form-label ledger-filter-label">Mandatory Audit Reason *</label>
+                    <input type="text" id="revReasonInput" name="reason" class="form-control" placeholder="e.g. Duplicate entry or vendor refund" maxlength="255" required>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4 pt-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="revSubmitBtn" class="btn btn-sm btn-danger rounded-pill px-4 py-2 fw-bold">
+                        <i class="fas fa-undo me-1"></i> Post Reversal Entry
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 3: OWNER MONTH-END PERIOD CLOSE LOCK -->
+{% if is_workspace_owner %}
+<div class="modal fade no-print" id="periodLockModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content adaptive-card rounded-4 border-0 shadow-lg">
+            <div class="modal-header border-0 px-4 pt-4 pb-2">
+                <div>
+                    <span class="exec-kicker-pill mb-1">Owner Audit Control</span>
+                    <h5 class="fw-900 adaptive-text-main mb-0">Accounting Period Close Lock</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <div id="periodLockAlert" class="alert d-none small fw-bold py-2 rounded-3"></div>
+                <div id="periodLockStatusBox" class="p-3 rounded-3 mb-3 small fw-600" style="background: rgba(14, 165, 233, 0.08); border: 1px solid rgba(14, 165, 233, 0.28);"></div>
+                <form id="periodLockForm">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="lockThroughDateInput" class="form-label ledger-filter-label">Close &amp; Lock Books Through Date *</label>
+                        <input type="date" id="lockThroughDateInput" name="lock_through_date" class="form-control" max="{{ today_iso }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="lockReasonInput" class="form-label ledger-filter-label">Closing Note</label>
+                        <input type="text" id="lockReasonInput" name="reason" class="form-control" value="Month-End Close" maxlength="255">
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 justify-content-end">
+                        <button type="button" id="unlockPeriodBtn" onclick="submitPeriodUnlock()" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold d-none">
+                            <i class="fas fa-lock-open me-1"></i> Unlock Books
+                        </button>
+                        <button type="submit" id="lockPeriodSubmitBtn" class="btn btn-sm btn-exec-export preserve-colors rounded-pill px-4 py-2 fw-bold">
+                            <i class="fas fa-lock me-1"></i> Lock Closed Period
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- MODAL 3B: ONE-CLICK BANK / MOMO STATEMENT AUTO-RECONCILER -->
+<div class="modal fade no-print" id="statementReconcileModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content adaptive-card rounded-4 border-0 shadow-lg overflow-hidden">
+            <div class="modal-header border-0 px-4 pt-4 pb-2">
+                <div>
+                    <span class="exec-kicker-pill mb-1">Cashbook Statement Matcher</span>
+                    <h5 class="fw-900 adaptive-text-main mb-0">Auto-Reconcile Bank or Mobile Money Statement</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="statementReconcileForm" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body px-4 py-3">
+                    <div id="stmtReconAlert" class="alert d-none small fw-bold py-2 rounded-3"></div>
+                    <p class="small text-muted mb-3">
+                        Upload your Ghanaian Bank or Mobile Money statement (<strong>.csv</strong> or <strong>.pdf</strong>, max 5 MB). NanaBill matches statement amounts and dates against your pending Cashbook entries and marks verified rows <strong>Reconciled</strong> automatically.
+                    </p>
+                    <div class="mb-3">
+                        <label for="stmtFileInput" class="form-label ledger-filter-label">Bank or Mobile Money Statement (.csv or .pdf) *</label>
+                        <input type="file" id="stmtFileInput" name="statement_file" class="form-control" accept=".csv,.pdf" required>
+                    </div>
+                    <div id="stmtUnmatchedWrap" class="d-none mt-3">
+                        <div class="small fw-800 adaptive-text-main mb-2">Unmatched Statement Rows (Review or Post as Expense / Bank Fee):</div>
+                        <div id="stmtUnmatchedList" class="nb-stmt-unmatched-list"></div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4 pt-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" id="stmtReconSubmitBtn" class="btn btn-sm btn-exec-export preserve-colors rounded-pill px-4 py-2 fw-bold">
+                        <i class="fas fa-check-double me-1"></i> Scan &amp; Auto-Reconcile
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 4: GENERAL LEDGER USER GUIDE MODAL (QUICK READ, FULL PDF VIEWER, DOWNLOAD & PIN SIDE-BY-SIDE) -->
+<div class="modal fade no-print preserve-colors"
+     id="ledgerGuideModal"
+     tabindex="-1"
+     aria-labelledby="ledgerGuideModalLabel"
+     aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable ledger-guide-dialog">
+        <div class="modal-content ledger-guide-shell border-0">
+            <!-- Modal Header -->
+            <div class="ledger-guide-header">
+                <div class="d-flex align-items-center gap-3 min-w-0">
+                    <img src="{% static 'NanaBill_fintech_logo.jpg' %}"
+                         alt="NanaBill Logo"
+                         class="ledger-guide-logo">
+                    <div class="min-w-0">
+                        <span class="ledger-guide-kicker">
+                            <i class="fas fa-sparkles me-1"></i> Plain-English Step-by-Step Guide
+                        </span>
+                        <h5 id="ledgerGuideModalLabel" class="fw-900 text-white mb-0 text-truncate" style="font-size: 1.05rem;">
+                            General Ledger &amp; Cashbook — User Guide
+                        </h5>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+                    <button type="button"
+                            id="ledgerGuideDockBtn"
+                            onclick="toggleLedgerGuideDock()"
+                            class="btn btn-sm ledger-guide-tool-btn d-none d-lg-inline-flex align-items-center gap-1"
+                            title="Pin guide to the side so you can read while using the General Ledger">
+                        <i class="fas fa-columns"></i>
+                        <span id="ledgerGuideDockLabel">Pin Side-by-Side</span>
+                    </button>
+
+                    <button type="button"
+                            id="ledgerGuideDownloadTopBtn"
+                            onclick="downloadLedgerUserGuide(this)"
+                            class="btn btn-sm ledger-guide-dl-btn d-inline-flex align-items-center gap-2">
+                        <i class="fas fa-download"></i>
+                        <span>Download PDF</span>
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-sm ledger-guide-close-btn"
+                            data-bs-dismiss="modal"
+                            aria-label="Close User Guide">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mode Switcher Bar -->
+            <div class="ledger-guide-tabs-bar">
+                <div class="d-inline-flex gap-1 p-1 rounded-pill" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(212,175,55,0.28);">
+                    <button type="button"
+                            id="lgTabReadBtn"
+                            onclick="switchLedgerGuideTab('read')"
+                            class="lg-tab-btn is-active">
+                        <i class="fas fa-align-left me-1"></i> Quick Read Guide
+                    </button>
+                    <button type="button"
+                            id="lgTabPdfBtn"
+                            onclick="switchLedgerGuideTab('pdf')"
+                            class="lg-tab-btn">
+                        <i class="fas fa-file-pdf me-1"></i> Full PDF Viewer
+                    </button>
+                </div>
+
+                <span class="small d-none d-md-inline" style="color: #CBD5E1; font-size: 0.74rem;">
+                    <i class="fas fa-info-circle me-1" style="color: #F3D478;"></i>
+                    Downloading keeps this guide open so you can continue reading.
+                </span>
+            </div>
+
+            <!-- Scrollable Body -->
+            <div class="modal-body ledger-guide-body">
+                <!-- TAB 1: PLAIN-ENGLISH QUICK READ -->
+                <div id="lgReadPane">
+                    <div class="lg-intro-banner mb-3">
+                        <div class="fw-800 text-white mb-1" style="font-size: 0.92rem;">
+                            <i class="fas fa-book-reader me-2" style="color: #F3D478;"></i>The Giant Money Notebook — Explained Simply
+                        </div>
+                        <p class="mb-0 small" style="color: #CBD5E1; line-height: 1.6;">
+                            Think of this page as your business's official <strong>Money Notebook</strong>. Every time you bill a client, receive cash/MoMo, pay a bill, or Paystack takes a fee, NanaBill writes down <strong>both sides</strong> automatically so nothing ever goes missing.
+                        </p>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="lg-section-card h-100">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <span class="lg-step-num">01</span>
+                                    <h6 class="fw-800 text-white mb-0">The 3 Workspace Tabs</h6>
+                                </div>
+                                <ul class="small mb-0 ps-3" style="color: #CBD5E1; line-height: 1.58;">
+                                    <li><strong>General Ledger:</strong> Every single invoice, payment, expense, and fee in one chronological list.</li>
+                                    <li><strong>Cashbook &amp; Reconciliation:</strong> Strictly real money moving in and out of MoMo, Bank, and Cash.</li>
+                                    <li><strong>Trial Balance:</strong> The accountant's master check proving <em>Total Debits = Total Credits</em> (<strong>BALANCED</strong>).</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="lg-section-card h-100">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <span class="lg-step-num">02</span>
+                                    <h6 class="fw-800 text-white mb-0">Opening Balance &amp; The 5 Top Cards</h6>
+                                </div>
+                                <ul class="small mb-0 ps-3" style="color: #CBD5E1; line-height: 1.58;">
+                                    <li><strong>Opening Balance:</strong> Money carried forward from before your selected start date (<em>All Time</em> starts at 0.00 because nothing came before day one).</li>
+                                    <li><strong>Cash Inflows:</strong> Real money received from clients.</li>
+                                    <li><strong>Expenses &amp; Fees:</strong> Money spent + automatic Paystack fees.</li>
+                                    <li><strong>Net Cash Position:</strong> Real cash remaining after outflows.</li>
+                                    <li><strong>Closing AR Balance:</strong> Total unpaid money clients still owe you.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="lg-section-card h-100">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <span class="lg-step-num">03</span>
+                                    <h6 class="fw-800 text-white mb-0">Account Codes (1010–5290) Made Easy</h6>
+                                </div>
+                                <p class="small mb-0" style="color: #CBD5E1; line-height: 1.58;">
+                                    <strong>1010–1030</strong> = Your wallets (MoMo, Bank, Cash). <strong>1200</strong> = Money clients owe you (Accounts Receivable). <strong>4000</strong> = Sales revenue earned. <strong>5100</strong> = Automatic Paystack processing fees (0% NanaBill fee). <strong>5200–5290</strong> = Rent, salaries, utilities, and operating bills.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="lg-section-card h-100">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <span class="lg-step-num">04</span>
+                                    <h6 class="fw-800 text-white mb-0">Recording Expenses &amp; Audit-Safe Reversals</h6>
+                                </div>
+                                <p class="small mb-0" style="color: #CBD5E1; line-height: 1.58;">
+                                    Click <strong>+ Expense</strong> to log rent, fuel, salaries, or bills (with optional receipt upload). Top accountants never silently delete past entries — if a mistake happens, the owner clicks <strong>Reverse</strong> to post a clean <code>REV-</code> contra entry that restores your balance while keeping an honest audit trail.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="lg-section-card h-100">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <span class="lg-step-num">05</span>
+                                    <h6 class="fw-800 text-white mb-0">Bank/MoMo Reconciliation (Pending → Reconciled)</h6>
+                                </div>
+                                <p class="small mb-0" style="color: #CBD5E1; line-height: 1.58;">
+                                    Compare each cash entry against your real Bank or MoMo SMS alert. Once you confirm the money truly arrived or left, click the amber <strong>Pending</strong> pill to stamp it green <strong>✓ Reconciled</strong> with your username and timestamp.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="lg-section-card h-100">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <span class="lg-step-num">06</span>
+                                    <h6 class="fw-800 text-white mb-0">Period Close Lock, PDF &amp; Accountant CSV</h6>
+                                </div>
+                                <p class="small mb-0" style="color: #CBD5E1; line-height: 1.58;">
+                                    At month-end, owners click <strong>Period Close</strong> to seal finished months so nobody can alter past figures. Export a branded <strong>PDF</strong> (with Trial Balance) for executives, or a formula-safe <strong>CSV</strong> for QuickBooks, Xero, Excel, or tax auditors.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: INLINE FULL PDF VIEWER -->
+                <div id="lgPdfPane" class="d-none">
+                    <div id="lgPdfLoading" class="text-center py-5">
+                        <div class="spinner-border text-warning mb-3" role="status"></div>
+                        <div class="small fw-bold" style="color: #F3D478;">Loading NanaBill General Ledger User Guide PDF...</div>
+                    </div>
+
+                    <div id="lgPdfError" class="d-none text-center py-5 px-3">
+                        <i class="fas fa-file-pdf fa-3x mb-3" style="color: #F3D478;"></i>
+                        <h6 class="fw-800 text-white mb-2">Inline Preview Unavailable in This Browser</h6>
+                        <p class="small mb-3" style="color: #CBD5E1;">
+                            Download the full step-by-step PDF guide or open it in a new tab while keeping this window open.
+                        </p>
+                        <div class="d-flex justify-content-center flex-wrap gap-2">
+                            <button type="button" onclick="downloadLedgerUserGuide(this)" class="btn btn-sm ledger-guide-dl-btn px-3 py-2">
+                                <i class="fas fa-download me-1"></i> Download PDF
+                            </button>
+                            <a href="{% static 'docs/NanaBill General Ledger User Guide.pdf' %}"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               data-no-loader="1"
+                               class="btn btn-sm ledger-guide-tool-btn px-3 py-2">
+                                <i class="fas fa-external-link-alt me-1"></i> Open in New Tab
+                            </a>
+                        </div>
+                    </div>
+
+                    <iframe id="lgPdfFrame"
+                            title="NanaBill General Ledger User Guide PDF"
+                            class="ledger-guide-pdf-frame d-none"></iframe>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="ledger-guide-footer">
+                <a href="{% static 'docs/NanaBill General Ledger User Guide.pdf' %}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   data-no-loader="1"
+                   class="btn btn-sm ledger-guide-tool-btn d-inline-flex align-items-center gap-1">
+                    <i class="fas fa-external-link-alt"></i> Open PDF in New Tab
+                </a>
+
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    <button type="button"
+                            onclick="downloadLedgerUserGuide(this)"
+                            class="btn btn-sm ledger-guide-dl-btn px-3 py-2 d-inline-flex align-items-center gap-2">
+                        <i class="fas fa-download"></i>
+                        <span>Download User Guide PDF</span>
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm ledger-guide-tool-btn px-3 py-2"
+                            data-bs-dismiss="modal">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- LIVE REAL-TIME LEDGER PDF STOPWATCH LOADER -->
+<div id="ledgerDownloadOverlay" class="ledger-export-overlay preserve-colors d-none no-print" aria-live="polite">
+    <div class="ledger-export-card text-center">
+        <div class="ledger-ring-wrapper mx-auto mb-3">
+            <svg class="ledger-spinner-svg" viewBox="0 0 100 100">
+                <circle class="ledger-ring-track" cx="50" cy="50" r="44"></circle>
+                <circle class="ledger-ring-progress" cx="50" cy="50" r="44"></circle>
+            </svg>
+            <img src="{% if config.logo %}{{ config.logo.url }}{% else %}{% static 'NanaBill_fintech_logo.jpg' %}{% endif %}"
+                 alt="{{ config.institution_name|default:'NanaBill' }}"
+                 class="ledger-logo-circle">
+        </div>
+
+        <div class="ledger-export-badge mb-2">
+            <span class="ledger-export-dot"></span> LIVE LEDGER EXPORT
+        </div>
+
+        <h5 id="ledgerDownloadTitle" class="fw-bold text-white mb-1">Generating General Ledger PDF</h5>
+        <p id="ledgerDownloadSubtitle" class="small mb-3" style="color: rgba(255,255,255,0.72);">
+            Compiling double-entry audit statement &amp; watermark...
+        </p>
+
+        <div class="ledger-timer-box mx-auto mb-3">
+            <span class="ledger-timer-label">ELAPSED TIME</span>
+            <span id="ledgerDownloadTimer" class="ledger-timer-value">0.0s</span>
+        </div>
+
+        <div class="ledger-shimmer-track">
+            <div id="ledgerDownloadShimmer" class="ledger-shimmer-bar"></div>
+        </div>
+    </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{{ ledger_payload|json_script:"initial-ledger-payload" }}
+
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        const yoyData = JSON.parse('{{ yoy_chart_json|safe }}');
-        const ctx = document.getElementById('yoyChart').getContext('2d');
-        const selectedCurrency = '{{ selected_currency }}';
-        
-        // Dynamic formatting based on the selected currency code
-        const formatter = new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency: selectedCurrency,
-            minimumFractionDigits: 2
-        });
+        const API_URL = "{% url 'ledger_data_api' %}";
+        const EXPORT_PDF_URL = "{% url 'export_ledger_pdf' %}";
+        const EXPORT_CSV_URL = "{% url 'export_ledger_csv' %}";
+        const CREATE_EXPENSE_URL = "{% url 'create_ledger_expense' %}";
+        const SCAN_EXPENSE_OCR_URL = "{% url 'scan_ledger_expense_receipt' %}";
+        const AUTO_RECONCILE_STMT_URL = "{% url 'auto_reconcile_statement' %}";
+        const RECONCILE_URL = "{% url 'toggle_ledger_reconciliation' %}";
+        const PERIOD_LOCK_URL = "{% url 'manage_period_lock' %}";
+        const SETTINGS_URL = "{% url 'settings_view' %}?tab=financial";
 
-        new Chart(ctx, {
+        const initialEl = document.getElementById('initial-ledger-payload');
+        let currentPayload = initialEl ? JSON.parse(initialEl.textContent) : null;
+        if (!currentPayload) return;
+
+        const state = {
+            tab: currentPayload.tab || 'journal',
+            currency: currentPayload.currency || 'GHS',
+            period: currentPayload.period || 'month',
+            start_date: currentPayload.start_date || '',
+            end_date: currentPayload.end_date || '',
+            entry_type: currentPayload.entry_type || 'all',
+            mode: currentPayload.mode || 'all',
+            recon: currentPayload.recon || 'all',
+            client_id: currentPayload.client_id || '',
+            q: currentPayload.q || '',
+            sort: currentPayload.sort || 'desc',
+            page: (currentPayload.pagination && currentPayload.pagination.page) || 1,
+        };
+
+        let fetchAbortController = null;
+        let searchDebounceTimer = null;
+
+        function getCsrfToken() {
+            const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+            if (match && match[1]) return decodeURIComponent(match[1]);
+            const inp = document.querySelector('input[name="csrfmiddlewaretoken"]');
+            return inp ? inp.value : '';
+        }
+
+        function fmtMoney(val) {
+            const n = Number(val);
+            if (!Number.isFinite(n)) return '0.00';
+            return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function buildQueryParams(includePage = true) {
+            const params = new URLSearchParams();
+            params.set('currency', state.currency);
+            params.set('period', state.period);
+            if (state.tab && state.tab !== 'journal') params.set('tab', state.tab);
+            if (state.period === 'custom') {
+                if (state.start_date) params.set('start_date', state.start_date);
+                if (state.end_date) params.set('end_date', state.end_date);
+            }
+            if (state.entry_type && state.entry_type !== 'all') params.set('entry_type', state.entry_type);
+            if (state.mode && state.mode !== 'all') params.set('mode', state.mode);
+            if (state.recon && state.recon !== 'all') params.set('recon', state.recon);
+            if (state.client_id) params.set('client_id', state.client_id);
+            if (state.q) params.set('q', state.q);
+            if (state.sort && state.sort !== 'desc') params.set('sort', state.sort);
+            if (includePage && state.page > 1) params.set('page', String(state.page));
+            return params;
+        }
+
+        function getChartTheme() {
+            const isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+            const cs = getComputedStyle(document.documentElement);
+            const curLine = isDark ? '#38BDF8' : (cs.getPropertyValue('--brand-primary').trim() || '#002147');
+            return {
+                isDark,
+                curLine,
+                curFill: isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(0, 33, 71, 0.09)',
+                prevLine: '#D4AF37',
+                labelColor: isDark ? '#CBD5E1' : '#475569',
+                gridColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.07)',
+            };
+        }
+
+        const ct = getChartTheme();
+        const yoyChart = new Chart(document.getElementById('yoyChart').getContext('2d'), {
             type: 'line',
             data: {
-                labels: yoyData.labels,
+                labels: currentPayload.yoy_chart.labels,
                 datasets: [
                     {
-                        label: 'Current Year',
-                        data: yoyData.current_year,
-                        borderColor: '#002147',
-                        backgroundColor: 'rgba(0, 33, 71, 0.1)',
+                        label: currentPayload.yoy_chart.current_year_label,
+                        data: currentPayload.yoy_chart.current_year,
+                        borderColor: ct.curLine,
+                        backgroundColor: ct.curFill,
                         borderWidth: 3,
-                        tension: 0.4,
+                        tension: 0.35,
                         fill: true,
-                        pointRadius: window.innerWidth < 768 ? 2 : 4
+                        pointRadius: window.innerWidth < 768 ? 2 : 4,
                     },
                     {
-                        label: 'Previous Year',
-                        data: yoyData.prev_year,
-                        borderColor: '#D4AF37',
+                        label: currentPayload.yoy_chart.prev_year_label,
+                        data: currentPayload.yoy_chart.prev_year,
+                        borderColor: ct.prevLine,
                         borderDash: [5, 5],
                         borderWidth: 2,
-                        tension: 0.4,
+                        tension: 0.35,
                         fill: false,
-                        pointRadius: window.innerWidth < 768 ? 2 : 4
-                    }
-                ]
+                        pointRadius: window.innerWidth < 768 ? 2 : 3,
+                    },
+                ],
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { 
+                animation: false,
+                plugins: {
                     legend: { display: false },
                     tooltip: {
                         mode: 'index',
                         intersect: false,
                         callbacks: {
-                            label: function(context) {
-                                let label = context.dataset.label || '';
-                                if (label) { label += ': '; }
-                                if (context.parsed.y !== null) {
-                                    label += formatter.format(context.parsed.y);
-                                }
-                                return label;
-                            }
-                        }
-                    }
+                            label: ctx => ` ${ctx.dataset.label}: ${state.currency} ${fmtMoney(ctx.parsed.y)}`,
+                        },
+                    },
                 },
                 scales: {
-                    y: { 
-                        beginAtZero: true, 
-                        grid: { display: false },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: ct.gridColor },
                         ticks: {
-                            maxRotation: 0,
-                            callback: function(value) {
-                                if (window.innerWidth < 768) {
-                                    return value >= 1000 ? (value/1000).toFixed(1) + 'k' : value;
-                                }
-                                return selectedCurrency + ' ' + value.toLocaleString();
-                            }
-                        }
+                            color: ct.labelColor,
+                            font: { size: 10, weight: '600' },
+                            callback: val => `${state.currency} ${Number(val).toLocaleString()}`,
+                        },
                     },
-                    x: { 
+                    x: {
                         grid: { display: false },
-                        ticks: {
-                            font: { size: window.innerWidth < 768 ? 10 : 12 }
+                        ticks: { color: ct.labelColor, font: { size: 10, weight: '600' } },
+                    },
+                },
+            },
+        });
+
+        function renderOpeningRow(tbody, data) {
+            const isCash = data.tab === 'cashbook';
+            const tr = document.createElement('tr');
+            tr.className = 'ledger-opening-row';
+
+            const tdDate = document.createElement('td');
+            tdDate.className = 'px-4 py-3 small fw-700 text-muted';
+            tdDate.dataset.label = 'Date';
+            tdDate.textContent = data.start_date || 'Beginning';
+
+            const tdRef = document.createElement('td');
+            tdRef.className = 'py-3 ld-td-head';
+            tdRef.dataset.label = 'Reference';
+            const title = document.createElement('div');
+            title.className = 'fw-800 adaptive-text-main';
+            title.textContent = isCash ? 'OPENING CASH POSITION (BROUGHT FORWARD)' : 'OPENING AR BALANCE (BROUGHT FORWARD)';
+            const sub = document.createElement('small');
+            sub.className = 'text-muted';
+            sub.textContent = data.opening_note;
+            tdRef.appendChild(title);
+            tdRef.appendChild(sub);
+
+            const tdType = document.createElement('td');
+            tdType.className = 'py-3';
+            tdType.dataset.label = 'Account';
+            const badge = document.createElement('span');
+            badge.className = 'badge rounded-pill px-2.5 py-1 fw-bold';
+            badge.style.cssText = 'background: rgba(14, 165, 233, 0.16); color: #0284C7; font-size: 0.68rem;';
+            badge.textContent = isCash ? '1010–1030 Forward' : '1200 AR Forward';
+            tdType.appendChild(badge);
+
+            const tdDeb = document.createElement('td');
+            tdDeb.className = 'py-3 text-end text-muted';
+            tdDeb.dataset.label = 'Debit';
+            tdDeb.textContent = '—';
+
+            const tdCred = document.createElement('td');
+            tdCred.className = 'py-3 text-end text-muted';
+            tdCred.dataset.label = 'Credit';
+            tdCred.textContent = '—';
+
+            const tdBal = document.createElement('td');
+            tdBal.className = 'py-3 text-end fw-900 adaptive-text-main';
+            tdBal.dataset.label = isCash ? 'Cash Balance' : 'AR Balance';
+            tdBal.style.whiteSpace = 'nowrap';
+            tdBal.textContent = `${data.currency} ${fmtMoney(isCash ? data.opening_cash : data.opening_balance)}`;
+
+            const tdAct = document.createElement('td');
+            tdAct.className = 'px-4 py-3 text-end small text-muted';
+            tdAct.dataset.label = 'Status';
+            tdAct.textContent = 'Carried Forward';
+
+            tr.appendChild(tdDate);
+            tr.appendChild(tdRef);
+            tr.appendChild(tdType);
+            tr.appendChild(tdDeb);
+            tr.appendChild(tdCred);
+            tr.appendChild(tdBal);
+            tr.appendChild(tdAct);
+            tbody.appendChild(tr);
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('ledgerTableBody');
+            if (!tbody) return;
+            tbody.textContent = '';
+
+            if (!data.ledger_enabled) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 7;
+                td.className = 'text-center py-5 px-3';
+                const icon = document.createElement('i');
+                icon.className = 'fas fa-lock fa-2x mb-2 text-warning d-block';
+                const txt = document.createElement('div');
+                txt.className = 'fw-700 adaptive-text-main mb-2';
+                txt.textContent = 'General Ledger generation is currently paused in Settings.';
+                const link = document.createElement('a');
+                link.href = SETTINGS_URL;
+                link.className = 'btn btn-sm btn-exec-export preserve-colors px-3 py-1 fw-bold';
+                link.textContent = 'Enable in Settings';
+                td.appendChild(icon);
+                td.appendChild(txt);
+                td.appendChild(link);
+                tr.appendChild(td);
+                tbody.appendChild(tr);
+                return;
+            }
+
+            const showOpeningTop = data.sort === 'asc' && !data.pagination.has_previous && !data.is_filtered_subset;
+            const showOpeningBottom = data.sort === 'desc' && !data.pagination.has_next && !data.is_filtered_subset;
+
+            if (showOpeningTop) renderOpeningRow(tbody, data);
+
+            if (!data.entries || data.entries.length === 0) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 7;
+                td.className = 'text-center py-5 text-muted small fw-600';
+                td.textContent = data.is_filtered_subset
+                    ? 'No entries match your active filters or search.'
+                    : `No postings in ${data.currency} for ${data.period_label}. Switch to All Time or post an Expense/Invoice.`;
+                tr.appendChild(td);
+                tbody.appendChild(tr);
+            } else {
+                data.entries.forEach(entry => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'adaptive-row';
+
+                    const tdDate = document.createElement('td');
+                    tdDate.className = 'px-4 py-3 small text-muted fw-600';
+                    tdDate.dataset.label = 'Date';
+                    tdDate.style.whiteSpace = 'nowrap';
+                    tdDate.textContent = entry.date_display;
+
+                    const tdRef = document.createElement('td');
+                    tdRef.className = 'py-3 ld-td-head';
+                    const topLine = document.createElement('div');
+                    topLine.className = 'd-flex align-items-center gap-2 flex-wrap';
+
+                    if (entry.reference_url) {
+                        const refLink = document.createElement('a');
+                        refLink.href = entry.reference_url;
+                        if (entry.type === 'EXPENSE') {
+                            refLink.target = '_blank';
+                            refLink.rel = 'noopener noreferrer';
+                            refLink.dataset.noLoader = '1';
                         }
+                        refLink.className = 'fw-800 text-decoration-none adaptive-text-main ledger-ref-link';
+                        refLink.textContent = `#${entry.reference}`;
+                        topLine.appendChild(refLink);
+                    } else {
+                        const refSpan = document.createElement('span');
+                        refSpan.className = 'fw-800 adaptive-text-main';
+                        refSpan.textContent = `#${entry.reference}`;
+                        topLine.appendChild(refSpan);
                     }
+
+                    if (entry.counterparty_url) {
+                        const cliLink = document.createElement('a');
+                        cliLink.href = entry.counterparty_url;
+                        cliLink.className = 'small fw-700 text-decoration-none text-muted';
+                        cliLink.textContent = `• ${entry.counterparty}`;
+                        topLine.appendChild(cliLink);
+                    } else {
+                        const cliSpan = document.createElement('span');
+                        cliSpan.className = 'small fw-700 text-muted';
+                        cliSpan.textContent = `• ${entry.counterparty}`;
+                        topLine.appendChild(cliSpan);
+                    }
+
+                    const descDiv = document.createElement('div');
+                    descDiv.className = 'small text-muted';
+                    descDiv.style.fontSize = '0.73rem';
+                    descDiv.textContent = entry.description;
+
+                    tdRef.appendChild(topLine);
+                    tdRef.appendChild(descDiv);
+
+                    const tdType = document.createElement('td');
+                    tdType.className = 'py-3';
+                    tdType.dataset.label = 'Account / Mode';
+                    const typeBadge = document.createElement('span');
+                    typeBadge.className = 'badge rounded-pill px-2.5 py-1 fw-bold';
+                    typeBadge.style.fontSize = '0.67rem';
+
+                    if (entry.type === 'INVOICE') {
+                        typeBadge.style.cssText += 'background: rgba(0, 33, 71, 0.12); color: var(--brand-primary-ink, #002147);';
+                    } else if (entry.type === 'PAYMENT') {
+                        typeBadge.style.cssText += 'background: rgba(16, 185, 129, 0.14); color: #10B981;';
+                    } else if (entry.type === 'EXPENSE' || entry.type === 'FEE') {
+                        typeBadge.style.cssText += 'background: rgba(220, 38, 38, 0.14); color: #DC2626;';
+                    } else {
+                        typeBadge.style.cssText += 'background: rgba(139, 92, 246, 0.15); color: #8B5CF6;';
+                    }
+                    typeBadge.textContent = entry.type_label;
+                    tdType.appendChild(typeBadge);
+
+                    const legLine = document.createElement('div');
+                    legLine.className = 'small text-muted fw-600 mt-1';
+                    legLine.style.fontSize = '0.68rem';
+                    legLine.textContent = entry.mode_label && entry.mode_label !== '—'
+                        ? `${entry.account_summary} • ${entry.mode_label}`
+                        : entry.account_summary;
+                    tdType.appendChild(legLine);
+
+                    const tdDeb = document.createElement('td');
+                    tdDeb.className = 'py-3 text-end fw-700';
+                    tdDeb.dataset.label = 'Debit';
+                    tdDeb.style.whiteSpace = 'nowrap';
+                    if (entry.debit > 0) {
+                        if (entry.type === 'EXPENSE' || entry.type === 'FEE') {
+                            tdDeb.style.color = '#DC2626';
+                        } else {
+                            tdDeb.classList.add('adaptive-text-main');
+                        }
+                        tdDeb.textContent = `${data.currency} ${fmtMoney(entry.debit)}`;
+                    } else {
+                        tdDeb.classList.add('text-muted');
+                        tdDeb.textContent = '—';
+                    }
+
+                    const tdCred = document.createElement('td');
+                    tdCred.className = 'py-3 text-end fw-700';
+                    tdCred.dataset.label = 'Credit';
+                    tdCred.style.whiteSpace = 'nowrap';
+                    if (entry.credit > 0) {
+                        tdCred.style.color = '#10B981';
+                        tdCred.textContent = `${data.currency} ${fmtMoney(entry.credit)}`;
+                    } else {
+                        tdCred.classList.add('text-muted');
+                        tdCred.textContent = '—';
+                    }
+
+                    const tdBal = document.createElement('td');
+                    tdBal.className = 'py-3 text-end fw-800 adaptive-text-main';
+                    tdBal.dataset.label = (data.tab === 'cashbook') ? 'Cash Balance' : 'AR Balance';
+                    tdBal.style.whiteSpace = 'nowrap';
+                    tdBal.textContent = `${data.currency} ${fmtMoney(entry.running_balance)}`;
+
+                    const tdRecon = document.createElement('td');
+                    tdRecon.className = 'px-4 py-3 text-end';
+                    tdRecon.dataset.label = 'Audit / Recon';
+                    tdRecon.style.whiteSpace = 'nowrap';
+
+                    const reconBtn = document.createElement('button');
+                    reconBtn.type = 'button';
+                    reconBtn.className = 'recon-pill-btn preserve-colors ' + (entry.reconciled ? 'is-reconciled' : 'is-pending');
+                    reconBtn.disabled = entry.is_locked;
+                    reconBtn.title = entry.is_locked
+                        ? 'Closed accounting period (read-only)'
+                        : (entry.reconciled ? `Reconciled by ${entry.reconciled_by} (${entry.reconciled_at}) — click to unmark` : 'Click to mark Reconciled against Bank/MoMo statement');
+                    reconBtn.textContent = entry.reconciled ? '✓ Reconciled' : 'Pending';
+                    if (!entry.is_locked) {
+                        reconBtn.addEventListener('click', () => handleToggleReconcile(entry, reconBtn));
+                    }
+                    tdRecon.appendChild(reconBtn);
+
+                    if (entry.can_reverse && data.is_superuser && entry.expense_id) {
+                        const revBtn = document.createElement('button');
+                        revBtn.type = 'button';
+                        revBtn.className = 'btn btn-sm btn-link text-danger p-0 ms-2 fw-bold';
+                        revBtn.style.fontSize = '0.72rem';
+                        revBtn.title = 'Post formal Reversal entry';
+                        revBtn.textContent = 'Reverse';
+                        revBtn.addEventListener('click', () => openReverseExpenseModal(entry));
+                        tdRecon.appendChild(revBtn);
+                    }
+
+                    tr.appendChild(tdDate);
+                    tr.appendChild(tdRef);
+                    tr.appendChild(tdType);
+                    tr.appendChild(tdDeb);
+                    tr.appendChild(tdCred);
+                    tr.appendChild(tdBal);
+                    tr.appendChild(tdRecon);
+                    tbody.appendChild(tr);
+                });
+            }
+
+            if (showOpeningBottom) renderOpeningRow(tbody, data);
+        }
+
+        function renderTrialBalance(data) {
+            const tb = data.trial_balance;
+            const tbody = document.getElementById('trialBalanceBody');
+            const tfoot = document.getElementById('trialBalanceFoot');
+            const seal = document.getElementById('trialBalanceStatusBadge');
+            const headerSeal = document.getElementById('trialBalanceHeaderSeal');
+            if (!tb || !tbody || !tfoot) return;
+
+            const isBal = Boolean(tb.is_balanced);
+            const sealText = isBal ? `BALANCED (${fmtMoney(tb.variance)} Variance)` : `UNBALANCED (${fmtMoney(tb.variance)})`;
+            if (seal) {
+                seal.textContent = sealText;
+                seal.style.color = isBal ? '#10B981' : '#DC2626';
+            }
+            if (headerSeal) {
+                headerSeal.textContent = isBal ? '✓ Trial Balance: BALANCED' : '⚠ Trial Balance Variance';
+                headerSeal.style.color = isBal ? '#10B981' : '#DC2626';
+            }
+
+            tbody.textContent = '';
+            tfoot.textContent = '';
+
+            if (!tb.rows || tb.rows.length === 0) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 7;
+                td.className = 'text-center py-5 text-muted small fw-600';
+                td.textContent = `No double-entry balances recorded for ${data.currency} yet.`;
+                tr.appendChild(td);
+                tbody.appendChild(tr);
+                return;
+            }
+
+            tb.rows.forEach(r => {
+                const tr = document.createElement('tr');
+                tr.className = 'adaptive-row';
+
+                const tdCode = document.createElement('td');
+                tdCode.className = 'px-4 py-3 fw-800 adaptive-text-main';
+                tdCode.dataset.label = 'Code';
+                tdCode.textContent = r.code;
+
+                const tdName = document.createElement('td');
+                tdName.className = 'py-3 fw-700 adaptive-text-main ld-td-head';
+                tdName.textContent = r.name;
+
+                const tdClass = document.createElement('td');
+                tdClass.className = 'py-3';
+                tdClass.dataset.label = 'Class';
+                const clsBadge = document.createElement('span');
+                clsBadge.className = 'badge rounded-pill exec-soft-pill px-2.5 py-1 fw-bold';
+                clsBadge.style.fontSize = '0.66rem';
+                clsBadge.textContent = r.account_class;
+                tdClass.appendChild(clsBadge);
+
+                const mkNum = (val, label, extraCls = '') => {
+                    const td = document.createElement('td');
+                    td.className = `py-3 text-end fw-600 ${extraCls}`;
+                    td.dataset.label = label;
+                    td.style.whiteSpace = 'nowrap';
+                    td.textContent = val > 0 ? `${data.currency} ${fmtMoney(val)}` : '—';
+                    return td;
+                };
+
+                tr.appendChild(tdCode);
+                tr.appendChild(tdName);
+                tr.appendChild(tdClass);
+                tr.appendChild(mkNum(r.period_dr, 'Period Debits', 'text-muted'));
+                tr.appendChild(mkNum(r.period_cr, 'Period Credits', 'text-muted'));
+                tr.appendChild(mkNum(r.ending_dr, 'Ending Debit', 'adaptive-text-main fw-800'));
+                const tdEndCr = mkNum(r.ending_cr, 'Ending Credit', 'fw-800');
+                tdEndCr.classList.add('px-4');
+                if (r.ending_cr > 0) tdEndCr.style.color = '#10B981';
+                tr.appendChild(tdEndCr);
+                tbody.appendChild(tr);
+            });
+
+            const trFoot = document.createElement('tr');
+            trFoot.className = 'border-top border-2 fw-900';
+            const tdLbl = document.createElement('td');
+            tdLbl.colSpan = 3;
+            tdLbl.className = 'px-4 py-3 text-uppercase small adaptive-text-main';
+            tdLbl.textContent = `Trial Balance Totals (${data.currency})`;
+
+            const mkFoot = (val, px4 = false, green = false) => {
+                const td = document.createElement('td');
+                td.className = `py-3 text-end fw-900 ${px4 ? 'px-4' : ''} ${green ? '' : 'adaptive-text-main'}`;
+                if (green) td.style.color = '#10B981';
+                td.style.whiteSpace = 'nowrap';
+                td.textContent = `${data.currency} ${fmtMoney(val)}`;
+                return td;
+            };
+
+            trFoot.appendChild(tdLbl);
+            trFoot.appendChild(mkFoot(tb.total_period_dr));
+            trFoot.appendChild(mkFoot(tb.total_period_cr));
+            trFoot.appendChild(mkFoot(tb.total_ending_dr));
+            trFoot.appendChild(mkFoot(tb.total_ending_cr, true, true));
+            tfoot.appendChild(trFoot);
+        }
+
+        function renderPagination(data) {
+            const infoEl = document.getElementById('ledgerPageInfo');
+            const controlsEl = document.getElementById('ledgerPaginationControls');
+            const p = data.pagination;
+            if (!p || !infoEl || !controlsEl) return;
+
+            infoEl.textContent = p.total_count > 0
+                ? `Showing ${p.start_index} – ${p.end_index} of ${p.total_count} ledger entr${p.total_count === 1 ? 'y' : 'ies'}`
+                : 'Showing 0 entries';
+
+            controlsEl.textContent = '';
+            if (p.num_pages <= 1) return;
+
+            function makeBtn(label, targetPage, disabled, active) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'ledger-page-btn' + (active ? ' is-active' : '');
+                btn.disabled = disabled;
+                btn.textContent = label;
+                if (!disabled && !active) {
+                    btn.addEventListener('click', () => {
+                        state.page = targetPage;
+                        fetchLedgerData(true);
+                    });
+                }
+                return btn;
+            }
+
+            controlsEl.appendChild(makeBtn('« Prev', p.page - 1, !p.has_previous, false));
+            const startP = Math.max(1, p.page - 2);
+            const endP = Math.min(p.num_pages, p.page + 2);
+            for (let i = startP; i <= endP; i++) {
+                controlsEl.appendChild(makeBtn(String(i), i, false, i === p.page));
+            }
+            controlsEl.appendChild(makeBtn('Next »', p.page + 1, !p.has_next, false));
+        }
+
+        function renderAll(data, syncUrl = false) {
+            currentPayload = data;
+
+            document.querySelectorAll('[data-ledger-curr-dot]').forEach(dot => {
+                const c = dot.dataset.ledgerCurrDot;
+                dot.classList.toggle('d-none', !(data.currency_has_data && data.currency_has_data[c]));
+            });
+            document.querySelectorAll('[data-ledger-currency]').forEach(btn => {
+                btn.classList.toggle('is-active', btn.dataset.ledgerCurrency === data.currency);
+            });
+            document.querySelectorAll('[data-ledger-period]').forEach(btn => {
+                btn.classList.toggle('is-active', btn.dataset.ledgerPeriod === data.period);
+            });
+            document.querySelectorAll('[data-ledger-tab]').forEach(btn => {
+                btn.classList.toggle('is-active', btn.dataset.ledgerTab === data.tab);
+            });
+
+            const customRow = document.getElementById('ledgerCustomDateRow');
+            if (customRow) customRow.classList.toggle('d-none', data.period !== 'custom');
+
+            const lockBadge = document.getElementById('ledgerLockBadge');
+            const lockText = document.getElementById('ledgerLockDateText');
+            if (lockBadge) {
+                lockBadge.classList.toggle('d-none', !data.active_lock_display);
+                if (lockText && data.active_lock_display) lockText.textContent = data.active_lock_display;
+            }
+
+            const isTB = data.tab === 'trial_balance';
+            const isCash = data.tab === 'cashbook';
+            const hasSearch = Boolean((data.q || '').trim());
+            document.getElementById('ledgerEntriesCard')?.classList.toggle('d-none', isTB);
+            document.getElementById('trialBalanceCard')?.classList.toggle('d-none', !isTB);
+            document.getElementById('ledgerFilterRow')?.classList.toggle('d-none', isTB);
+            document.getElementById('ledgerChartPanel')?.classList.toggle('d-none', isTB || hasSearch);
+
+            const searchClearBtn = document.getElementById('ledgerSearchClearBtn');
+            const searchStatusBar = document.getElementById('ledgerSearchStatusBar');
+            const searchStatusText = document.getElementById('ledgerSearchStatusText');
+            if (searchClearBtn) searchClearBtn.classList.toggle('d-none', !hasSearch);
+            if (searchStatusBar && searchStatusText) {
+                searchStatusBar.classList.toggle('d-none', isTB || !hasSearch);
+                if (hasSearch) {
+                    const matchCount = Number(data.filtered_count || 0);
+                    searchStatusText.textContent = matchCount > 0
+                        ? `Search "${data.q}": ${matchCount} matching entr${matchCount === 1 ? 'y' : 'ies'} shown below (chart tucked away while searching).`
+                        : `Search "${data.q}": 0 matching entries in ${data.currency} (${data.period_label}). Try switching Period to All Time or another currency.`;
+                }
+            }
+
+            const tblTitle = document.getElementById('ledgerTableTitle');
+            const balColHead = document.getElementById('ledgerRunningColHeader');
+            if (tblTitle) {
+                tblTitle.textContent = isCash ? 'Cashbook & Bank/MoMo Reconciliation' : 'Double-Entry Transaction Journal';
+            }
+            if (balColHead) {
+                balColHead.textContent = isCash ? 'CASH BALANCE' : 'AR BALANCE';
+            }
+
+            const sliceParts = [data.currency, data.period_label];
+            if (data.client_name) sliceParts.push(data.client_name);
+            document.getElementById('ledgerActiveSliceBadge').textContent = sliceParts.join(' • ');
+
+            document.getElementById('kpi1Label').textContent = isCash ? 'Opening Cash' : 'Opening AR Balance';
+            document.getElementById('ledgerKpiOpening').textContent = `${data.currency} ${fmtMoney(isCash ? data.opening_cash : data.opening_balance)}`;
+            document.getElementById('ledgerKpiOpeningNote').textContent = data.opening_note;
+            document.getElementById('ledgerKpiCredits').textContent = `${data.currency} ${fmtMoney(data.period_credits)}`;
+            document.getElementById('ledgerKpiCreditsCount').textContent =
+                `${data.payment_count} receipt${data.payment_count === 1 ? '' : 's'} • Billed: ${data.currency} ${fmtMoney(data.period_debits)}`;
+            document.getElementById('ledgerKpiOutflows').textContent = `${data.currency} ${fmtMoney(data.cash_outflows)}`;
+            document.getElementById('ledgerKpiOutflowsNote').textContent =
+                `Ops: ${data.currency} ${fmtMoney(data.period_expenses)} • Fees: ${data.currency} ${fmtMoney(data.period_fees)}`;
+            document.getElementById('ledgerKpiClosingCash').textContent = `${data.currency} ${fmtMoney(data.closing_cash)}`;
+            document.getElementById('ledgerKpiCashNote').textContent =
+                `Period Surplus: ${data.currency} ${fmtMoney(data.net_operating_surplus)}`;
+            document.getElementById('ledgerKpiClosing').textContent = `${data.currency} ${fmtMoney(data.closing_balance)}`;
+            document.getElementById('ledgerKpiReconSummary').textContent =
+                `Reconciled: ${data.reconciled_cash_count} / ${data.cashbook_count} cash entries`;
+
+            const filterNotice = document.getElementById('ledgerFilterNotice');
+            if (filterNotice) {
+                filterNotice.classList.toggle('d-none', !data.is_filtered_subset);
+                if (data.is_filtered_subset) {
+                    filterNotice.textContent = `Filtered: ${data.filtered_count} of ${data.total_entries} entries`;
+                }
+            }
+
+            const theme = getChartTheme();
+            document.getElementById('yoyChartSubtitle').textContent =
+                `${data.currency} Year-over-Year Monthly Verified Collections` + (data.client_name ? ` — ${data.client_name}` : '');
+            const curDot = document.getElementById('yoyLegendCurDot');
+            if (curDot) curDot.style.background = theme.curLine;
+
+            yoyChart.data.labels = data.yoy_chart.labels;
+            yoyChart.data.datasets[0].label = data.yoy_chart.current_year_label;
+            yoyChart.data.datasets[0].data = data.yoy_chart.current_year;
+            yoyChart.data.datasets[0].borderColor = theme.curLine;
+            yoyChart.data.datasets[0].backgroundColor = theme.curFill;
+            yoyChart.data.datasets[1].label = data.yoy_chart.prev_year_label;
+            yoyChart.data.datasets[1].data = data.yoy_chart.prev_year;
+            yoyChart.options.scales.y.grid.color = theme.gridColor;
+            yoyChart.options.scales.y.ticks.color = theme.labelColor;
+            yoyChart.options.scales.x.ticks.color = theme.labelColor;
+            yoyChart.update('none');
+
+            renderTable(data);
+            renderTrialBalance(data);
+            renderPagination(data);
+
+            if (syncUrl) {
+                try {
+                    const params = buildQueryParams(true);
+                    window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
+                } catch (err) {}
+            }
+
+            if (typeof window.enforcePortalContrast === 'function') {
+                requestAnimationFrame(() => window.enforcePortalContrast());
+            }
+        }
+
+        async function fetchLedgerData(syncUrl = true) {
+            const spinner = document.getElementById('ledgerSyncSpinner');
+            if (fetchAbortController) fetchAbortController.abort();
+            fetchAbortController = new AbortController();
+
+            if (spinner) spinner.classList.remove('d-none');
+            try {
+                const params = buildQueryParams(true);
+                const res = await fetch(`${API_URL}?${params.toString()}`, {
+                    credentials: 'same-origin',
+                    signal: fetchAbortController.signal,
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                state.start_date = data.start_date || state.start_date;
+                state.end_date = data.end_date || state.end_date;
+                renderAll(data, syncUrl);
+            } catch (err) {
+                if (err.name !== 'AbortError') console.error('Ledger fetch error:', err);
+            } finally {
+                if (spinner) spinner.classList.add('d-none');
+            }
+        }
+
+        async function handleToggleReconcile(entry, btnEl) {
+            btnEl.disabled = true;
+            try {
+                const body = new URLSearchParams();
+                body.set('entry_key', entry.entry_key);
+                body.set('currency', state.currency);
+                body.set('entry_date', entry.date_iso);
+                const res = await fetch(RECONCILE_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': getCsrfToken(),
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: body.toString(),
+                    credentials: 'same-origin',
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    alert(data.message || 'Could not update reconciliation status.');
+                    btnEl.disabled = false;
+                    return;
+                }
+                fetchLedgerData(false);
+            } catch (err) {
+                alert('Network error updating reconciliation.');
+                btnEl.disabled = false;
+            }
+        }
+
+        document.querySelectorAll('[data-ledger-tab]').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const nextTab = this.dataset.ledgerTab;
+                if (nextTab && nextTab !== state.tab) {
+                    state.tab = nextTab;
+                    state.page = 1;
+                    fetchLedgerData(true);
+                }
+            });
+        });
+
+        document.querySelectorAll('[data-ledger-currency]').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const nextCurr = this.dataset.ledgerCurrency;
+                if (nextCurr && nextCurr !== state.currency) {
+                    state.currency = nextCurr;
+                    state.page = 1;
+                    fetchLedgerData(true);
+                }
+            });
+        });
+
+        document.querySelectorAll('[data-ledger-period]').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const nextPeriod = this.dataset.ledgerPeriod;
+                if (!nextPeriod) return;
+                state.period = nextPeriod;
+                state.page = 1;
+                if (nextPeriod === 'custom') {
+                    document.getElementById('ledgerCustomDateRow')?.classList.remove('d-none');
+                    document.querySelectorAll('[data-ledger-period]').forEach(b => {
+                        b.classList.toggle('is-active', b.dataset.ledgerPeriod === 'custom');
+                    });
+                    return;
+                }
+                fetchLedgerData(true);
+            });
+        });
+
+        document.getElementById('ledgerApplyDatesBtn')?.addEventListener('click', () => {
+            state.period = 'custom';
+            state.start_date = document.getElementById('ledgerStartDate')?.value || '';
+            state.end_date = document.getElementById('ledgerEndDate')?.value || '';
+            state.page = 1;
+            fetchLedgerData(true);
+        });
+
+        ['ledgerClientFilter', 'ledgerTypeFilter', 'ledgerModeFilter', 'ledgerReconFilter', 'ledgerSortFilter'].forEach(id => {
+            document.getElementById(id)?.addEventListener('change', function() {
+                if (id === 'ledgerClientFilter') state.client_id = this.value;
+                if (id === 'ledgerTypeFilter') state.entry_type = this.value;
+                if (id === 'ledgerModeFilter') state.mode = this.value;
+                if (id === 'ledgerReconFilter') state.recon = this.value;
+                if (id === 'ledgerSortFilter') state.sort = this.value;
+                state.page = 1;
+                fetchLedgerData(true);
+            });
+        });
+
+        const searchInputEl = document.getElementById('ledgerSearchInput');
+        if (searchInputEl) {
+            setTimeout(() => {
+                if (searchInputEl.value !== state.q) {
+                    searchInputEl.value = state.q;
+                }
+            }, 150);
+
+            function triggerLedgerSearch(immediate = false) {
+                const val = searchInputEl.value.trim();
+                document.getElementById('ledgerSearchClearBtn')?.classList.toggle('d-none', !val);
+                clearTimeout(searchDebounceTimer);
+                const run = () => {
+                    if (state.q === val && !immediate) return;
+                    state.q = val;
+                    state.page = 1;
+                    fetchLedgerData(true);
+                };
+                if (immediate) {
+                    run();
+                } else {
+                    searchDebounceTimer = setTimeout(run, 220);
+                }
+            }
+
+            searchInputEl.addEventListener('input', () => triggerLedgerSearch(false));
+            searchInputEl.addEventListener('change', () => triggerLedgerSearch(true));
+            searchInputEl.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    triggerLedgerSearch(true);
+                } else if (e.key === 'Escape') {
+                    this.value = '';
+                    triggerLedgerSearch(true);
+                }
+            });
+
+            const clearSearchAction = () => {
+                searchInputEl.value = '';
+                triggerLedgerSearch(true);
+                searchInputEl.focus();
+            };
+            document.getElementById('ledgerSearchClearBtn')?.addEventListener('click', clearSearchAction);
+            document.getElementById('ledgerSearchStatusClearBtn')?.addEventListener('click', clearSearchAction);
+        }
+
+        document.getElementById('ledgerResetBtn')?.addEventListener('click', () => {
+            state.period = 'month';
+            state.start_date = '';
+            state.end_date = '';
+            state.entry_type = 'all';
+            state.mode = 'all';
+            state.recon = 'all';
+            state.client_id = '';
+            state.q = '';
+            state.sort = 'desc';
+            state.page = 1;
+
+            const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+            setVal('ledgerSearchInput', '');
+            setVal('ledgerClientFilter', '');
+            setVal('ledgerTypeFilter', 'all');
+            setVal('ledgerModeFilter', 'all');
+            setVal('ledgerReconFilter', 'all');
+            setVal('ledgerSortFilter', 'desc');
+            setVal('ledgerStartDate', '');
+            setVal('ledgerEndDate', '');
+            fetchLedgerData(true);
+        });
+
+        function syncDirectorLoanDirectionUI() {
+            const acctSel = document.getElementById('expAccountCode');
+            const dirWrap = document.getElementById('expFlowDirectionWrap');
+            if (!acctSel || !dirWrap) return;
+            dirWrap.classList.toggle('d-none', acctSel.value !== '2300');
+        }
+        document.getElementById('expAccountCode')?.addEventListener('change', syncDirectorLoanDirectionUI);
+
+        window.openRecordExpenseModal = function() {
+            const el = document.getElementById('recordExpenseModal');
+            if (!el) return;
+            if (el.parentElement !== document.body) document.body.appendChild(el);
+            const currSel = document.getElementById('expCurrency');
+            if (currSel) currSel.value = state.currency;
+            const alertEl = document.getElementById('expenseFormAlert');
+            if (alertEl) alertEl.classList.add('d-none');
+            syncDirectorLoanDirectionUI();
+            bootstrap.Modal.getOrCreateInstance(el).show();
+        };
+
+        document.getElementById('snapExpenseScanBtn')?.addEventListener('click', async function() {
+            const fileInp = document.getElementById('expReceiptFile');
+            const alertEl = document.getElementById('expenseFormAlert');
+            if (!fileInp || !fileInp.files || !fileInp.files[0]) {
+                if (alertEl) {
+                    alertEl.className = 'alert alert-warning small fw-bold py-2 rounded-3';
+                    alertEl.textContent = 'Select a receipt photo or PDF first, then click Scan Receipt.';
+                }
+                fileInp?.click();
+                return;
+            }
+            const origHtml = this.innerHTML;
+            this.disabled = true;
+            this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Scanning...';
+            if (alertEl) alertEl.classList.add('d-none');
+
+            try {
+                const fd = new FormData();
+                fd.append('receipt_file', fileInp.files[0]);
+                const res = await fetch(SCAN_EXPENSE_OCR_URL, {
+                    method: 'POST',
+                    body: fd,
+                    headers: { 'X-CSRFToken': getCsrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    if (alertEl) {
+                        alertEl.className = 'alert alert-danger small fw-bold py-2 rounded-3';
+                        alertEl.textContent = data.message || 'Could not scan receipt.';
+                    }
+                    return;
+                }
+                const f = data.fields || {};
+                if (f.vendor_name) document.getElementById('expVendorName').value = f.vendor_name;
+                if (f.date) document.getElementById('expDate').value = f.date;
+                if (f.amount) document.getElementById('expAmount').value = f.amount;
+                if (f.currency) document.getElementById('expCurrency').value = f.currency;
+                if (f.payment_method) document.getElementById('expPaymentMethod').value = f.payment_method;
+                if (f.external_reference) document.getElementById('expExternalRef').value = f.external_reference;
+                if (f.account_code) {
+                    document.getElementById('expAccountCode').value = f.account_code;
+                    syncDirectorLoanDirectionUI();
+                }
+                if (f.description) document.getElementById('expDescription').value = f.description;
+
+                if (alertEl) {
+                    alertEl.className = 'alert alert-success small fw-bold py-2 rounded-3';
+                    alertEl.textContent = data.message || 'Receipt fields pre-filled! Review and click Post Expense.';
+                }
+            } catch (err) {
+                if (alertEl) {
+                    alertEl.className = 'alert alert-danger small fw-bold py-2 rounded-3';
+                    alertEl.textContent = 'Network error scanning receipt.';
+                }
+            } finally {
+                this.disabled = false;
+                this.innerHTML = origHtml;
+            }
+        });
+
+        window.openStatementReconcileModal = function() {
+            const el = document.getElementById('statementReconcileModal');
+            if (!el) return;
+            if (el.parentElement !== document.body) document.body.appendChild(el);
+            document.getElementById('stmtReconAlert')?.classList.add('d-none');
+            document.getElementById('stmtUnmatchedWrap')?.classList.add('d-none');
+            bootstrap.Modal.getOrCreateInstance(el).show();
+        };
+
+        document.getElementById('statementReconcileForm')?.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('stmtReconSubmitBtn');
+            const alertEl = document.getElementById('stmtReconAlert');
+            const wrapEl = document.getElementById('stmtUnmatchedWrap');
+            const listEl = document.getElementById('stmtUnmatchedList');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Matching Rows...';
+            }
+            if (alertEl) alertEl.classList.add('d-none');
+
+            try {
+                const fd = new FormData(this);
+                fd.set('currency', state.currency);
+                const res = await fetch(AUTO_RECONCILE_STMT_URL, {
+                    method: 'POST',
+                    body: fd,
+                    headers: { 'X-CSRFToken': getCsrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    if (alertEl) {
+                        alertEl.className = 'alert alert-danger small fw-bold py-2 rounded-3';
+                        alertEl.textContent = data.message || 'Statement import failed.';
+                    }
+                    return;
+                }
+                if (alertEl) {
+                    alertEl.className = 'alert alert-success small fw-bold py-2 rounded-3';
+                    alertEl.textContent = data.message;
+                }
+                if (wrapEl && listEl && Array.isArray(data.unmatched_samples) && data.unmatched_samples.length > 0) {
+                    listEl.textContent = '';
+                    data.unmatched_samples.forEach(item => {
+                        const row = document.createElement('div');
+                        row.className = 'nb-stmt-unmatched-row';
+                        row.textContent = `${item.date} • ${state.currency} ${item.amount} — ${item.snippet}`;
+                        listEl.appendChild(row);
+                    });
+                    wrapEl.classList.remove('d-none');
+                }
+                if (data.reconciled_count > 0) {
+                    fetchLedgerData(false);
+                }
+            } catch (err) {
+                if (alertEl) {
+                    alertEl.className = 'alert alert-danger small fw-bold py-2 rounded-3';
+                    alertEl.textContent = 'Network error importing statement.';
+                }
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
                 }
             }
         });
+
+        document.getElementById('recordExpenseForm')?.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('expSubmitBtn');
+            const alertEl = document.getElementById('expenseFormAlert');
+            if (btn) btn.disabled = true;
+            if (alertEl) alertEl.classList.add('d-none');
+
+            try {
+                const res = await fetch(CREATE_EXPENSE_URL, {
+                    method: 'POST',
+                    body: new FormData(this),
+                    headers: { 'X-CSRFToken': getCsrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    if (alertEl) {
+                        alertEl.className = 'alert alert-danger small fw-bold py-2 rounded-3';
+                        alertEl.textContent = data.message || 'Could not post expense.';
+                    }
+                    if (btn) btn.disabled = false;
+                    return;
+                }
+                this.reset();
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('recordExpenseModal')).hide();
+                if (btn) btn.disabled = false;
+                fetchLedgerData(false);
+            } catch (err) {
+                if (alertEl) {
+                    alertEl.className = 'alert alert-danger small fw-bold py-2 rounded-3';
+                    alertEl.textContent = 'Network error while posting expense.';
+                }
+                if (btn) btn.disabled = false;
+            }
+        });
+
+        window.openReverseExpenseModal = function(entry) {
+            const el = document.getElementById('reverseExpenseModal');
+            if (!el) return;
+            if (el.parentElement !== document.body) document.body.appendChild(el);
+            document.getElementById('revExpenseId').value = String(entry.expense_id);
+            document.getElementById('revTargetLabel').textContent = `#${entry.reference} (${state.currency} ${fmtMoney(entry.amount)} — ${entry.counterparty})`;
+            document.getElementById('revReasonInput').value = '';
+            document.getElementById('revFormAlert')?.classList.add('d-none');
+            bootstrap.Modal.getOrCreateInstance(el).show();
+        };
+
+        document.getElementById('reverseExpenseForm')?.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const expId = document.getElementById('revExpenseId').value;
+            const reason = document.getElementById('revReasonInput').value.trim();
+            const alertEl = document.getElementById('revFormAlert');
+            const btn = document.getElementById('revSubmitBtn');
+            if (!expId) return;
+            if (btn) btn.disabled = true;
+
+            try {
+                const body = new URLSearchParams();
+                body.set('reason', reason);
+                const res = await fetch(`/ledger/expense/${encodeURIComponent(expId)}/reverse/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': getCsrfToken(),
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: body.toString(),
+                    credentials: 'same-origin',
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    if (alertEl) {
+                        alertEl.className = 'alert alert-danger small fw-bold py-2 rounded-3';
+                        alertEl.textContent = data.message || 'Could not reverse expense.';
+                    }
+                    if (btn) btn.disabled = false;
+                    return;
+                }
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('reverseExpenseModal')).hide();
+                if (btn) btn.disabled = false;
+                fetchLedgerData(false);
+            } catch (err) {
+                if (btn) btn.disabled = false;
+            }
+        });
+
+        window.openPeriodLockModal = function() {
+            const el = document.getElementById('periodLockModal');
+            if (!el) return;
+            if (el.parentElement !== document.body) document.body.appendChild(el);
+            const statusBox = document.getElementById('periodLockStatusBox');
+            const unlockBtn = document.getElementById('unlockPeriodBtn');
+            document.getElementById('periodLockAlert')?.classList.add('d-none');
+
+            if (currentPayload.active_lock_date) {
+                statusBox.textContent = `Current Status: Books are CLOSED & LOCKED through ${currentPayload.active_lock_display}. No backdated postings, edits, or un-reconciliations are permitted on or before this date.`;
+                unlockBtn?.classList.remove('d-none');
+                document.getElementById('lockThroughDateInput').value = currentPayload.active_lock_date;
+            } else {
+                statusBox.textContent = 'Current Status: Books are OPEN. Set a Month-End closing date below to seal prior periods for audit compliance.';
+                unlockBtn?.classList.add('d-none');
+            }
+            bootstrap.Modal.getOrCreateInstance(el).show();
+        };
+
+        async function sendPeriodLockRequest(payloadParams) {
+            const alertEl = document.getElementById('periodLockAlert');
+            try {
+                const res = await fetch(PERIOD_LOCK_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': getCsrfToken(),
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: payloadParams.toString(),
+                    credentials: 'same-origin',
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    if (alertEl) {
+                        alertEl.className = 'alert alert-danger small fw-bold py-2 rounded-3';
+                        alertEl.textContent = data.message || 'Period lock action failed.';
+                    }
+                    return;
+                }
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('periodLockModal')).hide();
+                fetchLedgerData(false);
+            } catch (err) {
+                if (alertEl) {
+                    alertEl.className = 'alert alert-danger small fw-bold py-2 rounded-3';
+                    alertEl.textContent = 'Network error updating period lock.';
+                }
+            }
+        }
+
+        document.getElementById('periodLockForm')?.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const body = new URLSearchParams();
+            body.set('action', 'lock');
+            body.set('lock_through_date', document.getElementById('lockThroughDateInput').value);
+            body.set('reason', document.getElementById('lockReasonInput').value);
+            sendPeriodLockRequest(body);
+        });
+
+        window.submitPeriodUnlock = function() {
+            const body = new URLSearchParams();
+            body.set('action', 'unlock');
+            sendPeriodLockRequest(body);
+        };
+
+        const themeObs = new MutationObserver(() => renderAll(currentPayload, false));
+        themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
+
+        let ledgerTimerInterval = null;
+        window.exportLedgerPdfWithStopwatch = async function() {
+            const params = buildQueryParams(false);
+            const downloadUrl = `${EXPORT_PDF_URL}?${params.toString()}`;
+            const overlay = document.getElementById('ledgerDownloadOverlay');
+            if (overlay && overlay.parentElement !== document.body) {
+                document.body.appendChild(overlay);
+            }
+
+            const titleEl = document.getElementById('ledgerDownloadTitle');
+            const subtitleEl = document.getElementById('ledgerDownloadSubtitle');
+            const timerEl = document.getElementById('ledgerDownloadTimer');
+            const barEl = document.getElementById('ledgerDownloadShimmer');
+
+            titleEl.textContent = 'Generating General Ledger PDF';
+            subtitleEl.textContent = `Compiling ${state.currency} (${currentPayload.period_label}) audit statement...`;
+            timerEl.textContent = '0.0s';
+            timerEl.classList.remove('completed');
+            barEl.classList.remove('completed');
+
+            overlay.classList.remove('d-none');
+            document.documentElement.style.overflow = 'hidden';
+            document.body.style.overflow = 'hidden';
+            window.isSuppressingRoyalLoader = true;
+
+            const startTime = performance.now();
+            clearInterval(ledgerTimerInterval);
+            ledgerTimerInterval = setInterval(() => {
+                timerEl.textContent = `${((performance.now() - startTime) / 1000).toFixed(1)}s`;
+            }, 50);
+
+            try {
+                const response = await fetch(downloadUrl, { credentials: 'same-origin' });
+                const ctHeader = response.headers.get('content-type') || '';
+                if (!response.ok || !ctHeader.includes('application/pdf')) {
+                    const errText = await response.text().catch(() => '');
+                    throw new Error(`HTTP ${response.status}${errText ? ' — ' + errText.slice(0, 140) : ''}`);
+                }
+
+                const blob = await response.blob();
+                const blobUrl = window.URL.createObjectURL(blob);
+                const todayStr = new Date().toISOString().slice(0, 10);
+                const slug = (currentPayload.period_label || 'Statement').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+                const fileName = `General_Ledger_${state.currency}_${slug}_${todayStr}.pdf`;
+
+                const link = document.createElement('a');
+                link.href = blobUrl;
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => window.URL.revokeObjectURL(blobUrl), 2000);
+
+                clearInterval(ledgerTimerInterval);
+                const finalTime = ((performance.now() - startTime) / 1000).toFixed(1);
+                timerEl.textContent = `${finalTime}s`;
+                timerEl.classList.add('completed');
+                barEl.classList.add('completed');
+                titleEl.innerHTML = '';
+                const okIcon = document.createElement('i');
+                okIcon.className = 'fas fa-check-circle me-2';
+                okIcon.style.color = '#10b981';
+                titleEl.appendChild(okIcon);
+                titleEl.appendChild(document.createTextNode('Ledger PDF Downloaded'));
+                subtitleEl.textContent = `${fileName} ready in ${finalTime}s`;
+
+                setTimeout(() => {
+                    overlay.classList.add('d-none');
+                    document.documentElement.style.overflow = '';
+                    document.body.style.overflow = '';
+                    window.isSuppressingRoyalLoader = false;
+                }, 650);
+            } catch (err) {
+                clearInterval(ledgerTimerInterval);
+                overlay.classList.add('d-none');
+                document.documentElement.style.overflow = '';
+                document.body.style.overflow = '';
+                window.isSuppressingRoyalLoader = false;
+                alert(`Could not export General Ledger PDF (${err.message || 'Unknown error'}).`);
+            }
+        };
+
+        window.exportLedgerCsv = function() {
+            const params = buildQueryParams(false);
+            const downloadUrl = `${EXPORT_CSV_URL}?${params.toString()}`;
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const slug = (currentPayload.period_label || 'Statement').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+            const fallbackName = `General_Ledger_${state.currency}_${slug}_${todayStr}.csv`;
+
+            if (typeof window.downloadFileWithVaultModal === 'function') {
+                window.downloadFileWithVaultModal(
+                    downloadUrl,
+                    fallbackName,
+                    'Exporting Accountant CSV',
+                    `Compiling ${state.currency} (${currentPayload.period_label}) spreadsheet & Trial Balance...`
+                );
+            } else {
+                window.isSuppressingRoyalLoader = true;
+                window.location.href = downloadUrl;
+                setTimeout(() => { window.isSuppressingRoyalLoader = false; }, 1500);
+            }
+        };
+
+        renderAll(currentPayload, false);
     });
 </script>
 
+<!-- GENERAL LEDGER USER GUIDE MODAL CONTROLLER (INLINE PDF + DOWNLOAD + SIDE-BY-SIDE PIN) -->
+<script>
+    (function() {
+        let cachedLedgerGuideBlobUrl = null;
+        let isLedgerGuideDocked = false;
+
+        function getLedgerGuideUrl() {
+            const trigger = document.getElementById('openLedgerGuideBtn');
+            const raw = (trigger && trigger.dataset.guideUrl) || "{% static 'docs/NanaBill General Ledger User Guide.pdf' %}";
+            try {
+                const resolved = new URL(raw, window.location.origin);
+                if (resolved.origin !== window.location.origin) return null;
+                return resolved.href;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        async function ensureLedgerGuideBlobUrl() {
+            if (cachedLedgerGuideBlobUrl) return cachedLedgerGuideBlobUrl;
+            const safeUrl = getLedgerGuideUrl();
+            if (!safeUrl) throw new Error('Invalid guide URL');
+            const resp = await fetch(safeUrl, { credentials: 'same-origin' });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const blob = await resp.blob();
+            const pdfBlob = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+            cachedLedgerGuideBlobUrl = window.URL.createObjectURL(pdfBlob);
+            return cachedLedgerGuideBlobUrl;
+        }
+
+        function setLedgerGuideDockState(docked) {
+            const modalEl = document.getElementById('ledgerGuideModal');
+            const dockBtn = document.getElementById('ledgerGuideDockBtn');
+            const dockLabel = document.getElementById('ledgerGuideDockLabel');
+            if (!modalEl) return;
+
+            isLedgerGuideDocked = Boolean(docked);
+            modalEl.classList.toggle('is-docked', isLedgerGuideDocked);
+
+            const backdrop = document.querySelector('.modal-backdrop');
+            if (isLedgerGuideDocked) {
+                if (backdrop) backdrop.style.display = 'none';
+                document.body.classList.remove('modal-open');
+                document.body.style.overflow = '';
+                document.body.style.paddingRight = '';
+                if (dockLabel) dockLabel.textContent = 'Center View';
+                if (dockBtn) dockBtn.classList.add('is-pinned');
+            } else {
+                if (backdrop) backdrop.style.display = '';
+                if (modalEl.classList.contains('show')) {
+                    document.body.classList.add('modal-open');
+                }
+                if (dockLabel) dockLabel.textContent = 'Pin Side-by-Side';
+                if (dockBtn) dockBtn.classList.remove('is-pinned');
+            }
+        }
+
+        window.toggleLedgerGuideDock = function() {
+            setLedgerGuideDockState(!isLedgerGuideDocked);
+        };
+
+        window.switchLedgerGuideTab = async function(tabName) {
+            const readPane = document.getElementById('lgReadPane');
+            const pdfPane = document.getElementById('lgPdfPane');
+            const readBtn = document.getElementById('lgTabReadBtn');
+            const pdfBtn = document.getElementById('lgTabPdfBtn');
+            if (!readPane || !pdfPane) return;
+
+            const showPdf = (tabName === 'pdf');
+            readPane.classList.toggle('d-none', showPdf);
+            pdfPane.classList.toggle('d-none', !showPdf);
+            if (readBtn) readBtn.classList.toggle('is-active', !showPdf);
+            if (pdfBtn) pdfBtn.classList.toggle('is-active', showPdf);
+
+            if (showPdf) {
+                const frame = document.getElementById('lgPdfFrame');
+                const loading = document.getElementById('lgPdfLoading');
+                const errorBox = document.getElementById('lgPdfError');
+
+                if (frame && frame.dataset.loaded === '1') return;
+
+                if (loading) loading.classList.remove('d-none');
+                if (errorBox) errorBox.classList.add('d-none');
+                if (frame) frame.classList.add('d-none');
+
+                try {
+                    const blobUrl = await ensureLedgerGuideBlobUrl();
+                    if (frame) {
+                        frame.src = `${blobUrl}#toolbar=1&view=FitH`;
+                        frame.dataset.loaded = '1';
+                        frame.classList.remove('d-none');
+                    }
+                    if (loading) loading.classList.add('d-none');
+                } catch (err) {
+                    if (loading) loading.classList.add('d-none');
+                    if (errorBox) errorBox.classList.remove('d-none');
+                }
+            }
+        };
+
+        window.openLedgerGuideModal = function() {
+            const modalEl = document.getElementById('ledgerGuideModal');
+            if (!modalEl) return;
+            if (modalEl.parentElement !== document.body) {
+                document.body.appendChild(modalEl);
+            }
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        };
+
+        window.downloadLedgerUserGuide = async function(btnEl) {
+            const safeUrl = getLedgerGuideUrl();
+            if (!safeUrl) return;
+
+            const labelSpan = btnEl ? btnEl.querySelector('span') : null;
+            const iconEl = btnEl ? btnEl.querySelector('i') : null;
+            const origLabel = labelSpan ? labelSpan.textContent : '';
+            const origIconClass = iconEl ? iconEl.className : '';
+
+            if (btnEl) btnEl.disabled = true;
+            if (labelSpan) labelSpan.textContent = 'Downloading...';
+            if (iconEl) iconEl.className = 'fas fa-spinner fa-spin';
+
+            window.isSuppressingRoyalLoader = true;
+            try {
+                const blobUrl = await ensureLedgerGuideBlobUrl();
+                const link = document.createElement('a');
+                link.href = blobUrl;
+                link.download = 'NanaBill General Ledger User Guide.pdf';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+
+                if (labelSpan) labelSpan.textContent = 'Downloaded!';
+                if (iconEl) iconEl.className = 'fas fa-check-circle';
+                if (btnEl) btnEl.classList.add('is-saved');
+
+                setTimeout(() => {
+                    if (labelSpan) labelSpan.textContent = origLabel;
+                    if (iconEl) iconEl.className = origIconClass;
+                    if (btnEl) {
+                        btnEl.classList.remove('is-saved');
+                        btnEl.disabled = false;
+                    }
+                    window.isSuppressingRoyalLoader = false;
+                }, 2200);
+            } catch (err) {
+                window.isSuppressingRoyalLoader = false;
+                if (labelSpan) labelSpan.textContent = origLabel;
+                if (iconEl) iconEl.className = origIconClass;
+                if (btnEl) btnEl.disabled = false;
+                alert('Could not find "NanaBill General Ledger User Guide.pdf" inside invoices/static/docs/. Please verify the exact filename.');
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const modalEl = document.getElementById('ledgerGuideModal');
+            if (!modalEl) return;
+            modalEl.addEventListener('hidden.bs.modal', function() {
+                setLedgerGuideDockState(false);
+            });
+        });
+
+        window.addEventListener('beforeunload', function() {
+            if (cachedLedgerGuideBlobUrl) {
+                try { window.URL.revokeObjectURL(cachedLedgerGuideBlobUrl); } catch (err) {}
+            }
+        });
+    })();
+</script>
+
 <style>
-    :root {
-        --ugc-navy: #002147;
-        --ugc-gold: #D4AF37;
-        --success-green: #28a745;
+    .exec-kicker-pill {
+        display: inline-flex;
+        align-items: center;
+        font-size: 0.65rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 1.2px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--brand-secondary, #D4AF37) 18%, transparent);
+        color: var(--brand-secondary-ink, #8F6214);
+        border: 1px solid color-mix(in srgb, var(--brand-secondary, #D4AF37) 42%, transparent);
+    }
+    [data-bs-theme="dark"] .exec-kicker-pill { color: var(--brand-secondary-dark-ink, #F3D478); }
+    .exec-slice-badge { font-size: 0.68rem; font-weight: 700; color: #64748b; }
+    [data-bs-theme="dark"] .exec-slice-badge { color: #94A3B8; }
+
+    .exec-pill-group {
+        display: inline-flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.05);
+        border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+    [data-bs-theme="dark"] .exec-pill-group {
+        background: rgba(255, 255, 255, 0.05);
+        border-color: rgba(255, 255, 255, 0.12);
+    }
+    .exec-pill-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border: none;
+        background: transparent;
+        color: #475569;
+        font-size: 0.74rem;
+        font-weight: 800;
+        padding: 6px 11px;
+        border-radius: 9px;
+        cursor: pointer;
+        transition: all 0.18s ease;
+        white-space: nowrap;
+    }
+    [data-bs-theme="dark"] .exec-pill-btn { color: #CBD5E1; }
+    .exec-pill-btn:hover { background: rgba(0, 33, 71, 0.07); color: var(--brand-primary-ink, #002147); }
+    [data-bs-theme="dark"] .exec-pill-btn:hover { background: rgba(255, 255, 255, 0.08); color: #FFFFFF; }
+    .exec-pill-btn.is-active {
+        background: var(--brand-primary, #002147);
+        color: var(--brand-primary-text, #FFFFFF);
+        box-shadow: 0 4px 12px rgba(0, 33, 71, 0.22);
+    }
+    [data-bs-theme="dark"] .exec-pill-btn.is-active {
+        background: var(--brand-secondary, #D4AF37);
+        color: var(--brand-secondary-text, #0F172A);
+    }
+    .exec-activity-dot { width: 6px; height: 6px; border-radius: 50%; background: #10B981; display: inline-block; }
+
+    /* BOOTSTRAP-SAFE EXECUTIVE ACTION BUTTONS (ZERO TRANSPARENT HOVER BUG) */
+    .btn-exec-primary {
+        --bs-btn-bg: #10B981;
+        --bs-btn-color: #FFFFFF;
+        --bs-btn-border-color: #059669;
+        --bs-btn-hover-bg: #059669;
+        --bs-btn-hover-color: #FFFFFF;
+        --bs-btn-hover-border-color: #047857;
+        --bs-btn-active-bg: #047857;
+        --bs-btn-active-color: #FFFFFF;
+        background-color: #10B981 !important;
+        color: #FFFFFF !important;
+        border: 1.5px solid #059669 !important;
+        border-radius: 10px;
+        font-size: 0.76rem;
+        transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-exec-primary:hover,
+    .btn-exec-primary:focus-visible {
+        background-color: #059669 !important;
+        color: #FFFFFF !important;
+        border-color: #047857 !important;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 18px rgba(16, 185, 129, 0.35);
     }
 
-    [data-bs-theme="dark"] .text-navy, 
-    [data-bs-theme="dark"] .text-muted,
-    [data-bs-theme="dark"] .fw-bold,
-    [data-bs-theme="dark"] h2,
-    [data-bs-theme="dark"] h3,
-    [data-bs-theme="dark"] td {
-        color: var(--ugc-gold) !important;
+    .btn-exec-export {
+        --bs-btn-bg: var(--brand-secondary, #D4AF37);
+        --bs-btn-color: var(--brand-secondary-text, #0F172A);
+        --bs-btn-border-color: #9E721E;
+        --bs-btn-hover-bg: #F3D478;
+        --bs-btn-hover-color: #00142C;
+        --bs-btn-hover-border-color: #D4AF37;
+        --bs-btn-active-bg: #C59B27;
+        --bs-btn-active-color: #00142C;
+        background-color: var(--brand-secondary, #D4AF37) !important;
+        color: var(--brand-secondary-text, #0F172A) !important;
+        border: 1.5px solid color-mix(in srgb, var(--brand-secondary, #D4AF37) 75%, #000) !important;
+        border-radius: 10px;
+        font-size: 0.76rem;
+        transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-exec-export:hover,
+    .btn-exec-export:focus-visible {
+        background-color: #F3D478 !important;
+        color: #00142C !important;
+        border-color: #D4AF37 !important;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(212, 175, 55, 0.38);
     }
 
-    [data-bs-theme="dark"] .card {
-        background-color: #111827 !important;
-        border: 1px solid rgba(212, 175, 55, 0.2) !important;
+    .btn-exec-outline {
+        --bs-btn-bg: transparent;
+        --bs-btn-color: var(--brand-primary-ink, #002147);
+        --bs-btn-hover-bg: var(--brand-primary, #002147);
+        --bs-btn-hover-color: var(--brand-primary-text, #FFFFFF);
+        background-color: transparent !important;
+        color: var(--brand-primary-ink, #002147) !important;
+        border: 1.5px solid color-mix(in srgb, var(--brand-primary, #002147) 45%, transparent) !important;
+        border-radius: 10px;
+        font-size: 0.76rem;
+        transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-exec-outline:hover,
+    .btn-exec-outline:focus-visible {
+        background-color: var(--brand-primary, #002147) !important;
+        color: var(--brand-primary-text, #FFFFFF) !important;
+        border-color: var(--brand-primary, #002147) !important;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 18px rgba(0, 33, 71, 0.25);
+    }
+    [data-bs-theme="dark"] .btn-exec-outline {
+        --bs-btn-bg: rgba(243, 212, 120, 0.1);
+        --bs-btn-color: #F3D478;
+        --bs-btn-hover-bg: #F3D478;
+        --bs-btn-hover-color: #00142C;
+        background-color: rgba(243, 212, 120, 0.1) !important;
+        color: #F3D478 !important;
+        border-color: rgba(243, 212, 120, 0.6) !important;
+    }
+    [data-bs-theme="dark"] .btn-exec-outline:hover,
+    [data-bs-theme="dark"] .btn-exec-outline:focus-visible {
+        background-color: #F3D478 !important;
+        color: #00142C !important;
+        border-color: #FEF08A !important;
+        box-shadow: 0 8px 20px rgba(212, 175, 55, 0.35);
     }
 
-    [data-bs-theme="dark"] .bg-light { background-color: #1f2937 !important; }
-    [data-bs-theme="dark"] .table-light { background-color: #1f2937 !important; color: white !important; }
+    /* RECONCILIATION PILLS */
+    .recon-pill-btn {
+        border-radius: 999px;
+        font-size: 0.67rem;
+        font-weight: 800;
+        padding: 3px 10px;
+        cursor: pointer;
+        transition: all 0.18s ease;
+    }
+    .recon-pill-btn.is-reconciled {
+        background: rgba(16, 185, 129, 0.16);
+        color: #10B981;
+        border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+    .recon-pill-btn.is-pending {
+        background: rgba(245, 158, 11, 0.14);
+        color: #D97706;
+        border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+    [data-bs-theme="dark"] .recon-pill-btn.is-pending { color: #FBBF24; }
+    .recon-pill-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    .text-navy { color: var(--ugc-navy); }
-    .text-gold { color: var(--ugc-gold); }
-    .bg-soft-navy { background-color: rgba(0, 33, 71, 0.1); }
-    .bg-soft-success { background-color: rgba(40, 167, 69, 0.1); }
-    .border-navy { border-color: var(--ugc-navy) !important; }
-    .border-gold { border-color: var(--ugc-gold) !important; }
-    .text-light-gray { color: #dee2e6; }
-    .fs-xs { font-size: 0.75rem; }
-
-    @media print {
-        .btn, #sidebar, .filter-card, .no-print { display: none !important; }
-        .card { box-shadow: none !important; border: 1px solid #ddd !important; }
+    /* --- ANIMATED USER GUIDE TRIGGER BUTTON --- */
+    .ledger-guide-trigger {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px 6px 12px;
+        border-radius: 999px;
+        border: 1.5px solid #D4AF37;
+        background: linear-gradient(135deg, #001a3a 0%, #002b5c 52%, #001228 100%);
+        color: #FEF08A;
+        font-size: 0.76rem;
+        font-weight: 800;
+        letter-spacing: 0.3px;
+        cursor: pointer;
+        overflow: hidden;
+        isolation: isolate;
+        box-shadow: 0 6px 20px rgba(0, 33, 71, 0.28), 0 0 0 0 rgba(212, 175, 55, 0.72);
+        animation: lgBtnHalo 2.3s ease-out infinite;
+        transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, filter 0.22s ease;
+    }
+    .ledger-guide-trigger::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -135%;
+        width: 72%;
+        height: 100%;
+        background: linear-gradient(110deg, transparent 10%, rgba(254, 240, 138, 0.42) 50%, transparent 90%);
+        transform: skewX(-22deg);
+        animation: lgBtnSweep 3s ease-in-out infinite;
+        pointer-events: none;
+        z-index: 1;
+    }
+    .ledger-guide-trigger > * { position: relative; z-index: 2; }
+    .ledger-guide-trigger:hover {
+        transform: translateY(-2px) scale(1.03);
+        filter: brightness(1.08);
+        color: #FFFFFF;
+        box-shadow: 0 12px 28px rgba(0, 33, 71, 0.42), 0 0 22px rgba(212, 175, 55, 0.58);
+    }
+    .lg-beacon {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #34D399;
+        flex-shrink: 0;
+        box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.9);
+        animation: lgBeaconPulse 1.6s ease-out infinite;
+    }
+    .lg-icon {
+        display: inline-flex;
+        align-items: center;
+        color: #F7E29C;
+        animation: lgIconFloat 2.1s ease-in-out infinite;
+    }
+    .lg-tag {
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #f3d478 0%, #D4AF37 100%);
+        color: #00142c;
+        font-size: 0.64rem;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    @keyframes lgBtnHalo {
+        0% { box-shadow: 0 6px 20px rgba(0, 33, 71, 0.28), 0 0 0 0 rgba(212, 175, 55, 0.72); }
+        70% { box-shadow: 0 6px 20px rgba(0, 33, 71, 0.28), 0 0 0 11px rgba(212, 175, 55, 0); }
+        100% { box-shadow: 0 6px 20px rgba(0, 33, 71, 0.28), 0 0 0 0 rgba(212, 175, 55, 0); }
+    }
+    @keyframes lgBtnSweep {
+        0%, 16% { left: -135%; }
+        55%, 100% { left: 155%; }
+    }
+    @keyframes lgBeaconPulse {
+        0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.9); }
+        70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+    @keyframes lgIconFloat {
+        0%, 100% { transform: translateY(0) rotate(0deg); }
+        40% { transform: translateY(-2px) rotate(-6deg); }
+        70% { transform: translateY(-1px) rotate(6deg); }
     }
 
-    .animate-fade-in { animation: fadeIn 0.5s ease-out; }
-    .animate-slide-up { animation: slideUp 0.6s ease-out; }
+    /* --- GENERAL LEDGER USER GUIDE MODAL & SIDE-BY-SIDE DOCK MODE --- */
+    .ledger-guide-shell {
+        border-radius: 24px;
+        overflow: hidden;
+        background: linear-gradient(155deg, #06152c 0%, #030a17 100%);
+        border: 1.5px solid rgba(212, 175, 55, 0.55);
+        box-shadow: 0 32px 75px rgba(0, 0, 0, 0.75), 0 0 42px rgba(212, 175, 55, 0.18);
+        color: #F8FAFC;
+    }
+    .ledger-guide-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 1.05rem 1.35rem;
+        background: rgba(255, 255, 255, 0.03);
+        border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+    }
+    .ledger-guide-logo {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: #FFFFFF;
+        border: 2px solid #D4AF37;
+        box-shadow: 0 0 14px rgba(212, 175, 55, 0.35);
+        flex-shrink: 0;
+    }
+    .ledger-guide-kicker {
+        display: inline-block;
+        font-size: 0.62rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        color: #F3D478;
+    }
+    .ledger-guide-tabs-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 0.7rem 1.35rem;
+        background: rgba(0, 12, 28, 0.65);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .lg-tab-btn {
+        border: none;
+        background: transparent;
+        color: #CBD5E1;
+        font-size: 0.76rem;
+        font-weight: 800;
+        padding: 6px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.18s ease;
+    }
+    .lg-tab-btn:hover { color: #FFFFFF; }
+    .lg-tab-btn.is-active {
+        background: linear-gradient(135deg, #f3d478 0%, #D4AF37 100%);
+        color: #00142c;
+        box-shadow: 0 4px 12px rgba(212, 175, 55, 0.32);
+    }
+    .ledger-guide-body { padding: 1.25rem 1.35rem; max-height: 68vh; }
+    .ledger-guide-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 0.85rem 1.35rem;
+        background: rgba(255, 255, 255, 0.03);
+        border-top: 1px solid rgba(212, 175, 55, 0.22);
+    }
+    .ledger-guide-dl-btn {
+        background: linear-gradient(135deg, #f3d478 0%, #D4AF37 100%);
+        color: #00142c !important;
+        border: none;
+        border-radius: 999px;
+        font-weight: 900;
+        font-size: 0.75rem;
+        padding: 6px 14px;
+        box-shadow: 0 6px 16px rgba(212, 175, 55, 0.3);
+        transition: transform 0.2s ease, filter 0.2s ease;
+    }
+    .ledger-guide-dl-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .ledger-guide-dl-btn.is-saved {
+        background: linear-gradient(135deg, #34D399 0%, #10B981 100%);
+        color: #00142c !important;
+    }
+    .ledger-guide-tool-btn {
+        background: rgba(255, 255, 255, 0.07);
+        color: #F8FAFC !important;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.74rem;
+        padding: 6px 12px;
+        transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .ledger-guide-tool-btn:hover,
+    .ledger-guide-tool-btn.is-pinned {
+        background: rgba(212, 175, 55, 0.2);
+        border-color: rgba(212, 175, 55, 0.6);
+        color: #F7E29C !important;
+    }
+    .ledger-guide-close-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #F8FAFC !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .ledger-guide-close-btn:hover { background: rgba(239, 68, 68, 0.25); border-color: rgba(239, 68, 68, 0.55); }
+    .lg-intro-banner {
+        padding: 0.95rem 1.1rem;
+        border-radius: 14px;
+        background: rgba(212, 175, 55, 0.1);
+        border: 1px solid rgba(212, 175, 55, 0.35);
+    }
+    .lg-section-card {
+        padding: 1rem 1.05rem;
+        border-radius: 15px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .lg-section-card:hover {
+        border-color: rgba(212, 175, 55, 0.45);
+        background: rgba(212, 175, 55, 0.05);
+    }
+    .lg-step-num {
+        width: 30px;
+        height: 30px;
+        min-width: 30px;
+        border-radius: 9px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.76rem;
+        font-weight: 900;
+        background: linear-gradient(135deg, #f3d478 0%, #D4AF37 100%);
+        color: #00142c;
+    }
+    .ledger-guide-pdf-frame {
+        width: 100%;
+        height: 62vh;
+        min-height: 440px;
+        border: 1px solid rgba(212, 175, 55, 0.3);
+        border-radius: 14px;
+        background: #0F172A;
+    }
+    #ledgerGuideModal.is-docked { pointer-events: none; background: transparent !important; }
+    #ledgerGuideModal.is-docked .ledger-guide-dialog {
+        pointer-events: auto;
+        position: fixed;
+        top: 14px;
+        right: 14px;
+        bottom: 14px;
+        margin: 0;
+        width: min(500px, 44vw);
+        max-width: none;
+        height: calc(100vh - 28px);
+    }
+    #ledgerGuideModal.is-docked .ledger-guide-shell { height: 100%; }
+    #ledgerGuideModal.is-docked .ledger-guide-body { max-height: none; flex: 1; }
+    #ledgerGuideModal.is-docked .ledger-guide-pdf-frame { height: calc(100vh - 240px); }
+
+    @media (prefers-reduced-motion: reduce) {
+        .ledger-guide-trigger, .ledger-guide-trigger::before, .lg-beacon, .lg-icon { animation: none !important; }
+    }
+
+    .ledger-filter-label {
+        font-size: 0.65rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        color: #64748b;
+        margin-bottom: 4px;
+    }
+    [data-bs-theme="dark"] .ledger-filter-label { color: #CBD5E1; }
+
+    .kpi-card { border-radius: 16px; transition: transform 0.22s ease, box-shadow 0.22s ease; }
+    .kpi-card:hover { transform: translateY(-4px); box-shadow: 0 12px 26px rgba(0, 0, 0, 0.08) !important; }
+    .kpi-label { font-size: 0.67rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: #64748b; }
+    [data-bs-theme="dark"] .kpi-label { color: #CBD5E1; }
+    .kpi-figure { font-size: 1.2rem; letter-spacing: -0.3px; }
+    .kpi-icon { font-size: 0.92rem; opacity: 0.85; }
+    .exec-panel { border-radius: 18px; }
+    .exec-soft-pill {
+        background: color-mix(in srgb, var(--brand-secondary, #D4AF37) 18%, transparent);
+        color: var(--brand-secondary-ink, #8F6214);
+    }
+    [data-bs-theme="dark"] .exec-soft-pill { color: var(--brand-secondary-dark-ink, #F3D478); }
+
+    .ledger-opening-row { background-color: rgba(14, 165, 233, 0.06) !important; }
+    [data-bs-theme="dark"] .ledger-opening-row { background-color: rgba(14, 165, 233, 0.1) !important; }
+    .ledger-ref-link:hover { text-decoration: underline !important; }
+
+    .ledger-page-btn {
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        background: transparent;
+        color: inherit;
+        font-size: 0.74rem;
+        font-weight: 800;
+        padding: 5px 11px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.18s ease;
+    }
+    .ledger-page-btn:hover:not(:disabled) { border-color: var(--brand-secondary, #D4AF37); }
+    .ledger-page-btn.is-active {
+        background: var(--brand-primary, #002147);
+        color: var(--brand-primary-text, #FFFFFF);
+        border-color: var(--brand-primary, #002147);
+    }
+    [data-bs-theme="dark"] .ledger-page-btn.is-active {
+        background: var(--brand-secondary, #D4AF37);
+        color: var(--brand-secondary-text, #0F172A);
+        border-color: var(--brand-secondary, #D4AF37);
+    }
+    .ledger-page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* --- LIVE LEDGER PDF STOPWATCH LOADER --- */
+    .ledger-export-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 100000;
+        background: rgba(0, 11, 24, 0.86);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.25rem;
+    }
+    .ledger-export-card {
+        width: 100%;
+        max-width: 400px;
+        background: linear-gradient(145deg, #001630 0%, #000b18 100%);
+        border: 1px solid rgba(212, 175, 55, 0.45);
+        border-radius: 24px;
+        padding: 2.25rem 1.75rem;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), 0 0 35px rgba(212, 175, 55, 0.18);
+    }
+    .ledger-ring-wrapper { position: relative; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; }
+    .ledger-spinner-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+    .ledger-ring-track { fill: none; stroke: rgba(212, 175, 55, 0.15); stroke-width: 5; }
+    .ledger-ring-progress {
+        fill: none; stroke: #D4AF37; stroke-width: 5; stroke-linecap: round;
+        stroke-dasharray: 276; stroke-dashoffset: 190;
+        animation: spinLedgerRing 1.15s linear infinite; transform-origin: 50% 50%;
+    }
+    @keyframes spinLedgerRing { to { transform: rotate(360deg); } }
+    .ledger-logo-circle { width: 68px; height: 68px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(212, 175, 55, 0.6); }
+    .ledger-export-badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: 0.65rem; font-weight: 800; letter-spacing: 2px; color: #D4AF37;
+        background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.3);
+        padding: 4px 12px; border-radius: 999px;
+    }
+    .ledger-export-dot { width: 7px; height: 7px; border-radius: 50%; background: #D4AF37; }
+    .ledger-timer-box {
+        display: inline-flex; flex-direction: column; align-items: center;
+        background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(212, 175, 55, 0.25);
+        border-radius: 14px; padding: 0.6rem 1.75rem;
+    }
+    .ledger-timer-label { font-size: 0.6rem; font-weight: 800; letter-spacing: 1.8px; color: rgba(212, 175, 55, 0.75); }
+    .ledger-timer-value { font-size: 1.85rem; font-weight: 900; font-variant-numeric: tabular-nums; color: #D4AF37; line-height: 1.2; }
+    .ledger-timer-value.completed { color: #10b981; }
+    .ledger-shimmer-track { width: 100%; height: 5px; background: rgba(255, 255, 255, 0.08); border-radius: 999px; overflow: hidden; }
+    .ledger-shimmer-bar {
+        width: 45%; height: 100%;
+        background: linear-gradient(90deg, transparent, #D4AF37, #f5d77f, transparent);
+        border-radius: 999px; animation: ledgerShimmer 1.2s ease-in-out infinite;
+    }
+    .ledger-shimmer-bar.completed { width: 100%; animation: none; background: #10b981; }
+    @keyframes ledgerShimmer { 0% { transform: translateX(-120%); } 100% { transform: translateX(260%); } }
+
+    .fw-900 { font-weight: 900; }
+    .fw-800 { font-weight: 800; }
+    .fw-700 { font-weight: 700; }
+    .fw-600 { font-weight: 600; }
+    .dashboard-title { color: var(--brand-primary-ink, #002147); }
+    .adaptive-card { background: var(--card-bg, #ffffff); }
+    [data-bs-theme="dark"] .dashboard-title,
+    [data-bs-theme="dark"] .adaptive-text-main { color: var(--brand-secondary-dark-ink, #F3D478) !important; }
+    [data-bs-theme="dark"] .adaptive-card {
+        background-color: var(--card-bg, #111827) !important;
+        border: 1px solid color-mix(in srgb, var(--brand-secondary-dark-ink, #D4AF37) 18%, transparent) !important;
+    }
+    [data-bs-theme="dark"] .adaptive-row { border-color: rgba(255, 255, 255, 0.09) !important; }
+    .nb-snap-ocr-box {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 0.75rem 0.95rem;
+        border-radius: 14px;
+        background: rgba(212, 175, 55, 0.1);
+        border: 1px dashed rgba(212, 175, 55, 0.55);
+    }
+    .nb-snap-ocr-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-size: 0.75rem;
+        max-width: 440px;
+    }
+    .nb-snap-ocr-btn {
+        border: none;
+        border-radius: 999px;
+        padding: 0.45rem 0.95rem;
+        font-size: 0.74rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #F3D478 0%, #D4AF37 100%);
+        color: #00142C;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+    .nb-stmt-unmatched-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 190px;
+        overflow-y: auto;
+    }
+    .nb-stmt-unmatched-row {
+        padding: 0.5rem 0.75rem;
+        border-radius: 10px;
+        font-size: 0.74rem;
+        background: rgba(148, 163, 184, 0.12);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .ledger-controls-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .ledger-action-deck,
+    .ledger-action-primary-row,
+    .ledger-action-utility-row {
+        display: contents;
+    }
+    .ledger-tabs-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
+    .ledger-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 767.98px) {
+        #executive-ledger-wrapper {
+            padding-left: 0.25rem;
+            padding-right: 0.25rem;
+            padding-bottom: 6.5rem;
+            max-width: 100%;
+            overflow-x: clip;
+        }
+        .ledger-title-row {
+            margin-top: 0.2rem;
+            margin-bottom: 0.25rem;
+            gap: 0.6rem !important;
+        }
+        .ledger-title-row .dashboard-title {
+            font-size: 1.28rem;
+            line-height: 1.2;
+        }
+        .ledger-guide-trigger {
+            width: 100%;
+            justify-content: center;
+            padding: 7px 14px;
+            font-size: 0.74rem;
+            margin-bottom: 0.15rem;
+        }
+        .ledger-controls-bar {
+            flex-direction: column;
+            align-items: stretch;
+            width: 100%;
+            gap: 0.65rem;
+        }
+        .ledger-currency-group {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            width: 100%;
+            gap: 4px;
+        }
+        .ledger-currency-group .exec-pill-btn {
+            justify-content: center;
+            width: 100%;
+            padding: 7px 4px;
+            font-size: 0.72rem;
+        }
+        .ledger-period-group {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            width: 100%;
+            gap: 4px;
+        }
+        .ledger-period-group .exec-pill-btn {
+            grid-column: span 2;
+            justify-content: center;
+            text-align: center;
+            width: 100%;
+            padding: 7px 4px;
+            font-size: 0.7rem;
+            white-space: nowrap;
+        }
+        .ledger-period-group .exec-pill-btn:nth-child(n+4) {
+            grid-column: span 3;
+        }
+        .ledger-action-deck {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            width: 100%;
+        }
+        .ledger-action-primary-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.5rem;
+            width: 100%;
+        }
+        .ledger-action-utility-row {
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(0, 1fr);
+            gap: 0.5rem;
+            width: 100%;
+        }
+        .ledger-action-deck .btn {
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.62rem 0.45rem !important;
+            font-size: 0.73rem !important;
+            white-space: nowrap;
+        }
+        .ledger-tabs-bar {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.6rem;
+        }
+        .ledger-tabs-group {
+            display: grid;
+            grid-template-columns: 1fr;
+            width: 100%;
+            gap: 4px;
+        }
+        .ledger-tabs-group .exec-pill-btn {
+            justify-content: center;
+            width: 100%;
+            padding: 8px 12px;
+            font-size: 0.75rem;
+        }
+        #trialBalanceHeaderSeal {
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.45rem 0.75rem !important;
+            text-align: center;
+        }
+        .ledger-table-wrap {
+            overflow-x: visible !important;
+        }
+        .ledger-mobile-table,
+        .ledger-mobile-table tbody,
+        .ledger-mobile-table tfoot {
+            display: block !important;
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+        .ledger-mobile-table thead {
+            display: none !important;
+        }
+        .ledger-mobile-table tbody tr,
+        .ledger-mobile-table tfoot tr {
+            display: flex !important;
+            flex-direction: column;
+            gap: 8px;
+            margin: 0.75rem;
+            padding: 0.9rem;
+            border-radius: 15px;
+            border: 1.5px solid rgba(212, 175, 55, 0.34);
+            background: rgba(15, 23, 42, 0.02);
+        }
+        [data-bs-theme="dark"] .ledger-mobile-table tbody tr,
+        [data-bs-theme="dark"] .ledger-mobile-table tfoot tr {
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .ledger-mobile-table tbody tr > td,
+        .ledger-mobile-table tfoot tr > td {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100% !important;
+            padding: 0 !important;
+            border: none !important;
+            white-space: normal !important;
+            text-align: right !important;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+        .ledger-mobile-table tbody td.ld-td-head {
+            flex-direction: column;
+            align-items: flex-start;
+            text-align: left !important;
+            padding-bottom: 8px !important;
+            border-bottom: 1px dashed rgba(148, 163, 184, 0.25) !important;
+        }
+        .ledger-mobile-table tbody td::before {
+            content: attr(data-label);
+            font-size: 0.64rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--brand-primary-ink, #002147);
+            flex-shrink: 0;
+        }
+        .ledger-mobile-table tbody td.ld-td-head::before {
+            content: none !important;
+        }
+        [data-bs-theme="dark"] .ledger-mobile-table tbody td::before {
+            color: var(--brand-secondary-dark-ink, #F3D478);
+        }
+    }
+
+    .animate-fade-in { animation: fadeIn 0.4s ease-out; }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 </style>
 {% endblock %}

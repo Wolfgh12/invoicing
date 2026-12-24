@@ -5,7 +5,17 @@
     <style>
         @page {
             size: A5;
-            margin: 0.8cm;
+            margin: 0.75cm 0.85cm 2.1cm 0.85cm;
+            {% if watermark_path %}
+            background-image: url("{{ watermark_path }}");
+            {% endif %}
+            @frame footer_frame {
+                -pdf-frame-content: footer_content;
+                left: 0.85cm;
+                width: 13.1cm;
+                bottom: 0.45cm;
+                height: 1.45cm;
+            }
         }
         @font-face {
             font-family: 'DejaVu Sans';
@@ -13,115 +23,323 @@
         }
         body {
             font-family: 'DejaVu Sans', sans-serif;
-            font-size: 11px;
-            color: #333;
-            line-height: 1.4;
+            font-size: 10.5px;
+            color: #1e293b;
+            line-height: 1.38;
         }
-        .header-table { width: 100%; border-bottom: 2px solid #2c3e50; padding-bottom: 10px; }
-        .receipt-title {
-            text-align: center;
-            font-size: 18px;
-            font-weight: bold;
-            color: #2c3e50;
-            margin: 15px 0;
-            text-transform: uppercase;
-        }
-        .info-section { width: 100%; margin-top: 15px; }
-        .details-box {
-            margin-top: 20px;
-            border: 1px solid #ddd;
-            padding: 10px;
-            background-color: #fcfcfc;
-        }
-        .summary-table {
+
+        /* Executive Top Accent Strip */
+        .top-accent-bar {
             width: 100%;
-            margin-top: 20px;
             border-collapse: collapse;
+            margin-bottom: 10px;
         }
-        .summary-table td { padding: 5px; border-bottom: 1px dashed #eee; }
-        .total-row {
+        .top-accent-navy {
+            height: 5px;
+            background-color: {{ brand_primary|default:"#002147" }};
+            width: 72%;
+        }
+        .top-accent-gold {
+            height: 5px;
+            background-color: {{ brand_secondary|default:"#D4AF37" }};
+            width: 28%;
+        }
+
+        /* Header */
+        .header-table {
+            width: 100%;
+            border-bottom: 2px solid {{ brand_secondary|default:"#D4AF37" }};
+            padding-bottom: 9px;
+            margin-bottom: 12px;
+        }
+        .inst-name {
+            font-size: 15px;
+            font-weight: bold;
+            color: {{ brand_primary_ink|default:"#002147" }};
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .inst-sub {
+            font-size: 9.5px;
+            color: #475569;
+        }
+
+        /* Title Banner */
+        .receipt-banner {
+            width: 100%;
+            background-color: {{ brand_primary|default:"#002147" }};
+            color: {{ brand_primary_text|default:"#FFFFFF" }};
+            border-left: 4px solid {{ brand_secondary|default:"#D4AF37" }};
+            margin-bottom: 12px;
+        }
+        .receipt-banner td {
+            padding: 8px 11px;
+        }
+        .receipt-title {
             font-size: 14px;
             font-weight: bold;
-            color: #1e8449;
-            background-color: #eafaf1;
-        }
-        .footer {
-            margin-top: 30px;
-            text-align: center;
-            font-size: 9px;
-            color: #7f8c8d;
-            border-top: 1px solid #eee;
-            padding-top: 10px;
-        }
-        .type-badge {
-            background-color: #2c3e50;
-            color: white;
-            padding: 2px 6px;
-            border-radius: 3px;
-            font-size: 9px;
+            color: {{ brand_banner_accent|default:"#D4AF37" }};
             text-transform: uppercase;
-            margin-left: 5px;
+            letter-spacing: 1.2px;
+        }
+        .verified-pill {
+            background-color: #15803d;
+            color: #ffffff;
+            font-size: 8.5px;
+            font-weight: bold;
+            padding: 2px 7px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        /* Payer & Receipt Meta Cards */
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 11px;
+        }
+        .info-card {
+            border: 1px solid #cbd5e1;
+            background-color: #f8fafc;
+            padding: 8px 10px;
+            vertical-align: top;
+        }
+        .card-label {
+            font-size: 8.5px;
+            font-weight: bold;
+            color: {{ brand_secondary_ink|default:"#9E721E" }};
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 3px;
+            margin-bottom: 5px;
+        }
+
+        /* Payment Purpose & Methods Strip */
+        .details-box {
+            margin-bottom: 11px;
+            border: 1px solid #cbd5e1;
+            border-left: 4px solid {{ brand_secondary|default:"#D4AF37" }};
+            padding: 7px 10px;
+            background-color: #f8fafc;
+            font-size: 10px;
+            line-height: 1.45;
+        }
+        .receipt-timeline-block {
+            margin-top: 5px;
+            padding-top: 5px;
+            border-top: 1px dashed #cbd5e1;
+        }
+        .receipt-timeline-heading {
+            font-size: 8px;
+            font-weight: bold;
+            color: {{ brand_secondary_ink|default:"#9E721E" }};
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 2px;
+        }
+        .receipt-timeline-row {
+            font-size: 9px;
+            color: #1e293b;
+            line-height: 1.4;
+        }
+
+        /* Financial Summary */
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #cbd5e1;
+        }
+        .summary-table td {
+            padding: 7px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 10.5px;
+        }
+        .total-row {
+            font-size: 12.5px;
+            font-weight: bold;
+            color: {{ brand_primary_text|default:"#FFFFFF" }};
+            background-color: {{ brand_primary|default:"#002147" }};
+        }
+        .total-row td {
+            padding: 9px 10px;
+            border-bottom: none;
+        }
+
+        /* Pinned Executive Footer */
+        .footer {
+            width: 100%;
+            text-align: center;
+            border-top: 2px solid {{ brand_secondary|default:"#D4AF37" }};
+            padding-top: 6px;
+        }
+        .footer-portal-line {
+            font-size: 9.5px;
+            color: {{ brand_primary_ink|default:"#002147" }};
+            margin: 0 0 2px 0;
+        }
+        .footer-portal-brand {
+            font-size: 10.5px;
+            font-weight: bold;
+            color: {{ brand_primary_ink|default:"#002147" }};
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .footer-meta-line {
+            font-size: 8.5px;
+            color: #475569;
+            margin: 0 0 2px 0;
+        }
+        .footer-dev-line {
+            font-size: 8px;
+            color: #334155;
+            margin: 0;
         }
     </style>
 </head>
 <body>
+    <table class="top-accent-bar">
+        <tr>
+            <td class="top-accent-navy"></td>
+            <td class="top-accent-gold"></td>
+        </tr>
+    </table>
+
     <table class="header-table">
         <tr>
-            <td width="40%">
+            <td width="38%">
                 {% if logo_path %}
-                    <img src="{{ logo_path }}" width="140">
+                    <img src="{{ logo_path }}" width="120">
                 {% endif %}
             </td>
-            <td width="60%" align="right">
-                <strong style="font-size: 14px;">{{ config.institution_name }}</strong><br>
-                {{ config.institution_address }}<br>
-                {{ config.institution_email }}
+            <td width="62%" align="right">
+                <div class="inst-name">{{ config.institution_name|default:"NanaBill" }}</div>
+                <div class="inst-sub">{{ config.institution_address }}</div>
+                <div class="inst-sub">{{ config.institution_email }}</div>
+                {% if tax_breakdown.seller_tin or config.tax_id_number %}
+                <div class="inst-sub"><strong>GRA TIN:</strong> {{ tax_breakdown.seller_tin|default:config.tax_id_number }}</div>
+                {% endif %}
             </td>
         </tr>
     </table>
 
-    <div class="receipt-title">Official Payment Receipt</div>
-
-    <table class="info-section">
+    <table class="receipt-banner">
         <tr>
-            <td>
-                <strong>RECEIVED FROM:</strong><br>
-                {{ invoice.student.full_name }}<br>
-                Index Number: {{ invoice.student.index_number }}
+            <td width="72%">
+                <div class="receipt-title">Official Payment Receipt</div>
             </td>
-            <td align="right">
-                <strong>RECEIPT NO:</strong> {{ payment.receipt_number }}<br>
-                <strong>PAYMENT DATE:</strong> {{ payment.date|date:"d M Y" }}<br>
-                <strong>REF:</strong> {{ payment.reference|cut:"REF-"|cut:"Multiple: "|default:"N/A" }}
+            <td width="28%" align="right">
+                <span class="verified-pill">Verified</span>
+            </td>
+        </tr>
+    </table>
+
+    <table class="info-table">
+        <tr>
+            <td width="53%" class="info-card">
+                <div class="card-label">Received From</div>
+                <strong style="font-size: 11.5px; color: #001630;">{{ invoice.student.full_name }}</strong><br>
+                {% if invoice.student.program %}Occupation: {{ invoice.student.program }}<br>{% endif %}
+                {% if invoice.student.location %}Location: {{ invoice.student.location }}<br>{% endif %}
+                ID / Ref. Code: <strong>{{ invoice.student.index_number }}</strong>
+            </td>
+            <td width="3%"></td>
+            <td width="44%" class="info-card">
+                <div class="card-label">Receipt Particulars</div>
+                <strong>Receipt No:</strong> {{ payment.receipt_number }}<br>
+                <strong>Date Paid:</strong> {{ payment.date|date:"d M, Y" }}<br>
+                <strong>Reference:</strong> {{ payment.reference|cut:"REF-"|cut:"Multiple: "|default:"N/A" }}
             </td>
         </tr>
     </table>
 
     <div class="details-box">
-        <strong>Payment for:</strong> 
-        <span style="font-weight: bold; color: #2c3e50;">{{ invoice.invoice_type|default:"Fees" }}</span> 
-        (Invoice #{{ invoice.invoice_number }})<br>
-        <strong>Payment Method:</strong> {{ payment.get_method_display }}
+        <strong>Settlement For:</strong>
+        <span style="font-weight: bold; color: #001630;">{{ invoice.invoice_type|default:"Fees" }}</span>
+        (Invoice <strong>#{{ invoice.invoice_number }}</strong>)<br>
+        <strong>Payment Method(s):</strong>
+        <span style="color: #001630; font-weight: bold;">{{ payment_methods_display|default:payment.get_method_display }}</span>
+        {% if payment_timeline %}
+        <div class="receipt-timeline-block">
+            <div class="receipt-timeline-heading">Recorded Payments (Day, Time &amp; Mode)</div>
+            {% for entry in payment_timeline %}
+            <div class="receipt-timeline-row">
+                <strong>{{ entry.day_time }}</strong> &mdash; {{ entry.method }} &mdash; <strong>{{ entry.currency }} {{ entry.amount_fmt }}</strong>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
     </div>
 
     <table class="summary-table">
+        {% if tax_breakdown and tax_breakdown.has_tax %}
         <tr>
-            <td>Original Bill Amount</td>
-            <td align="right">{{ invoice.currency }} {{ invoice.grand_total|floatformat:2 }}</td>
+            <td>Subtotal (Excl. Tax)</td>
+            <td align="right">{{ invoice.currency }} {{ tax_breakdown.subtotal_excl_tax|floatformat:2 }}</td>
         </tr>
+        {% if tax_breakdown.scheme == 'GH_VAT_2026' %}
+        <tr>
+            <td>NHIL (2.5%)</td>
+            <td align="right">{{ invoice.currency }} {{ tax_breakdown.nhil_amount|floatformat:2 }}</td>
+        </tr>
+        <tr>
+            <td>GETFund Levy (2.5%)</td>
+            <td align="right">{{ invoice.currency }} {{ tax_breakdown.getfund_amount|floatformat:2 }}</td>
+        </tr>
+        <tr>
+            <td>VAT (15.0%)</td>
+            <td align="right">{{ invoice.currency }} {{ tax_breakdown.vat_amount|floatformat:2 }}</td>
+        </tr>
+        {% elif tax_breakdown.scheme == 'CUSTOM' %}
+        <tr>
+            <td>{{ tax_breakdown.custom_label }} ({{ tax_breakdown.custom_rate|floatformat:2 }}%)</td>
+            <td align="right">{{ invoice.currency }} {{ tax_breakdown.custom_amount|floatformat:2 }}</td>
+        </tr>
+        {% endif %}
+        <tr>
+            <td>Original Billed Amount (Incl. Tax)</td>
+            <td align="right"><strong>{{ invoice.currency }} {{ invoice.grand_total|floatformat:2 }}</strong></td>
+        </tr>
+        {% else %}
+        <tr>
+            <td>Original Billed Amount</td>
+            <td align="right"><strong>{{ invoice.currency }} {{ invoice.grand_total|floatformat:2 }}</strong></td>
+        </tr>
+        {% endif %}
         <tr class="total-row">
-            <td>AMOUNT PAID THIS TRANSACTION</td>
-            <td align="right">{{ invoice.currency }} {{ payment.amount|floatformat:2 }}</td>
+            <td><strong>TOTAL AMOUNT PAID</strong></td>
+            <td align="right"><strong>{{ invoice.currency }} {{ payment.amount|floatformat:2 }}</strong></td>
         </tr>
         <tr>
-            <td style="color: #c0392b;"><strong>REMAINING BALANCE DUE</strong></td>
-            <td align="right" style="color: #c0392b;"><strong>{{ invoice.currency }} {{ invoice.balance_due|floatformat:2 }}</strong></td>
+            <td style="{% if invoice.balance_due > 0 %}color: #b91c1c;{% else %}color: #15803d;{% endif %}">
+                <strong>REMAINING BALANCE DUE</strong>
+            </td>
+            <td align="right" style="{% if invoice.balance_due > 0 %}color: #b91c1c;{% else %}color: #15803d;{% endif %}">
+                <strong>{{ invoice.currency }} {{ invoice.balance_due|floatformat:2 }}</strong>
+            </td>
         </tr>
     </table>
 
-    <div class="footer">
-        <p>This document serves as official proof of payment for the services listed above.</p>
-        <p>Issued by: <strong>{{ user.get_full_name|default:user.username }}</strong> | Generated on {{ generated_at|date:"l, d M Y | g:i A" }} | Powered by the I.T. Department</p>
+    {% if stamp_signature_path %}
+    <table style="width: 100%; border-collapse: collapse; margin-top: 6px;">
+        <tr>
+            <td align="center" style="padding: 0;">
+                <img src="{{ stamp_signature_path }}" style="width: 12.2cm; height: auto;">
+            </td>
+        </tr>
+    </table>
+    {% endif %}
+
+    <div id="footer_content" class="footer">
+        <p class="footer-portal-line">
+            Official Proof of Payment &bull; Powered by <span class="footer-portal-brand"><strong>{{ config.institution_name|default:"NanaBill" }} Financial Portal</strong></span>
+        </p>
+        <p class="footer-meta-line">
+            Issued by: <strong>{{ user.get_full_name|default:user.username }}</strong> &nbsp;|&nbsp; Generated on {{ generated_at|date:"l, d M Y | g:i A" }}
+        </p>
+        <p class="footer-dev-line">
+            Software created by <strong>Wolvatarr</strong> &nbsp;|&nbsp; <strong>www.wolvatarr.com</strong> &nbsp;|&nbsp; Tel: <strong>0560708067</strong>
+        </p>
     </div>
 </body>
 </html>

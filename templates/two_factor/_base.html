@@ -1,0 +1,220 @@
+{% extends 'invoices/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid px-0 pb-5" id="nb-2fa-wrapper">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-9 col-xl-8">
+            {% block two_factor_content %}{% endblock %}
+        </div>
+    </div>
+</div>
+
+<style>
+    [data-bs-theme="dark"] #nb-2fa-wrapper {
+        --card-bg: #111827;
+        --input-bg: #0B1221;
+    }
+
+    .nb-2fa-card {
+        background: #FFFFFF;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 22px;
+        padding: 2rem 2.15rem;
+        box-shadow: 0 14px 36px rgba(15, 23, 42, 0.06);
+    }
+
+    [data-bs-theme="dark"] .nb-2fa-card {
+        background-color: var(--card-bg, #111827) !important;
+        border: 1px solid color-mix(in srgb, var(--brand-secondary-dark-ink, #F3D478) 24%, transparent) !important;
+        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
+    }
+
+    .nb-2fa-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.68rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 1.2px;
+        padding: 4px 11px;
+        border-radius: 999px;
+        background: rgba(212, 175, 55, 0.14);
+        color: var(--brand-secondary-ink, #8F6214);
+        border: 1px solid rgba(212, 175, 55, 0.35);
+    }
+
+    [data-bs-theme="dark"] .nb-2fa-kicker {
+        color: var(--brand-secondary-dark-ink, #F3D478);
+    }
+
+    .nb-2fa-title {
+        font-size: 1.45rem;
+        font-weight: 800;
+        letter-spacing: -0.3px;
+        color: var(--brand-primary-ink, #002147);
+    }
+
+    [data-bs-theme="dark"] .nb-2fa-title {
+        color: var(--brand-secondary-dark-ink, #F3D478) !important;
+    }
+
+    .nb-2fa-sub {
+        font-size: 0.86rem;
+        color: #64748B;
+        line-height: 1.55;
+    }
+
+    [data-bs-theme="dark"] .nb-2fa-sub {
+        color: #CBD5E1 !important;
+    }
+
+    .nb-2fa-panel {
+        background: rgba(15, 23, 42, 0.025);
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 16px;
+        padding: 1.25rem;
+    }
+
+    [data-bs-theme="dark"] .nb-2fa-panel {
+        background: rgba(255, 255, 255, 0.03);
+        border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Always keep QR canvas crisp pure white even in dark mode so phone cameras scan instantly */
+    .nb-2fa-qr-frame {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        border-radius: 18px;
+        background: #FFFFFF !important;
+        border: 2px solid var(--brand-secondary, #D4AF37);
+        box-shadow: 0 12px 28px rgba(0, 33, 71, 0.14);
+    }
+
+    .nb-2fa-qr-frame img {
+        width: 210px;
+        height: 210px;
+        display: block;
+    }
+
+    .nb-2fa-secret-box {
+        background: rgba(15, 23, 42, 0.04);
+        border: 1px dashed rgba(15, 23, 42, 0.22);
+        border-radius: 12px;
+        padding: 0.7rem 0.95rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.84rem;
+        font-weight: 700;
+        letter-spacing: 1.6px;
+        word-break: break-all;
+        color: #0F172A;
+    }
+
+    [data-bs-theme="dark"] .nb-2fa-secret-box {
+        background: #0B1221;
+        border-color: rgba(243, 212, 120, 0.35);
+        color: #F3D478;
+    }
+
+    .nb-2fa-otp-input {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 1.45rem;
+        font-weight: 800;
+        letter-spacing: 0.45em;
+        text-align: center;
+        padding: 0.75rem 1rem;
+        border-radius: 14px;
+        border: 1.5px solid rgba(15, 23, 42, 0.18);
+        background: #F8FAFC;
+        color: #0F172A;
+    }
+
+    .nb-2fa-otp-input:focus {
+        border-color: var(--brand-secondary, #D4AF37);
+        box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--brand-secondary, #D4AF37) 25%, transparent);
+        outline: none;
+    }
+
+    [data-bs-theme="dark"] .nb-2fa-otp-input {
+        background: #0B1221 !important;
+        border-color: rgba(255, 255, 255, 0.22) !important;
+        color: #F8FAFC !important;
+    }
+
+    .nb-2fa-btn-primary {
+        background: var(--brand-primary, #002147) !important;
+        color: var(--brand-primary-text, #FFFFFF) !important;
+        border: 1.5px solid var(--brand-secondary, #D4AF37) !important;
+        border-radius: 12px;
+        padding: 0.7rem 1.45rem;
+        font-weight: 700;
+        font-size: 0.86rem;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .nb-2fa-btn-primary:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 22px rgba(0, 33, 71, 0.22);
+    }
+
+    [data-bs-theme="dark"] .nb-2fa-btn-primary {
+        background: var(--brand-secondary, #D4AF37) !important;
+        color: var(--brand-secondary-text, #0F172A) !important;
+        font-weight: 800;
+    }
+
+    .nb-2fa-app-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.73rem;
+        font-weight: 700;
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.05);
+        border: 1px solid rgba(15, 23, 42, 0.1);
+        color: #334155;
+    }
+
+    [data-bs-theme="dark"] .nb-2fa-app-chip {
+        background: rgba(255, 255, 255, 0.06);
+        border-color: rgba(255, 255, 255, 0.14);
+        color: #E2E8F0;
+    }
+
+    .nb-2fa-token-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 10px;
+    }
+
+    .nb-2fa-token-item {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.95rem;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+        text-align: center;
+        padding: 0.7rem 0.6rem;
+        border-radius: 12px;
+        background: #F8FAFC;
+        border: 1.5px solid rgba(15, 23, 42, 0.12);
+        color: #0F172A;
+    }
+
+    [data-bs-theme="dark"] .nb-2fa-token-item {
+        background: #0B1221;
+        border-color: rgba(243, 212, 120, 0.28);
+        color: #F3D478;
+    }
+
+    @media (max-width: 576px) {
+        .nb-2fa-card {
+            padding: 1.35rem 1.15rem;
+            border-radius: 18px;
+        }
+    }
+</style>
+{% endblock %}

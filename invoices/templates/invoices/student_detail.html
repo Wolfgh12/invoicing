@@ -4,20 +4,42 @@
 <div class="container-fluid py-4" id="student-detail-wrapper">
     <div class="mb-4 animate-fade-in d-flex justify-content-between align-items-center">
         <a href="{% url 'student_list' %}" class="text-decoration-none text-muted fw-bold small adaptive-muted">
-            <i class="fas fa-chevron-left me-1"></i> Back to Database
+            <i class="fas fa-chevron-left me-1"></i> Back to Users
         </a>
         
-        <div class="nav nav-pills bg-light rounded-pill p-1 shadow-sm border adaptive-card">
+        <div class="nav nav-pills bg-light rounded-pill p-1 shadow-sm border adaptive-card" id="currencySwitcher">
             {% for curr in all_supported_currencies %}
             <div class="nav-item">
-                <a href="?currency={{ curr }}" 
-                   class="nav-link rounded-pill px-3 py-1 small fw-bold {% if selected_currency == curr %}bg-gold text-navy{% else %}text-muted{% endif %}">
+                <button type="button"
+                        data-currency="{{ curr }}"
+                        onclick="switchCurrency('{{ curr }}')"
+                        class="nav-link border-0 rounded-pill px-3 py-1 small fw-bold currency-tab-btn {% if selected_currency == curr %}bg-gold text-navy{% else %}text-muted bg-transparent{% endif %}">
                     {{ curr }}
-                </a>
+                </button>
             </div>
             {% endfor %}
         </div>
     </div>
+
+    {% if student.is_profile_incomplete %}
+    <div class="rounded-4 p-3 px-4 mb-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 animate-fade-in"
+         style="background: rgba(245, 158, 11, 0.12); border: 1.5px solid rgba(217, 119, 6, 0.45);">
+        <div class="d-flex align-items-start gap-3">
+            <i class="fas fa-exclamation-triangle mt-1" style="color: #d97706; font-size: 1.15rem;"></i>
+            <div>
+                <div class="fw-bold small text-uppercase" style="color: #b45309;">
+                    Complete Important (*) Details Before Sending Invoices
+                </div>
+                <div class="small adaptive-muted">
+                    This profile is currently missing: <strong>{{ student.missing_important_fields|join:", " }}</strong>.
+                </div>
+            </div>
+        </div>
+        <a href="{% url 'edit_student' student.id %}" class="btn btn-sm btn-warning rounded-pill px-4 fw-bold text-dark flex-shrink-0">
+            <i class="fas fa-pen me-1"></i> Fill (*) Details Now
+        </a>
+    </div>
+    {% endif %}
 
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 adaptive-card animate-slide-up">
         <div class="card-body p-0">
@@ -48,14 +70,14 @@
                 <div class="col-md-8 p-4 p-lg-5">
                     <div class="d-flex justify-content-between align-items-start mb-4">
                         <div>
-                            <h4 class="fw-bold text-navy adaptive-text-main mb-0">Academic Profile</h4>
-                            <p class="text-muted adaptive-muted">Verified Institutional Record</p>
+                            <h4 class="fw-bold text-navy adaptive-text-main mb-0">User Profile</h4>
+                            <p class="text-muted adaptive-muted">Verified Client Record</p>
                         </div>
                         <div class="btn-group">
                             <a href="{% url 'edit_student' student.id %}" class="btn btn-outline-gold btn-sm rounded-pill px-3 me-2">
                                 <i class="fas fa-edit me-1"></i> Edit
                             </a>
-                            <button class="btn btn-outline-danger btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                            <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#deleteModal">
                                 <i class="fas fa-trash me-1"></i> Delete
                             </button>
                         </div>
@@ -63,16 +85,24 @@
 
                     <div class="row g-4">
                         <div class="col-6 col-md-6">
-                            <small class="text-uppercase text-muted fw-bold d-block mb-1 fs-xs">Program</small>
-                            <span class="fw-bold adaptive-text-main">{{ student.program|default:"Not Assigned" }}</span>
+                            <small class="text-uppercase text-muted fw-bold d-block mb-1 fs-xs">Occupation</small>
+                            <span class="fw-bold adaptive-text-main">{{ student.program|default:"Not Specified" }}</span>
                         </div>
                         <div class="col-6 col-md-6">
-                            <small class="text-uppercase text-muted fw-bold d-block mb-1 fs-xs">Date Registered</small>
-                            <span class="fw-bold adaptive-text-main">{{ student.date_joined|date:"M d, Y"|default:"Pending" }}</span>
+                            <small class="text-uppercase text-muted fw-bold d-block mb-1 fs-xs">Location</small>
+                            <span class="fw-bold adaptive-text-main"><i class="fas fa-map-marker-alt me-2 text-gold"></i>{{ student.location|default:"Not Specified" }}</span>
                         </div>
-                        <div class="col-12">
+                        <div class="col-6 col-md-6">
                             <small class="text-uppercase text-muted fw-bold d-block mb-1 fs-xs">Email Address</small>
                             <span class="fw-bold adaptive-text-main"><i class="far fa-envelope me-2 text-gold"></i>{{ student.email|default:"No email on file" }}</span>
+                        </div>
+                        <div class="col-6 col-md-6">
+                            <small class="text-uppercase text-muted fw-bold d-block mb-1 fs-xs">Phone / WhatsApp</small>
+                            <span class="fw-bold adaptive-text-main"><i class="fab fa-whatsapp me-2 text-gold"></i>{{ student.phone|default:"No phone on file" }}</span>
+                        </div>
+                        <div class="col-12">
+                            <small class="text-uppercase text-muted fw-bold d-block mb-1 fs-xs">Date Registered</small>
+                            <span class="fw-bold adaptive-text-main">{{ student.date_joined|date:"M d, Y"|default:"Pending" }}</span>
                         </div>
                     </div>
                 </div>
@@ -87,31 +117,35 @@
                     <div class="icon-circle bg-light-gold text-gold mb-3 mx-auto">
                         <i class="fas fa-wallet fa-lg"></i>
                     </div>
-                    <h5 class="fw-bold text-navy adaptive-text-main">Account Summary ({{ selected_currency }})</h5>
+                    <h5 class="fw-bold text-navy adaptive-text-main">Account Summary (<span id="summaryCurrencyLabel">{{ selected_currency }}</span>)</h5>
                     
                     <div class="mt-3">
-                        {% if has_data %}
-                            <div class="d-flex justify-content-between mb-1">
-                                <small class="text-muted">Total Billed:</small>
-                                <small class="fw-bold adaptive-text-main">{{ selected_currency }} {{ total_billed|default:"0.00" }}</small>
-                            </div>
-                            <div class="d-flex justify-content-between mb-1">
-                                <small class="text-muted">Total Paid:</small>
-                                <small class="fw-bold text-success">{{ selected_currency }} {{ total_paid|default:"0.00" }}</small>
-                            </div>
-                            <hr class="my-2 opacity-10">
-                            <div class="d-flex justify-content-between">
-                                <span class="fw-bold">Balance Due:</span>
-                                <span class="fw-black {% if balance_due > 0 %}text-danger{% else %}text-success{% endif %}">
-                                    {{ selected_currency }} {{ balance_due|default:"0.00" }}
-                                </span>
-                            </div>
-                        {% else %}
-                            <div class="py-3">
-                                <i class="fas fa-info-circle text-muted mb-2"></i>
-                                <p class="text-muted small mb-0">No financial records found for this student in <strong>{{ selected_currency }}</strong>.</p>
-                            </div>
-                        {% endif %}
+                        {% for summary in currency_summaries %}
+                        <div class="currency-summary-panel {% if summary.currency != selected_currency %}d-none{% endif %}" data-currency="{{ summary.currency }}">
+                            {% if summary.has_data %}
+                                <div class="d-flex justify-content-between mb-1">
+                                    <small class="text-muted">Total Billed:</small>
+                                    <small class="fw-bold adaptive-text-main">{{ summary.currency }} {{ summary.total_billed|floatformat:2 }}</small>
+                                </div>
+                                <div class="d-flex justify-content-between mb-1">
+                                    <small class="text-muted">Total Paid:</small>
+                                    <small class="fw-bold text-success">{{ summary.currency }} {{ summary.total_paid|floatformat:2 }}</small>
+                                </div>
+                                <hr class="my-2 opacity-10">
+                                <div class="d-flex justify-content-between">
+                                    <span class="fw-bold">Balance Due:</span>
+                                    <span class="fw-black {% if summary.balance_due > 0 %}text-danger{% else %}text-success{% endif %}">
+                                        {{ summary.currency }} {{ summary.balance_due|floatformat:2 }}
+                                    </span>
+                                </div>
+                            {% else %}
+                                <div class="py-3">
+                                    <i class="fas fa-info-circle text-muted mb-2"></i>
+                                    <p class="text-muted small mb-0">No financial records found for this user in <strong>{{ summary.currency }}</strong>.</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
                     </div>
 
                     <hr class="my-4 opacity-10">
@@ -137,18 +171,24 @@
                             <tr>
                                 <td class="ps-0 text-muted adaptive-muted">Status</td>
                                 <td class="text-end">
-                                    <span class="badge {% if balance_due <= 0 and has_data %}bg-success-soft text-success{% elif balance_due > 0 %}bg-warning-soft text-warning{% else %}bg-light text-muted{% endif %} px-3 py-2 rounded-pill">
-                                        {% if has_data %}
-                                            {% if balance_due <= 0 %}Clearance Active{% else %}Pending Balance{% endif %}
+                                    {% for summary in currency_summaries %}
+                                    <span data-currency="{{ summary.currency }}" class="currency-status-badge {% if summary.currency != selected_currency %}d-none{% endif %} badge {% if summary.balance_due <= 0 and summary.has_data %}bg-success-soft text-success{% elif summary.balance_due > 0 %}bg-warning-soft text-warning{% else %}bg-light text-muted{% endif %} px-3 py-2 rounded-pill">
+                                        {% if summary.has_data %}
+                                            {% if summary.balance_due <= 0 %}<i class="fas fa-lock me-1"></i>Paid in Full{% else %}Pending Balance{% endif %}
                                         {% else %}
                                             No Activity
                                         {% endif %}
                                     </span>
+                                    {% endfor %}
                                 </td>
                             </tr>
                             <tr>
-                                <td class="ps-0 text-muted adaptive-muted">Assigned Major</td>
-                                <td class="text-end fw-bold adaptive-text-main">{{ student.program|default:"Standard Track" }}</td>
+                                <td class="ps-0 text-muted adaptive-muted">Occupation</td>
+                                <td class="text-end fw-bold adaptive-text-main">{{ student.program|default:"Not Specified" }}</td>
+                            </tr>
+                            <tr>
+                                <td class="ps-0 text-muted adaptive-muted">Location</td>
+                                <td class="text-end fw-bold adaptive-text-main">{{ student.location|default:"Not Specified" }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -174,6 +214,29 @@
                         {{ student.full_name|slice:":1"|upper }}
                     </div>
                 {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4 adaptive-card">
+            <div class="modal-body text-center p-5">
+                <div class="text-danger mb-4">
+                    <i class="fas fa-exclamation-circle fa-4x"></i>
+                </div>
+                <h3 class="fw-bold text-navy mb-2 adaptive-text-main">Are you sure?</h3>
+                <p class="text-muted adaptive-muted">
+                    You are about to permanently delete <strong>{{ student.full_name }}</strong> ({{ student.index_number }}). This action cannot be undone.
+                </p>
+                <div class="d-flex justify-content-center gap-2 mt-4">
+                    <button type="button" class="btn btn-light px-4 rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                    <form method="POST" action="{% url 'delete_student' student.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger px-4 rounded-pill shadow-sm">Yes, Delete User</button>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
@@ -309,4 +372,35 @@
 
     .fs-xs { font-size: 0.75rem; letter-spacing: 0.5px; }
 </style>
+
+<script>
+    function switchCurrency(currencyCode) {
+        document.querySelectorAll('.currency-tab-btn').forEach(btn => {
+            if (btn.dataset.currency === currencyCode) {
+                btn.classList.add('bg-gold', 'text-navy');
+                btn.classList.remove('text-muted', 'bg-transparent');
+            } else {
+                btn.classList.remove('bg-gold', 'text-navy');
+                btn.classList.add('text-muted', 'bg-transparent');
+            }
+        });
+
+        const titleLabel = document.getElementById('summaryCurrencyLabel');
+        if (titleLabel) {
+            titleLabel.textContent = currencyCode;
+        }
+
+        document.querySelectorAll('.currency-summary-panel').forEach(panel => {
+            panel.classList.toggle('d-none', panel.dataset.currency !== currencyCode);
+        });
+
+        document.querySelectorAll('.currency-status-badge').forEach(badge => {
+            badge.classList.toggle('d-none', badge.dataset.currency !== currencyCode);
+        });
+
+        if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', '?currency=' + encodeURIComponent(currencyCode));
+        }
+    }
+</script>
 {% endblock %}

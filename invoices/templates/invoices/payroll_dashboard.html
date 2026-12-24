@@ -1,0 +1,2723 @@
+{% extends 'invoices/base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    /* --- BESPOKE NANABILL PAYROLL COMMAND CENTER (ZERO BOOTSTRAP) --- */
+    .nbpr-wrap,
+    .nbpr-modal-bg {
+        --pr-surface: #ffffff;
+        --pr-surface-alt: #f1f5f9;
+        --pr-input-bg: #ffffff;
+        --pr-border: rgba(15, 23, 42, 0.18);
+        --pr-ink: #0f172a;
+        --pr-muted: #475569;
+        --pr-section-ink: #92670a;
+        --pr-accent: var(--brand-primary, #002147);
+        --pr-gold: var(--brand-secondary, #D4AF37);
+        --pr-emerald: #059669;
+        --pr-crimson: #dc2626;
+        --pr-amber: #d97706;
+        --pr-radius: 18px;
+        color: var(--pr-ink);
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .nbpr-wrap {
+        max-width: 1440px;
+        margin: 0 auto;
+    }
+
+    html[data-bs-theme="dark"] .nbpr-wrap,
+    html[data-bs-theme="dark"] .nbpr-modal-bg {
+        --pr-surface: #0b1324;
+        --pr-surface-alt: #13203b;
+        --pr-input-bg: #0f1a30;
+        --pr-border: rgba(212, 175, 55, 0.34);
+        --pr-ink: #f8fafc;
+        --pr-muted: #cbd5e1;
+        --pr-section-ink: #f7e29c;
+    }
+
+    .nbpr-hero {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 24px 26px;
+        border-radius: 22px;
+        background-color: #06142a;
+        background-image: linear-gradient(135deg, #06142a 0%, #0b2447 58%, #040d1d 100%);
+        border: 1.5px solid rgba(212, 175, 55, 0.45);
+        color: #f8fafc;
+        box-shadow: 0 18px 42px rgba(2, 8, 23, 0.24);
+        margin-bottom: 20px;
+    }
+
+    .nbpr-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background-color: rgba(212, 175, 55, 0.16);
+        border: 1px solid rgba(212, 175, 55, 0.45);
+        color: #fef08a;
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.9px;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+    }
+
+    .nbpr-hero h2 {
+        margin: 0 0 6px;
+        font-size: clamp(1.3rem, 2.4vw, 1.75rem);
+        font-weight: 800;
+        color: #ffffff;
+        letter-spacing: -0.4px;
+    }
+
+    .nbpr-hero p {
+        margin: 0;
+        font-size: 0.84rem;
+        color: #cbd5e1;
+        max-width: 680px;
+        line-height: 1.5;
+    }
+
+    .nbpr-hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .nbpr-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 18px;
+        border-radius: 12px;
+        font-size: 0.82rem;
+        font-weight: 800;
+        border: 1.5px solid transparent;
+        cursor: pointer;
+        text-decoration: none;
+        transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+        white-space: nowrap;
+    }
+
+    .nbpr-btn:hover:not(:disabled) {
+        transform: translateY(-1px);
+        filter: brightness(1.06);
+    }
+
+    .nbpr-btn:disabled {
+        opacity: 0.62;
+        cursor: not-allowed;
+    }
+
+    .nbpr-btn-gold {
+        background-color: #d4af37 !important;
+        background-image: linear-gradient(135deg, #f7e29c 0%, #d4af37 100%) !important;
+        color: #030a17 !important;
+        border-color: #b8911f !important;
+        box-shadow: 0 8px 20px rgba(212, 175, 55, 0.32);
+    }
+
+    .nbpr-btn-navy {
+        background-color: #071933 !important;
+        background-image: linear-gradient(135deg, #0b254a 0%, #051329 100%) !important;
+        color: #fef08a !important;
+        border-color: rgba(212, 175, 55, 0.65) !important;
+    }
+
+    .nbpr-btn-emerald {
+        background-color: #059669 !important;
+        background-image: linear-gradient(135deg, #10b981 0%, #047857 100%) !important;
+        color: #ffffff !important;
+        border-color: #047857 !important;
+        box-shadow: 0 8px 20px rgba(16, 185, 129, 0.28);
+    }
+
+    .nbpr-btn-ghost {
+        background-color: var(--pr-surface-alt) !important;
+        color: var(--pr-ink) !important;
+        border-color: var(--pr-border) !important;
+    }
+
+    .nbpr-btn-ghost:hover:not(:disabled) {
+        border-color: #d4af37 !important;
+    }
+
+    .nbpr-btn-dark-ghost {
+        background-color: rgba(255, 255, 255, 0.14) !important;
+        color: #ffffff !important;
+        border-color: rgba(255, 255, 255, 0.38) !important;
+    }
+
+    .nbpr-btn-danger-ghost {
+        background-color: rgba(220, 38, 38, 0.1) !important;
+        color: #dc2626 !important;
+        border-color: rgba(220, 38, 38, 0.45) !important;
+    }
+
+    html[data-bs-theme="dark"] .nbpr-btn-danger-ghost {
+        color: #fca5a5 !important;
+    }
+
+    .nbpr-btn-sm {
+        padding: 6px 12px;
+        font-size: 0.74rem;
+        border-radius: 9px;
+    }
+
+    .nbpr-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 14px;
+        margin-bottom: 18px;
+    }
+
+    .nbpr-kpi {
+        background-color: var(--pr-surface);
+        border: 1px solid var(--pr-border);
+        border-radius: var(--pr-radius);
+        padding: 18px 20px;
+        box-shadow: 0 6px 20px rgba(2, 8, 23, 0.05);
+    }
+
+    .nbpr-kpi-lbl {
+        font-size: 0.7rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        color: var(--pr-muted);
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .nbpr-kpi-val {
+        font-size: 1.42rem;
+        font-weight: 900;
+        color: var(--pr-ink);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.2;
+    }
+
+    .nbpr-kpi-sub {
+        font-size: 0.73rem;
+        color: var(--pr-muted);
+        margin-top: 6px;
+    }
+
+    .nbpr-notice {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 12px 16px;
+        border-radius: 14px;
+        background-color: rgba(212, 175, 55, 0.11);
+        border: 1px solid rgba(212, 175, 55, 0.35);
+        font-size: 0.77rem;
+        line-height: 1.5;
+        color: var(--pr-ink);
+        margin-bottom: 18px;
+    }
+
+    .nbpr-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 18px;
+        padding: 6px;
+        border-radius: 14px;
+        background-color: var(--pr-surface);
+        border: 1px solid var(--pr-border);
+    }
+
+    .nbpr-tab-btn {
+        flex: 1 1 180px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 16px;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        background-color: transparent;
+        color: var(--pr-ink) !important;
+        font-size: 0.82rem;
+        font-weight: 800;
+        cursor: pointer;
+        transition: all 0.16s ease;
+    }
+
+    .nbpr-tab-btn:hover:not(.is-active) {
+        background-color: var(--pr-surface-alt);
+        border-color: var(--pr-border);
+    }
+
+    .nbpr-tab-btn.is-active {
+        background-color: #071933 !important;
+        background-image: linear-gradient(135deg, #071933 0%, #0c2c56 100%) !important;
+        color: #fef08a !important;
+        border-color: rgba(212, 175, 55, 0.65) !important;
+        box-shadow: 0 6px 16px rgba(2, 8, 23, 0.22);
+    }
+
+    .nbpr-panel {
+        display: none;
+    }
+
+    .nbpr-panel.is-active {
+        display: block;
+    }
+
+    .nbpr-card {
+        background-color: var(--pr-surface);
+        border: 1px solid var(--pr-border);
+        border-radius: var(--pr-radius);
+        overflow: hidden;
+        box-shadow: 0 10px 28px rgba(2, 8, 23, 0.05);
+        margin-bottom: 20px;
+    }
+
+    .nbpr-card-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 20px;
+        background-color: var(--pr-surface-alt);
+        border-bottom: 1px solid var(--pr-border);
+    }
+
+    .nbpr-card-head h3 {
+        margin: 0;
+        font-size: 0.96rem;
+        font-weight: 800;
+        color: var(--pr-ink);
+    }
+
+    .nbpr-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .nbpr-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.81rem;
+    }
+
+    .nbpr-table th {
+        text-align: left;
+        padding: 12px 14px;
+        font-size: 0.68rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: var(--pr-muted);
+        background-color: var(--pr-surface-alt);
+        border-bottom: 1px solid var(--pr-border);
+        white-space: nowrap;
+    }
+
+    .nbpr-table td {
+        padding: 13px 14px;
+        border-bottom: 1px solid var(--pr-border);
+        vertical-align: middle;
+        color: var(--pr-ink);
+    }
+
+    .nbpr-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .nbpr-num {
+        text-align: right !important;
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .nbpr-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.67rem;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .nbpr-pill-ok { background-color: rgba(16, 185, 129, 0.15); color: #059669; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .nbpr-pill-warn { background-color: rgba(245, 158, 11, 0.15); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .nbpr-pill-err { background-color: rgba(220, 38, 38, 0.14); color: #dc2626; border: 1px solid rgba(220, 38, 38, 0.35); }
+    .nbpr-pill-info { background-color: rgba(14, 165, 233, 0.14); color: #0284c7; border: 1px solid rgba(14, 165, 233, 0.35); }
+    html[data-bs-theme="dark"] .nbpr-pill-ok { color: #34d399; }
+    html[data-bs-theme="dark"] .nbpr-pill-warn { color: #fbbf24; }
+    html[data-bs-theme="dark"] .nbpr-pill-err { color: #f87171; }
+    html[data-bs-theme="dark"] .nbpr-pill-info { color: #38bdf8; }
+
+    .nbpr-run-strip {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--pr-border);
+    }
+
+    .nbpr-remit-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+        gap: 16px;
+        padding: 20px;
+    }
+
+    .nbpr-remit-box {
+        padding: 18px 20px;
+        border-radius: 16px;
+        background-color: var(--pr-surface-alt);
+        border: 1px solid var(--pr-border);
+    }
+
+    /* --- CUSTOM OVERLAY MODALS (OPAQUE & CONTRAST-LOCKED ON BODY) --- */
+    .nbpr-modal-bg {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 10070;
+        background-color: rgba(2, 8, 22, 0.82);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+
+    .nbpr-modal-bg.is-open {
+        display: flex;
+    }
+
+    .nbpr-modal-box {
+        width: min(760px, 100%);
+        max-height: 92vh;
+        display: flex;
+        flex-direction: column;
+        border-radius: 22px;
+        background-color: var(--pr-surface) !important;
+        color: var(--pr-ink) !important;
+        border: 1.5px solid rgba(212, 175, 55, 0.65);
+        box-shadow: 0 32px 72px rgba(0, 0, 0, 0.65);
+        overflow: hidden;
+    }
+
+    .nbpr-modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 18px 22px;
+        background-color: #06142a;
+        background-image: linear-gradient(135deg, #06142a 0%, #0b2447 100%);
+        color: #ffffff;
+    }
+
+    .nbpr-modal-head h4 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 800;
+        color: #fef08a;
+    }
+
+    .nbpr-modal-close {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        background-color: rgba(255, 255, 255, 0.12);
+        color: #ffffff;
+        cursor: pointer;
+    }
+
+    .nbpr-modal-body {
+        padding: 20px 22px;
+        overflow-y: auto;
+        flex: 1;
+        background-color: var(--pr-surface);
+        color: var(--pr-ink);
+    }
+
+    .nbpr-modal-foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 14px 22px;
+        background-color: var(--pr-surface-alt);
+        border-top: 1px solid var(--pr-border);
+    }
+
+    .nbpr-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+        .nbpr-form-grid { grid-template-columns: 1fr; }
+        .nbpr-hero { padding: 18px; }
+    }
+
+    .nbpr-field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .nbpr-field.is-full {
+        grid-column: 1 / -1;
+    }
+
+    .nbpr-field label {
+        font-size: 0.74rem;
+        font-weight: 800;
+        color: var(--pr-ink) !important;
+    }
+
+    .nbpr-input,
+    .nbpr-select {
+        width: 100%;
+        padding: 9px 12px;
+        border-radius: 10px;
+        border: 1.5px solid var(--pr-border) !important;
+        background-color: var(--pr-input-bg) !important;
+        color: var(--pr-ink) !important;
+        font-size: 0.83rem;
+        font-weight: 600;
+        outline: none;
+        box-sizing: border-box;
+    }
+
+    .nbpr-input::placeholder {
+        color: var(--pr-muted);
+        opacity: 0.85;
+    }
+
+    .nbpr-select option {
+        background-color: var(--pr-surface);
+        color: var(--pr-ink);
+    }
+
+    .nbpr-input:focus,
+    .nbpr-select:focus {
+        border-color: #d4af37 !important;
+        box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.24);
+    }
+
+    .nbpr-section-lbl {
+        grid-column: 1 / -1;
+        margin: 12px 0 4px;
+        padding-bottom: 6px;
+        border-bottom: 1.5px solid var(--pr-border);
+        font-size: 0.74rem;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: var(--pr-section-ink) !important;
+    }
+
+    .nbpr-check-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 18px;
+        grid-column: 1 / -1;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background-color: var(--pr-surface-alt);
+        border: 1px solid var(--pr-border);
+    }
+
+    .nbpr-check-lbl {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 0.77rem;
+        font-weight: 700;
+        cursor: pointer;
+        color: var(--pr-ink);
+    }
+
+    .nbpr-math-box {
+        grid-column: 1 / -1;
+        padding: 14px 16px;
+        border-radius: 14px;
+        background-color: #06142a;
+        background-image: linear-gradient(135deg, #06142a 0%, #0b2447 100%);
+        color: #f8fafc;
+        border: 1px solid rgba(212, 175, 55, 0.45);
+    }
+
+    .nbpr-math-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+        gap: 10px;
+        margin-top: 8px;
+    }
+
+    .nbpr-math-cell small {
+        display: block;
+        font-size: 0.65rem;
+        color: #94a3b8;
+        text-transform: uppercase;
+        font-weight: 700;
+    }
+
+    .nbpr-math-cell strong {
+        font-size: 0.92rem;
+        color: #fef08a;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .nbpr-empty {
+        text-align: center;
+        padding: 42px 20px;
+        color: var(--pr-muted);
+    }
+
+    .nbpr-badge-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 5px;
+    }
+
+    .nbpr-pill-nondesk {
+        background-color: rgba(139, 92, 246, 0.14);
+        color: #6d28d9;
+        border: 1px solid rgba(139, 92, 246, 0.38);
+    }
+
+    .nbpr-pill-muted {
+        background-color: rgba(100, 116, 139, 0.14);
+        color: #475569;
+        border: 1px solid rgba(100, 116, 139, 0.34);
+    }
+
+    html[data-bs-theme="dark"] .nbpr-pill-nondesk { color: #c4b5fd; }
+    html[data-bs-theme="dark"] .nbpr-pill-muted { color: #cbd5e1; }
+
+    .nbpr-warn-banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 13px 16px;
+        border-radius: 14px;
+        background-color: rgba(245, 158, 11, 0.14);
+        border: 1.5px solid rgba(217, 119, 6, 0.48);
+        color: var(--pr-ink);
+        font-size: 0.79rem;
+        line-height: 1.5;
+        margin-bottom: 18px;
+    }
+
+    .nbpr-team-box {
+        grid-column: 1 / -1;
+        padding: 13px 15px;
+        border-radius: 14px;
+        background-color: var(--pr-surface-alt);
+        border: 1.5px solid rgba(212, 175, 55, 0.5);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .nbpr-team-box.is-hidden,
+    .nbpr-is-hidden {
+        display: none !important;
+    }
+
+    .nbpr-team-box-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .nbpr-team-link-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        color: var(--pr-section-ink);
+        text-decoration: none;
+    }
+
+    .nbpr-team-link-pill:hover {
+        text-decoration: underline;
+    }
+
+    /* --- 10-PER-PAGE ALL EMPLOYEES MODAL --- */
+    .nbpr-all-box {
+        width: min(1080px, 100%);
+        max-height: 92vh;
+        max-height: 92dvh;
+    }
+
+    .nbpr-all-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 20px;
+        background-color: var(--pr-surface-alt);
+        border-bottom: 1px solid var(--pr-border);
+    }
+
+    .nbpr-all-search {
+        flex: 1 1 240px;
+        min-width: 0;
+    }
+
+    .nbpr-all-filter {
+        flex: 0 1 180px;
+        min-width: 140px;
+    }
+
+    .nbpr-all-alert {
+        margin: 12px 20px 0;
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: none;
+    }
+
+    .nbpr-all-alert.is-visible { display: block; }
+    .nbpr-all-alert.is-ok {
+        background-color: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(16, 185, 129, 0.42);
+        color: #059669;
+    }
+    .nbpr-all-alert.is-err {
+        background-color: rgba(220, 38, 38, 0.14);
+        border: 1px solid rgba(220, 38, 38, 0.42);
+        color: #dc2626;
+    }
+    html[data-bs-theme="dark"] .nbpr-all-alert.is-ok { color: #34d399; }
+    html[data-bs-theme="dark"] .nbpr-all-alert.is-err { color: #fca5a5; }
+
+    .nbpr-all-body {
+        padding: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        flex: 1;
+        min-height: 220px;
+    }
+
+    .nbpr-all-cards {
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px;
+    }
+
+    .nbpr-emp-mcard {
+        padding: 14px;
+        border-radius: 14px;
+        background-color: var(--pr-surface-alt);
+        border: 1px solid var(--pr-border);
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+    }
+
+    .nbpr-emp-mcard-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .nbpr-emp-mcard-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        padding-top: 8px;
+        border-top: 1px solid var(--pr-border);
+        font-size: 0.76rem;
+    }
+
+    .nbpr-emp-mcard-grid small {
+        display: block;
+        font-size: 0.64rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: var(--pr-muted);
+    }
+
+    .nbpr-emp-mcard-actions {
+        display: flex;
+        gap: 8px;
+        padding-top: 6px;
+    }
+
+    .nbpr-emp-mcard-actions .nbpr-btn {
+        flex: 1;
+    }
+
+    .nbpr-all-foot {
+        justify-content: space-between;
+        padding: 12px 20px;
+        padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+
+    .nbpr-pager {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .nbpr-pager-info {
+        font-size: 0.76rem;
+        font-weight: 800;
+        color: var(--pr-ink);
+        min-width: 92px;
+        text-align: center;
+    }
+
+    .nbpr-td-stack {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .nbpr-act-row {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+    }
+
+    .nbpr-act-row form {
+        display: inline-flex;
+        margin: 0;
+    }
+
+    @media (max-width: 768px) {
+        .nbpr-wrap {
+            max-width: 100%;
+            overflow-x: clip;
+            padding-bottom: 6.5rem;
+        }
+        .nbpr-hero {
+            padding: 16px;
+            border-radius: 18px;
+        }
+        .nbpr-hero > div {
+            min-width: 0;
+            width: 100%;
+        }
+        .nbpr-hero-actions {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .nbpr-hero-actions .nbpr-btn {
+            width: 100%;
+            padding: 9px 10px;
+            font-size: 0.74rem;
+            white-space: normal;
+            text-align: center;
+            line-height: 1.25;
+        }
+        .nbpr-hero-actions .js-open-all-emp {
+            grid-column: 1 / -1;
+        }
+        .nbpr-kpi-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .nbpr-kpi {
+            padding: 14px;
+            border-radius: 14px;
+            min-width: 0;
+        }
+        .nbpr-kpi-val {
+            font-size: 1.12rem;
+            overflow-wrap: anywhere;
+        }
+        .nbpr-warn-banner > div {
+            min-width: 0;
+            flex: 1 1 100% !important;
+        }
+        .nbpr-warn-banner .nbpr-btn {
+            width: 100%;
+        }
+        .nbpr-tabs {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 6px;
+        }
+        .nbpr-tab-btn {
+            width: 100%;
+            padding: 10px 12px;
+            font-size: 0.78rem;
+            white-space: normal;
+            text-align: center;
+        }
+        .nbpr-card-head {
+            padding: 14px;
+        }
+        .nbpr-run-strip {
+            padding: 14px;
+        }
+        .nbpr-run-selector-wrap {
+            width: 100%;
+            flex-direction: column;
+            align-items: stretch !important;
+            gap: 6px !important;
+        }
+        #nbprRunSelector {
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+        .nbpr-run-actions {
+            width: 100%;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px !important;
+        }
+        .nbpr-run-actions .nbpr-btn {
+            width: 100%;
+            white-space: normal;
+            text-align: center;
+            line-height: 1.25;
+        }
+        .nbpr-run-actions > a:nth-of-type(3),
+        #nbprOpenDisburseBtn,
+        .nbpr-run-actions > .nbpr-pill {
+            grid-column: 1 / -1;
+            justify-content: center;
+        }
+        .nbpr-run-summary {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            padding: 12px 14px !important;
+        }
+        .nbpr-run-summary > div {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+        .nbpr-remit-grid {
+            grid-template-columns: 1fr;
+            padding: 14px;
+            gap: 12px;
+        }
+        .nbpr-remit-box {
+            padding: 14px;
+            min-width: 0;
+        }
+        .nbpr-remit-box > div:first-child {
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .nbpr-pill {
+            white-space: normal;
+            text-align: left;
+            line-height: 1.3;
+        }
+        /* Override UniversalScreenOptimizerMiddleware auto-scroll wrapper */
+        .nbpr-table-wrap,
+        .nbpr-table-wrap .nb-auto-table-scroll {
+            overflow-x: visible !important;
+            max-width: 100% !important;
+        }
+        .nbpr-stack-table,
+        .nbpr-table-wrap .nb-auto-table-scroll > table.nbpr-stack-table,
+        .nbpr-stack-table tbody {
+            display: block !important;
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+        .nbpr-stack-table thead {
+            display: none !important;
+        }
+        .nbpr-stack-table tbody tr {
+            display: flex !important;
+            flex-direction: column;
+            gap: 8px;
+            margin: 12px;
+            padding: 14px;
+            border-radius: 15px;
+            border: 1.5px solid rgba(212, 175, 55, 0.36);
+            background-color: var(--pr-surface-alt);
+        }
+        .nbpr-draft-table-wrap {
+            border: none !important;
+        }
+        .nbpr-draft-table tbody tr {
+            margin: 0 0 10px 0;
+            padding: 12px;
+        }
+        .nbpr-stack-table tbody tr > td {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100% !important;
+            padding: 0 !important;
+            border-bottom: none !important;
+            white-space: normal !important;
+            text-align: right !important;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+        .nbpr-stack-table tbody td.nbpr-td-head {
+            flex-direction: column;
+            align-items: flex-start;
+            text-align: left !important;
+            padding-bottom: 8px !important;
+            border-bottom: 1px dashed var(--pr-border) !important;
+        }
+        .nbpr-stack-table tbody td[data-label]::before {
+            content: attr(data-label);
+            font-size: 0.64rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--pr-muted);
+            text-align: left;
+            flex-shrink: 0;
+        }
+        .nbpr-stack-table tbody td.nbpr-td-head::before,
+        .nbpr-stack-table tbody td.nbpr-td-actions::before {
+            content: none !important;
+        }
+        .nbpr-td-stack {
+            align-items: flex-end;
+            text-align: right;
+            min-width: 0;
+            max-width: 100%;
+        }
+        .nbpr-td-input input {
+            width: 140px !important;
+            max-width: 55% !important;
+            flex-shrink: 0;
+        }
+        .nbpr-stack-table tbody td.nbpr-td-actions {
+            padding-top: 8px !important;
+            border-top: 1px solid var(--pr-border) !important;
+        }
+        .nbpr-act-row {
+            width: 100%;
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(0, 1fr);
+            gap: 8px;
+        }
+        .nbpr-act-row form,
+        .nbpr-act-row .nbpr-btn {
+            width: 100%;
+        }
+        .nbpr-modal-bg {
+            padding: 8px;
+        }
+        .nbpr-modal-head,
+        .nbpr-modal-body,
+        .nbpr-modal-foot {
+            padding-left: 14px;
+            padding-right: 14px;
+        }
+        #nbprAllEmpModal {
+            padding: 0;
+        }
+        .nbpr-all-box {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            max-height: none;
+            border-radius: 0;
+            border: none;
+        }
+        #nbprAllEmpModal .nbpr-modal-head {
+            padding-top: max(14px, env(safe-area-inset-top));
+        }
+        .nbpr-all-toolbar {
+            padding: 12px 14px;
+        }
+        .nbpr-all-filter {
+            flex: 1 1 130px;
+        }
+        .nbpr-all-table-wrap {
+            display: none !important;
+        }
+        .nbpr-all-cards {
+            display: flex;
+        }
+        .nbpr-all-foot {
+            padding: 10px 14px;
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+    }
+
+    @media (max-width: 480px) {
+        .nbpr-kpi-grid {
+            grid-template-columns: 1fr;
+        }
+        .nbpr-all-foot {
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+    }
+</style>
+
+<div class="nbpr-wrap">
+    <!-- Top Executive Command Banner -->
+    <section class="nbpr-hero preserve-colors">
+        <div>
+            <span class="nbpr-kicker">
+                <i class="fas fa-shield-halved"></i>
+                Ghana 2026 PAYE (Act 1178) &bull; SSNIT (Act 766) &bull; Owner 2FA Approval
+            </span>
+            <h2>Payroll &amp; Statutory Schedules</h2>
+            <p>
+                Automatically compute Ghana 2026 PAYE brackets, SSNIT Tier 1 &amp; Tier 2 splits, reliefs, and Net Take-Home Pay,
+                seal runs with Owner 2FA approval, email branded PDF payslips, and export GRA/SSNIT &amp; Bank/MoMo bulk payout CSVs.
+            </p>
+        </div>
+
+        <div class="nbpr-hero-actions preserve-colors">
+            <button type="button" class="nbpr-btn nbpr-btn-dark-ghost js-open-all-emp">
+                <i class="fas fa-users"></i> View All Employees ({{ employee_count|add:inactive_count }})
+            </button>
+            {% if can_manage %}
+            <button type="button" id="nbprOpenAddEmpBtn" class="nbpr-btn nbpr-btn-gold">
+                <i class="fas fa-user-plus"></i> Add Employee
+            </button>
+            <button type="button" id="nbprOpenDraftRunBtn" class="nbpr-btn nbpr-btn-emerald" {% if employee_count == 0 %}disabled{% endif %}>
+                <i class="fas fa-calendar-check"></i> Draft Monthly Payroll
+            </button>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- Executive Payroll KPI Deck -->
+    <section class="nbpr-kpi-grid">
+        <div class="nbpr-kpi">
+            <div class="nbpr-kpi-lbl">
+                <span>Active Payroll Roster</span>
+                <i class="fas fa-users" style="color: #d4af37;"></i>
+            </div>
+            <div class="nbpr-kpi-val">{{ employee_count }} Staff</div>
+            <div class="nbpr-kpi-sub">{{ employee_count }} active &bull; {{ inactive_count }} inactive</div>
+        </div>
+
+        <div class="nbpr-kpi">
+            <div class="nbpr-kpi-lbl">
+                <span>Est. Monthly Net Salaries</span>
+                <i class="fas fa-money-bill-transfer" style="color: #10b981;"></i>
+            </div>
+            <div class="nbpr-kpi-val">GHS {{ preview_net|floatformat:2 }}</div>
+            <div class="nbpr-kpi-sub">Gross GHS {{ preview_gross|floatformat:2 }} &bull; Ready for Bank / MoMo Export</div>
+        </div>
+
+        <div class="nbpr-kpi">
+            <div class="nbpr-kpi-lbl">
+                <span>Unremitted GRA PAYE (2210)</span>
+                <i class="fas fa-landmark" style="color: #f59e0b;"></i>
+            </div>
+            <div class="nbpr-kpi-val">GHS {{ unremitted_paye|floatformat:2 }}</div>
+            <div class="nbpr-kpi-sub">Due to GRA on or before 15th of following month</div>
+        </div>
+
+        <div class="nbpr-kpi">
+            <div class="nbpr-kpi-lbl">
+                <span>Unremitted SSNIT &amp; Tier 2 (2220)</span>
+                <i class="fas fa-building-columns" style="color: #0ea5e9;"></i>
+            </div>
+            <div class="nbpr-kpi-val">GHS {{ unremitted_ssnit|floatformat:2 }}</div>
+            <div class="nbpr-kpi-sub">Due to SSNIT / Trustee on or before 14th of following month</div>
+        </div>
+    </section>
+
+    <div class="nbpr-notice">
+        <i class="fas fa-scale-balanced" style="color: #d97706; margin-top: 2px;"></i>
+        <div>{{ legal_notice }}</div>
+    </div>
+
+    {% if unlinked_active_count > 0 %}
+    <div class="nbpr-warn-banner preserve-colors">
+        <div style="display:flex; align-items:flex-start; gap:10px; flex:1 1 320px;">
+            <i class="fas fa-triangle-exclamation" style="color:#d97706; margin-top:3px;"></i>
+            <div>
+                <strong>{{ unlinked_active_count }} active employee(s) need to be linked to Team &amp; Licenses.</strong>
+                Link each person to an active Desk or Non-Desk member (or deactivate them) before drafting a new payroll run.
+            </div>
+        </div>
+        <button type="button" class="nbpr-btn nbpr-btn-navy nbpr-btn-sm js-open-all-emp" data-filter-type="UNLINKED">
+            <i class="fas fa-link"></i> Review Unlinked ({{ unlinked_active_count }})
+        </button>
+    </div>
+    {% endif %}
+
+    {% comment %}
+    Paystack Transfer Approval URL banner hidden while automated Paystack Transfers are disabled.
+    Re-enable only for verified corporate clients using the direct API payout add-on.
+    {% endcomment %}
+
+    <!-- Custom Tab Navigation -->
+    <div class="nbpr-tabs preserve-colors" role="tablist">
+        <button type="button" class="nbpr-tab-btn {% if not selected_run %}is-active{% endif %}" data-nbpr-tab="employees">
+            <i class="fas fa-id-card-clip"></i> Staff Directory ({{ employee_count }})
+        </button>
+        <button type="button" class="nbpr-tab-btn {% if selected_run %}is-active{% endif %}" data-nbpr-tab="runs">
+            <i class="fas fa-file-invoice-dollar"></i> Payroll Runs &amp; Payouts ({{ runs|length }})
+        </button>
+        <button type="button" class="nbpr-tab-btn" data-nbpr-tab="remittances">
+            <i class="fas fa-landmark"></i> GRA PAYE &amp; SSNIT Remittances
+        </button>
+    </div>
+
+    <!-- TAB 1: EMPLOYEE DIRECTORY -->
+    <section id="nbpr-tab-employees" class="nbpr-panel {% if not selected_run %}is-active{% endif %}">
+        <div class="nbpr-card">
+            <div class="nbpr-card-head">
+                <h3>Active Payroll Roster &amp; Monthly Statutory Preview</h3>
+                <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+                    <span style="font-size: 0.75rem; color: var(--pr-muted);">
+                        Est. Monthly PAYE: <strong>GHS {{ preview_paye|floatformat:2 }}</strong> &bull;
+                        Est. SSNIT (18.5%): <strong>GHS {{ preview_ssnit_total|floatformat:2 }}</strong>
+                    </span>
+                    <button type="button" class="nbpr-btn nbpr-btn-ghost nbpr-btn-sm js-open-all-emp">
+                        <i class="fas fa-list"></i> All Employees (10/page)
+                    </button>
+                </div>
+            </div>
+
+            {% if emp_rows %}
+            <div class="nbpr-table-wrap">
+                <table class="nbpr-table nbpr-stack-table">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Tax Profile</th>
+                            <th class="nbpr-num">Basic (GHS)</th>
+                            <th class="nbpr-num">Allowances</th>
+                            <th class="nbpr-num">Emp SSNIT</th>
+                            <th class="nbpr-num">PAYE Tax</th>
+                            <th class="nbpr-num">Net Pay</th>
+                            <th>Payout Destination</th>
+                            <th class="nbpr-num">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in emp_rows %}
+                        {% with e=item.emp c=item.calc %}
+                        <tr>
+                            <td class="nbpr-td-head">
+                                <div style="font-weight: 800;">{{ e.full_name }}</div>
+                                <div style="font-size: 0.72rem; color: var(--pr-muted);">
+                                    {{ e.employee_code }}{% if e.job_title %} &bull; {{ e.job_title }}{% endif %}{% if e.branch %} &bull; {{ e.branch.code }}{% endif %}
+                                </div>
+                                <div class="nbpr-badge-row preserve-colors">
+                                    {% if e.portal_profile %}
+                                        {% if e.portal_profile.is_payroll_only %}
+                                            <span class="nbpr-pill nbpr-pill-nondesk"><i class="fas fa-hard-hat"></i> Non-Desk (Payroll-Only)</span>
+                                        {% else %}
+                                            <span class="nbpr-pill nbpr-pill-info"><i class="fas fa-laptop"></i> Desk Staff</span>
+                                        {% endif %}
+                                        {% if not e.portal_profile.user.is_active %}
+                                            <span class="nbpr-pill nbpr-pill-err"><i class="fas fa-ban"></i> Suspended in Team</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="nbpr-pill nbpr-pill-warn"><i class="fas fa-link-slash"></i> Needs Team Link</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td data-label="Tax Profile">
+                                {% if e.tax_profile == 'STATUTORY' %}
+                                    <span class="nbpr-pill nbpr-pill-ok preserve-colors">Statutory 2026</span>
+                                {% elif e.tax_profile == 'NON_RESIDENT' %}
+                                    <span class="nbpr-pill nbpr-pill-info preserve-colors">Non-Resident 25%</span>
+                                {% elif e.tax_profile == 'CASUAL_5PCT' %}
+                                    <span class="nbpr-pill nbpr-pill-warn preserve-colors">Casual 5%</span>
+                                {% else %}
+                                    <span class="nbpr-pill nbpr-pill-info preserve-colors">Direct Net Only</span>
+                                {% endif %}
+                            </td>
+                            <td class="nbpr-num" data-label="Basic (GHS)">{{ e.basic_salary|floatformat:2 }}</td>
+                            <td class="nbpr-num" data-label="Allowances">{{ e.total_allowances|floatformat:2 }}</td>
+                            <td class="nbpr-num" data-label="Emp SSNIT">{{ c.employee_ssnit|floatformat:2 }}</td>
+                            <td class="nbpr-num" data-label="PAYE Tax">{{ c.total_tax_withheld|floatformat:2 }}</td>
+                            <td class="nbpr-num" data-label="Net Pay" style="color: #059669;">{{ c.net_pay|floatformat:2 }}</td>
+                            <td data-label="Payout Destination">
+                                {% if e.account_number %}
+                                    <span class="nbpr-pill nbpr-pill-ok preserve-colors">
+                                        <i class="fas fa-building-columns"></i>
+                                        {{ e.bank_name|default:e.payout_channel }} ({{ e.masked_account_number }})
+                                    </span>
+                                {% else %}
+                                    <span class="nbpr-pill nbpr-pill-warn preserve-colors">
+                                        <i class="fas fa-circle-info"></i> Not Set
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td class="nbpr-num preserve-colors nbpr-td-actions">
+                                {% if can_manage %}
+                                <div class="nbpr-act-row">
+                                    <button type="button"
+                                            class="nbpr-btn nbpr-btn-ghost nbpr-btn-sm js-edit-emp"
+                                            data-id="{{ e.id }}"
+                                            data-profile-id="{{ e.portal_profile_id|default:'' }}"
+                                            data-staff-type="{% if e.portal_profile %}{{ e.portal_profile.staff_type }}{% else %}UNLINKED{% endif %}"
+                                            data-staff-type-label="{% if e.portal_profile %}{% if e.portal_profile.is_payroll_only %}Non-Desk (Payroll-Only){% else %}Desk Staff{% endif %}{% else %}Needs Team Link{% endif %}"
+                                            data-team-user="{% if e.portal_profile %}{{ e.portal_profile.user.username }}{% endif %}"
+                                            data-team-suspended="{% if e.portal_profile and not e.portal_profile.user.is_active %}1{% else %}0{% endif %}"
+                                            data-name="{{ e.full_name }}"
+                                            data-title="{{ e.job_title }}"
+                                            data-dept="{{ e.department }}"
+                                            data-email="{{ e.email }}"
+                                            data-phone="{{ e.phone }}"
+                                            data-tin="{{ e.ghana_card_or_tin }}"
+                                            data-ssnit="{{ e.ssnit_number }}"
+                                            data-profile="{{ e.tax_profile }}"
+                                            data-junior="{% if e.is_junior_staff %}1{% else %}0{% endif %}"
+                                            data-basic="{{ e.basic_salary }}"
+                                            data-transport="{{ e.transport_allowance }}"
+                                            data-housing="{{ e.housing_allowance }}"
+                                            data-other="{{ e.other_allowance }}"
+                                            data-t3emp="{{ e.tier3_employee_pct }}"
+                                            data-t3er="{{ e.tier3_employer_pct }}"
+                                            data-rmar="{% if e.relief_marriage %}1{% else %}0{% endif %}"
+                                            data-rold="{% if e.relief_old_age %}1{% else %}0{% endif %}"
+                                            data-redu="{% if e.relief_education %}1{% else %}0{% endif %}"
+                                            data-rdis="{% if e.relief_disability %}1{% else %}0{% endif %}"
+                                            data-rchild="{{ e.relief_child_count }}"
+                                            data-rdep="{{ e.relief_aged_dependents }}"
+                                            data-rmort="{{ e.monthly_mortgage_interest }}"
+                                            data-ded="{{ e.default_other_deduction }}"
+                                            data-channel="{{ e.payout_channel }}"
+                                            data-bankcode="{{ e.bank_code }}"
+                                            data-bankname="{{ e.bank_name }}"
+                                            data-acctmask="{{ e.masked_account_number }}"
+                                            data-acctname="{{ e.account_name }}">
+                                        <i class="fas fa-pen"></i> Edit
+                                    </button>
+                                    <form method="post" action="{% url 'payroll_toggle_employee' e.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="nbpr-btn nbpr-btn-ghost nbpr-btn-sm" title="Deactivate employee">
+                                            <i class="fas fa-user-slash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                                {% else %}
+                                <span style="font-size:0.72rem; color:var(--pr-muted);">View only</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endwith %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="nbpr-empty preserve-colors">
+                <i class="fas fa-users-gear" style="font-size: 2rem; color: #d4af37; margin-bottom: 10px;"></i>
+                <div style="font-weight: 800; font-size: 1rem; color: var(--pr-ink); margin-bottom: 6px;">No Active Payroll Employees Yet</div>
+                <p style="font-size: 0.82rem; margin: 0 0 14px;">Add staff under <strong>Team &amp; Licenses</strong> first (Desk or Non-Desk Payroll-Only), then enroll them here to calculate Ghana 2026 PAYE &amp; SSNIT.</p>
+                <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px;">
+                    {% if can_manage %}
+                        {% if available_team_profiles %}
+                        <button type="button" class="nbpr-btn nbpr-btn-gold" onclick="document.getElementById('nbprOpenAddEmpBtn')?.click();">
+                            <i class="fas fa-user-plus"></i> Enroll First Employee
+                        </button>
+                        {% elif can_manage_team %}
+                        <a href="{% url 'team_management' %}" class="nbpr-btn nbpr-btn-gold">
+                            <i class="fas fa-users-cog"></i> Add in Team &amp; Licenses &rarr;
+                        </a>
+                        {% endif %}
+                    {% endif %}
+                    {% if inactive_count > 0 %}
+                    <button type="button" class="nbpr-btn nbpr-btn-ghost js-open-all-emp" data-filter-status="inactive">
+                        <i class="fas fa-users"></i> View Inactive ({{ inactive_count }})
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- TAB 2: MONTHLY PAYROLL RUNS & LIVE DISBURSEMENT -->
+    <section id="nbpr-tab-runs" class="nbpr-panel {% if selected_run %}is-active{% endif %}">
+        <div class="nbpr-card">
+            <div class="nbpr-run-strip">
+                <div class="nbpr-run-selector-wrap" style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+                    <label for="nbprRunSelector" style="font-size:0.75rem; font-weight:800; color:var(--pr-muted);">Payroll Batch:</label>
+                    <select id="nbprRunSelector" class="nbpr-select" style="width:auto; min-width:260px;" onchange="if(this.value) window.location.href='/payroll/?run='+this.value;">
+                        {% for r in runs %}
+                        <option value="{{ r.id }}" {% if selected_run and selected_run.id == r.id %}selected{% endif %}>
+                            {{ r.run_code }} — {{ r.period_label }} ({{ r.get_status_display }})
+                        </option>
+                        {% empty %}
+                        <option value="">No payroll runs drafted yet</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                {% if selected_run %}
+                <div class="preserve-colors nbpr-run-actions" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                    <a href="{% url 'payroll_export_schedule' selected_run.id %}?type=gra" data-no-loader="1" class="nbpr-btn nbpr-btn-ghost nbpr-btn-sm">
+                        <i class="fas fa-file-csv"></i> GRA PAYE CSV
+                    </a>
+                    <a href="{% url 'payroll_export_schedule' selected_run.id %}?type=ssnit" data-no-loader="1" class="nbpr-btn nbpr-btn-ghost nbpr-btn-sm">
+                        <i class="fas fa-file-csv"></i> SSNIT Tier 1/2 CSV
+                    </a>
+                    <a href="{% url 'payroll_export_schedule' selected_run.id %}?type=full" data-no-loader="1" class="nbpr-btn nbpr-btn-ghost nbpr-btn-sm">
+                        <i class="fas fa-download"></i> Full Run CSV
+                    </a>
+
+                    {% if can_disburse and selected_run.status == 'DRAFT' %}
+                    <button type="button" id="nbprOpenDisburseBtn" class="nbpr-btn nbpr-btn-emerald nbpr-btn-sm">
+                        <i class="fas fa-lock"></i> Approve &amp; Seal Payroll (GHS {{ selected_run.total_net_pay|floatformat:2 }})
+                    </button>
+                    {% endif %}
+
+                    {% if selected_run.status == 'COMPLETED' %}
+                    <span class="nbpr-pill nbpr-pill-ok preserve-colors">
+                        <i class="fas fa-shield-check"></i> Approved &amp; Sealed &bull; Export CSV to Pay
+                    </span>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            {% if selected_run %}
+            <div class="nbpr-run-summary" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; padding:14px 20px; background-color:var(--pr-surface-alt); border-bottom:1px solid var(--pr-border);">
+                <div><small style="font-size:0.66rem; color:var(--pr-muted); font-weight:800;">GROSS PAY</small><div style="font-weight:900;">GHS {{ selected_run.total_gross_pay|floatformat:2 }}</div></div>
+                <div><small style="font-size:0.66rem; color:var(--pr-muted); font-weight:800;">GRA PAYE TAX</small><div style="font-weight:900; color:#d97706;">GHS {{ selected_run.total_paye_tax|floatformat:2 }}</div></div>
+                <div><small style="font-size:0.66rem; color:var(--pr-muted); font-weight:800;">SSNIT TIER 1 (13.5%)</small><div style="font-weight:900;">GHS {{ selected_run.total_tier1_ssnit|floatformat:2 }}</div></div>
+                <div><small style="font-size:0.66rem; color:var(--pr-muted); font-weight:800;">TIER 2 TRUSTEE (5%)</small><div style="font-weight:900;">GHS {{ selected_run.total_tier2_trustee|floatformat:2 }}</div></div>
+                <div><small style="font-size:0.66rem; color:var(--pr-muted); font-weight:800;">TOTAL NET PAY</small><div style="font-weight:900; color:#059669;">GHS {{ selected_run.total_net_pay|floatformat:2 }}</div></div>
+                <div><small style="font-size:0.66rem; color:var(--pr-muted); font-weight:800;">EXPORT MODE</small><div style="font-weight:900;">Bank / MoMo CSV</div></div>
+            </div>
+
+            <div class="nbpr-table-wrap">
+                <table class="nbpr-table nbpr-stack-table">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th class="nbpr-num">Gross</th>
+                            <th class="nbpr-num">Emp SSNIT</th>
+                            <th class="nbpr-num">PAYE / Tax</th>
+                            <th class="nbpr-num">Other Ded.</th>
+                            <th class="nbpr-num">Net Pay</th>
+                            <th>Destination</th>
+                            <th>Payout Status</th>
+                            <th class="nbpr-num">Payslip</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ln in selected_lines %}
+                        <tr>
+                            <td class="nbpr-td-head">
+                                <div style="font-weight:800;">{{ ln.employee_name_snapshot }}</div>
+                                <div style="font-size:0.7rem; color:var(--pr-muted);">{{ ln.employee_code_snapshot }} &bull; {{ ln.tax_profile_snapshot }}</div>
+                            </td>
+                            <td class="nbpr-num" data-label="Gross">{{ ln.gross_pay|floatformat:2 }}</td>
+                            <td class="nbpr-num" data-label="Emp SSNIT">{{ ln.employee_ssnit|floatformat:2 }}</td>
+                            <td class="nbpr-num" data-label="PAYE / Tax">{{ ln.total_tax_withheld|floatformat:2 }}</td>
+                            <td class="nbpr-num" data-label="Other Ded.">{{ ln.other_deductions|floatformat:2 }}</td>
+                            <td class="nbpr-num" data-label="Net Pay" style="color:#059669;">{{ ln.net_pay|floatformat:2 }}</td>
+                            <td data-label="Destination">
+                                <div class="nbpr-td-stack">
+                                    <div style="font-weight:700; font-size:0.76rem;">{{ ln.bank_name_snapshot }}</div>
+                                    <div style="font-size:0.7rem; color:var(--pr-muted);">{{ ln.account_number_masked }}</div>
+                                </div>
+                            </td>
+                            <td class="preserve-colors" data-label="Payout Status">
+                                <div class="nbpr-td-stack">
+                                    {% if ln.transfer_status == 'SUCCESS' %}
+                                        <span class="nbpr-pill nbpr-pill-ok"><i class="fas fa-check-double"></i> Paid</span>
+                                    {% elif ln.transfer_status == 'PROCESSING' %}
+                                        <span class="nbpr-pill nbpr-pill-info"><i class="fas fa-spinner fa-spin"></i> Processing</span>
+                                    {% elif ln.transfer_status == 'OTP_REQUIRED' %}
+                                        <span class="nbpr-pill nbpr-pill-warn"><i class="fas fa-key"></i> Paystack OTP</span>
+                                    {% elif ln.transfer_status == 'FAILED' or ln.transfer_status == 'REVERSED' %}
+                                        <span class="nbpr-pill nbpr-pill-err" title="{{ ln.failure_reason }}"><i class="fas fa-circle-xmark"></i> {{ ln.get_transfer_status_display }}</span>
+                                        {% if ln.failure_reason %}<div style="font-size:0.68rem; color:#dc2626; max-width:200px; margin-top:3px;">{{ ln.failure_reason }}</div>{% endif %}
+                                    {% else %}
+                                        <span class="nbpr-pill nbpr-pill-warn">Draft / Pending</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td class="nbpr-num preserve-colors nbpr-td-actions">
+                                <div class="nbpr-act-row">
+                                    <a href="{% url 'payroll_payslip_pdf' ln.id %}?preview=1" target="_blank" rel="noopener noreferrer" data-no-loader="1" class="nbpr-btn nbpr-btn-ghost nbpr-btn-sm" title="Preview PDF Payslip">
+                                        <i class="fas fa-file-pdf"></i>
+                                    </a>
+                                    {% if ln.email_snapshot %}
+                                    <form method="post" action="{% url 'payroll_email_payslip' ln.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="nbpr-btn nbpr-btn-ghost nbpr-btn-sm" title="Email Payslip to {{ ln.email_snapshot }}">
+                                            <i class="fas fa-envelope"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="nbpr-empty">
+                <i class="fas fa-file-invoice-dollar" style="font-size:2rem; color:#d4af37; margin-bottom:10px;"></i>
+                <div style="font-weight:800; font-size:1rem; color:var(--pr-ink); margin-bottom:6px;">No Monthly Payroll Runs Yet</div>
+                <p style="font-size:0.82rem; margin:0;">Click <strong>Draft Monthly Payroll</strong> above to freeze this month's Ghana 2026 PAYE, SSNIT, and Net Pay figures for review.</p>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- TAB 3: STATUTORY REMITTANCES (GRA 2210 & SSNIT 2220) -->
+    <section id="nbpr-tab-remittances" class="nbpr-panel">
+        <div class="nbpr-card">
+            <div class="nbpr-card-head">
+                <h3>Statutory Liability Remittances (General Ledger Accounts 2210 &amp; 2220)</h3>
+                <span style="font-size:0.75rem; color:var(--pr-muted);">
+                    Selected Batch: <strong>{% if selected_run %}{{ selected_run.run_code }} ({{ selected_run.period_label }}){% else %}None{% endif %}</strong>
+                </span>
+            </div>
+
+            {% if selected_run %}
+            <div class="nbpr-remit-grid">
+                <!-- GRA PAYE Card -->
+                <div class="nbpr-remit-box">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <strong style="font-size:0.9rem;">GRA Monthly PAYE Tax (Account 2210)</strong>
+                        {% if selected_run.paye_remitted %}
+                            <span class="nbpr-pill nbpr-pill-ok preserve-colors"><i class="fas fa-check"></i> Remitted</span>
+                        {% else %}
+                            <span class="nbpr-pill nbpr-pill-warn preserve-colors">Due by 15th</span>
+                        {% endif %}
+                    </div>
+                    <div style="font-size:1.5rem; font-weight:900; margin-bottom:6px;">GHS {{ selected_run.total_paye_tax|floatformat:2 }}</div>
+                    <p style="font-size:0.76rem; color:var(--pr-muted); margin:0 0 14px;">
+                        Download the GRA PAYE CSV schedule, pay at your GRA office / Ghana.gov portal, then log the receipt reference here to clear Account 2210 in Ledgers.
+                    </p>
+                    {% if selected_run.paye_remitted %}
+                        <div style="font-size:0.76rem; color:#059669; font-weight:700;">
+                            Receipt Ref: {{ selected_run.paye_remittance_ref }}
+                        </div>
+                    {% elif can_disburse and selected_run.total_paye_tax > 0 %}
+                        <form method="post" action="{% url 'payroll_mark_remitted' selected_run.id %}" class="preserve-colors" style="display:flex; flex-direction:column; gap:8px;">
+                            {% csrf_token %}
+                            <input type="hidden" name="statutory_type" value="PAYE">
+                            <input type="text" name="remittance_ref" class="nbpr-input" placeholder="GRA Receipt / Payment Reference" required>
+                            <select name="payment_method" class="nbpr-select">
+                                <option value="bank">Bank Transfer</option>
+                                <option value="momo">Mobile Money (Ghana.gov)</option>
+                                <option value="cash">Cash</option>
+                            </select>
+                            <button type="submit" class="nbpr-btn nbpr-btn-navy">Mark GRA PAYE Remitted</button>
+                        </form>
+                    {% endif %}
+                </div>
+
+                <!-- SSNIT & Tier 2 Card -->
+                <div class="nbpr-remit-box">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <strong style="font-size:0.9rem;">SSNIT Tier 1 &amp; Tier 2 (Account 2220)</strong>
+                        {% if selected_run.ssnit_remitted %}
+                            <span class="nbpr-pill nbpr-pill-ok preserve-colors"><i class="fas fa-check"></i> Remitted</span>
+                        {% else %}
+                            <span class="nbpr-pill nbpr-pill-warn preserve-colors">Due by 14th</span>
+                        {% endif %}
+                    </div>
+                    <div style="font-size:1.5rem; font-weight:900; margin-bottom:6px;">
+                        GHS {{ selected_run.total_tier1_ssnit|add:selected_run.total_tier2_trustee|floatformat:2 }}
+                    </div>
+                    <p style="font-size:0.76rem; color:var(--pr-muted); margin:0 0 14px;">
+                        Tier 1 SSNIT (13.5%): <strong>GHS {{ selected_run.total_tier1_ssnit|floatformat:2 }}</strong> &bull;
+                        Tier 2 Trustee (5.0%): <strong>GHS {{ selected_run.total_tier2_trustee|floatformat:2 }}</strong>
+                    </p>
+                    {% if selected_run.ssnit_remitted %}
+                        <div style="font-size:0.76rem; color:#059669; font-weight:700;">
+                            Receipt Ref: {{ selected_run.ssnit_remittance_ref }}
+                        </div>
+                    {% elif can_disburse %}
+                        {% if selected_run.total_tier1_ssnit > 0 or selected_run.total_tier2_trustee > 0 %}
+                        <form method="post" action="{% url 'payroll_mark_remitted' selected_run.id %}" class="preserve-colors" style="display:flex; flex-direction:column; gap:8px;">
+                            {% csrf_token %}
+                            <input type="hidden" name="statutory_type" value="SSNIT">
+                            <input type="text" name="remittance_ref" class="nbpr-input" placeholder="SSNIT / Trustee Payment Reference" required>
+                            <select name="payment_method" class="nbpr-select">
+                                <option value="bank">Bank Transfer</option>
+                                <option value="momo">Mobile Money</option>
+                                <option value="cash">Cash</option>
+                            </select>
+                            <button type="submit" class="nbpr-btn nbpr-btn-navy">Mark SSNIT &amp; Tier 2 Remitted</button>
+                        </form>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            {% else %}
+            <div class="nbpr-empty">Draft a monthly payroll run first to track GRA PAYE and SSNIT statutory liabilities.</div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+
+{% if can_manage %}
+<!-- MODAL 1: ADD / EDIT EMPLOYEE (TEAM & LICENSES GATED • LIVE GHANA 2026 CALCULATOR) -->
+<div id="nbprEmpModal" class="nbpr-modal-bg preserve-colors" role="dialog" aria-modal="true" aria-labelledby="nbprEmpModalTitle">
+    <div class="nbpr-modal-box">
+        <div class="nbpr-modal-head preserve-colors">
+            <h4 id="nbprEmpModalTitle"><i class="fas fa-user-plus"></i> Add Payroll Employee</h4>
+            <button type="button" class="nbpr-modal-close" data-nbpr-close="nbprEmpModal" aria-label="Close"><i class="fas fa-times"></i></button>
+        </div>
+
+        <form id="payrollEmployeeForm" method="post" action="{% url 'payroll_save_employee' %}" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+            {% csrf_token %}
+            <input type="hidden" name="employee_id" id="emp_id">
+            <input type="hidden" name="bank_name" id="emp_bank_name">
+
+            <div class="nbpr-modal-body">
+                <div class="nbpr-form-grid">
+                    <div class="nbpr-section-lbl">1. Identity &amp; Statutory Tax Profile</div>
+
+                    <!-- Team & Licenses Member Picker (Required for New Enrollments; Optional Link for Legacy Unlinked Rows) -->
+                    <div id="nbprTeamPickerWrap" class="nbpr-team-box">
+                        <div class="nbpr-team-box-head">
+                            <label for="emp_portal_profile" id="nbprTeamPickerLabel" style="font-size:0.75rem; font-weight:800; color:var(--pr-ink); margin:0;">
+                                <i class="fas fa-users-cog" style="color:#d4af37;"></i> Team &amp; Licenses Member *
+                            </label>
+                            {% if can_manage_team %}
+                            <a href="{% url 'team_management' %}" class="nbpr-team-link-pill">
+                                Add in Team &amp; Licenses <i class="fas fa-arrow-right"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+
+                        <select name="portal_profile_id" id="emp_portal_profile" class="nbpr-select">
+                            <option value="">Select an existing Team &amp; Licenses member...</option>
+                            {% for p in available_team_profiles %}
+                            <option value="{{ p.id }}"
+                                    data-name="{{ p.user.get_full_name|default:p.user.username }}"
+                                    data-email="{{ p.user.email|default:'' }}"
+                                    data-type-label="{% if p.is_payroll_only %}Non-Desk (Payroll-Only){% else %}Desk Staff{% endif %}"
+                                    data-branch="{% if p.branch %}{{ p.branch.name }} ({{ p.branch.code }}){% endif %}">
+                                {{ p.user.get_full_name|default:p.user.username }} (@{{ p.user.username }}) &mdash; {% if p.is_payroll_only %}Non-Desk (Payroll-Only){% else %}Desk Staff{% endif %}{% if p.branch %} &bull; {{ p.branch.code }}{% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+
+                        <div id="nbprTeamPickerMeta" style="font-size:0.72rem; color:var(--pr-muted);"></div>
+
+                        <div id="nbprTeamPickerEmpty" class="nbpr-is-hidden" style="font-size:0.76rem; color:#b45309; font-weight:700; line-height:1.45;">
+                            <i class="fas fa-circle-info"></i> Every active member under <strong>Team &amp; Licenses</strong> is already enrolled in payroll.
+                            {% if can_manage_team %}
+                                Add the person in <strong>Team &amp; Licenses</strong> first (Desk or Non-Desk Payroll-Only), then come back here to enroll them.
+                            {% else %}
+                                Ask your Workspace Owner to add this person under <strong>Team &amp; Licenses</strong> first.
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Read-Only Linked Profile Badge (Shown When Editing an Already-Linked Employee) -->
+                    <div id="nbprTeamLinkedWrap" class="nbpr-team-box is-hidden">
+                        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+                            <div style="font-size:0.78rem; font-weight:800; color:var(--pr-ink);">
+                                <i class="fas fa-link" style="color:#059669;"></i>
+                                Linked to Team &amp; Licenses: <span id="nbprTeamLinkedUser" style="font-family:monospace;"></span>
+                            </div>
+                            <div id="nbprTeamLinkedBadges" class="nbpr-badge-row" style="margin-top:0;"></div>
+                        </div>
+                        <small style="font-size:0.7rem; color:var(--pr-muted);">
+                            To switch between Desk and Non-Desk or suspend this person, update them in Team &amp; Licenses.
+                        </small>
+                    </div>
+
+                    <div class="nbpr-field">
+                        <label for="emp_full_name">Full Name *</label>
+                        <input type="text" name="full_name" id="emp_full_name" class="nbpr-input" required maxlength="180" placeholder="e.g. Kwame Boateng">
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="emp_job_title">Job Title / Role</label>
+                        <input type="text" name="job_title" id="emp_job_title" class="nbpr-input" maxlength="120" placeholder="e.g. Sales Operations Lead">
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="emp_dept">Department</label>
+                        <input type="text" name="department" id="emp_dept" class="nbpr-input" maxlength="100" placeholder="e.g. Finance, Operations">
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="emp_email">Email (For PDF Payslips)</label>
+                        <input type="email" name="email" id="emp_email" class="nbpr-input" placeholder="staff@company.com">
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="emp_phone">Phone / WhatsApp</label>
+                        <input type="text" name="phone" id="emp_phone" class="nbpr-input" placeholder="+233 24 000 0000">
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="emp_tin">Ghana Card PIN / GRA TIN</label>
+                        <input type="text" name="ghana_card_or_tin" id="emp_tin" class="nbpr-input" placeholder="GHA-XXXXXXXXX-X">
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="emp_ssnit">SSNIT Number</label>
+                        <input type="text" name="ssnit_number" id="emp_ssnit" class="nbpr-input" placeholder="SSNIT / NIA No.">
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="emp_tax_profile">Ghana Tax &amp; SSNIT Mode *</label>
+                        <select name="tax_profile" id="emp_tax_profile" class="nbpr-select js-math-input">
+                            {% for code, label in tax_profile_choices %}
+                            <option value="{{ code }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="nbpr-section-lbl">2. Monthly Compensation &amp; Allowances (GHS)</div>
+
+                    <div class="nbpr-field">
+                        <label for="emp_basic">Basic Salary (GHS) *</label>
+                        <input type="number" step="0.01" min="0.01" name="basic_salary" id="emp_basic" class="nbpr-input js-math-input" required placeholder="0.00">
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="emp_transport">Transport Allowance (GHS)</label>
+                        <input type="number" step="0.01" min="0" name="transport_allowance" id="emp_transport" class="nbpr-input js-math-input" value="0.00">
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="emp_housing">Housing Allowance (GHS)</label>
+                        <input type="number" step="0.01" min="0" name="housing_allowance" id="emp_housing" class="nbpr-input js-math-input" value="0.00">
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="emp_other">Other Taxable Allowances (GHS)</label>
+                        <input type="number" step="0.01" min="0" name="other_allowance" id="emp_other" class="nbpr-input js-math-input" value="0.00">
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="emp_t3emp">Voluntary Tier 3 Employee % (0–16.5)</label>
+                        <input type="number" step="0.1" min="0" max="16.5" name="tier3_employee_pct" id="emp_t3emp" class="nbpr-input js-math-input" value="0.00">
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="emp_t3er">Voluntary Tier 3 Employer % (0–16.5)</label>
+                        <input type="number" step="0.1" min="0" max="16.5" name="tier3_employer_pct" id="emp_t3er" class="nbpr-input js-math-input" value="0.00">
+                    </div>
+                    <div class="nbpr-field is-full">
+                        <label for="emp_ded">Recurring Loan / Advance Deduction (GHS)</label>
+                        <input type="number" step="0.01" min="0" name="default_other_deduction" id="emp_ded" class="nbpr-input js-math-input" value="0.00">
+                    </div>
+
+                    <div class="nbpr-section-lbl">3. Optional GRA Personal Tax Reliefs</div>
+                    <div class="nbpr-check-row">
+                        <label class="nbpr-check-lbl"><input type="checkbox" name="relief_marriage" id="emp_rmar" class="js-math-input"> Marriage / Responsibility (&#8373;100/mo)</label>
+                        <label class="nbpr-check-lbl"><input type="checkbox" name="relief_old_age" id="emp_rold" class="js-math-input"> Age 60+ (&#8373;125/mo)</label>
+                        <label class="nbpr-check-lbl"><input type="checkbox" name="relief_education" id="emp_redu" class="js-math-input"> Training/Education (&#8373;166.67/mo)</label>
+                        <label class="nbpr-check-lbl"><input type="checkbox" name="relief_disability" id="emp_rdis" class="js-math-input"> Disability Relief (25%)</label>
+                        <label class="nbpr-check-lbl"><input type="checkbox" name="is_junior_staff" id="emp_junior" class="js-math-input"> Qualifying Junior Staff (Overtime)</label>
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="emp_rchild">Child Education Relief (0–3 children)</label>
+                        <input type="number" min="0" max="3" name="relief_child_count" id="emp_rchild" class="nbpr-input js-math-input" value="0">
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="emp_rdep">Aged Dependents Relief (0–2 relatives)</label>
+                        <input type="number" min="0" max="2" name="relief_aged_dependents" id="emp_rdep" class="nbpr-input js-math-input" value="0">
+                    </div>
+                    <div class="nbpr-field is-full">
+                        <label for="emp_rmort">Monthly Mortgage Interest Relief (GHS)</label>
+                        <input type="number" step="0.01" min="0" name="monthly_mortgage_interest" id="emp_rmort" class="nbpr-input js-math-input" value="0.00">
+                    </div>
+
+                    <!-- Live Server-Verified Statutory Breakdown Preview -->
+                    <div class="nbpr-math-box preserve-colors">
+                        <div style="font-size:0.7rem; font-weight:900; letter-spacing:0.8px; text-transform:uppercase; color:#6ee7b7;">
+                            <i class="fas fa-calculator"></i> Live Ghana 2026 Payroll Preview
+                        </div>
+                        <div class="nbpr-math-grid">
+                            <div class="nbpr-math-cell"><small>Gross Pay</small><strong id="pm_gross">GHS 0.00</strong></div>
+                            <div class="nbpr-math-cell"><small>Emp SSNIT (5.5%)</small><strong id="pm_ssnit">GHS 0.00</strong></div>
+                            <div class="nbpr-math-cell"><small>GRA PAYE Tax</small><strong id="pm_paye">GHS 0.00</strong></div>
+                            <div class="nbpr-math-cell"><small>Net Take-Home Pay</small><strong id="pm_net" style="color:#34d399;">GHS 0.00</strong></div>
+                            <div class="nbpr-math-cell"><small>Total Employer Cost</small><strong id="pm_cost">GHS 0.00</strong></div>
+                        </div>
+                        <div id="pm_warn" style="font-size:0.72rem; color:#fcd34d; margin-top:8px;"></div>
+                    </div>
+
+                    <div class="nbpr-section-lbl">4. Employee Payout Destination (Bank / MoMo)</div>
+
+                    <div class="nbpr-field">
+                        <label for="emp_channel">Payout Channel</label>
+                        <select name="payout_channel" id="emp_channel" class="nbpr-select js-math-input">
+                            <option value="mobile_money">Mobile Money</option>
+                            <option value="ghipss">Ghanaian Bank Account</option>
+                        </select>
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="emp_bank_code">Network / Bank</label>
+                        <select name="bank_code" id="emp_bank_code" class="nbpr-select">
+                            <option value="">Select network or bank...</option>
+                        </select>
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="emp_acct_num">MoMo Number / Bank Account Number</label>
+                        <input type="text" name="account_number" id="emp_acct_num" class="nbpr-input" placeholder="e.g. 0241234567 or Bank Account No.">
+                        <small id="emp_acct_hint" style="font-size:0.7rem; color:var(--pr-muted);"></small>
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="emp_acct_name">Account Holder Name</label>
+                        <input type="text" name="account_name" id="emp_acct_name" class="nbpr-input" placeholder="e.g. Kwame Boateng">
+                    </div>
+                </div>
+            </div>
+
+            <div class="nbpr-modal-foot">
+                <button type="button" class="nbpr-btn nbpr-btn-ghost" data-nbpr-close="nbprEmpModal">Cancel</button>
+                <button type="submit" id="nbprSaveEmpBtn" class="nbpr-btn nbpr-btn-gold"><i class="fas fa-save"></i> Save Employee Profile</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- MODAL 2: DRAFT NEW MONTHLY PAYROLL RUN -->
+<div id="nbprDraftModal" class="nbpr-modal-bg preserve-colors" role="dialog" aria-modal="true" aria-labelledby="nbprDraftTitle">
+    <div class="nbpr-modal-box">
+        <div class="nbpr-modal-head preserve-colors">
+            <h4 id="nbprDraftTitle"><i class="fas fa-calendar-check"></i> Draft Monthly Payroll Run</h4>
+            <button type="button" class="nbpr-modal-close" data-nbpr-close="nbprDraftModal" aria-label="Close"><i class="fas fa-times"></i></button>
+        </div>
+        <form id="payrollRunForm" method="post" action="{% url 'payroll_create_run' %}" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+            {% csrf_token %}
+            <div class="nbpr-modal-body">
+                <div class="nbpr-form-grid" style="margin-bottom:16px;">
+                    <div class="nbpr-field">
+                        <label for="run_month">Pay Month</label>
+                        <select name="pay_month" id="run_month" class="nbpr-select">
+                            {% for m_num, m_name in months_list %}
+                            <option value="{{ m_num }}" {% if m_num == current_month %}selected{% endif %}>{{ m_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="run_year">Pay Year</label>
+                        <input type="number" name="pay_year" id="run_year" class="nbpr-input" value="{{ current_year }}" min="2025" max="2040">
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="run_date">Pay Date (Ledger Date)</label>
+                        <input type="date" name="pay_date" id="run_date" class="nbpr-input" value="{{ today_iso }}">
+                    </div>
+                    <div class="nbpr-field">
+                        <label for="run_notes">Batch Note (Optional)</label>
+                        <input type="text" name="notes" id="run_notes" class="nbpr-input" placeholder="e.g. December Regular Payroll">
+                    </div>
+                </div>
+
+                <div style="font-size:0.74rem; font-weight:800; color:var(--pr-muted); margin-bottom:8px;">
+                    Optional One-Off Adjustments for This Month (Bonus, Overtime, Loan Deductions):
+                </div>
+                <div class="nbpr-table-wrap nbpr-draft-table-wrap" style="border:1px solid var(--pr-border); border-radius:12px;">
+                    <table class="nbpr-table nbpr-stack-table nbpr-draft-table">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th class="nbpr-num">Bonus (GHS)</th>
+                                <th class="nbpr-num">Overtime (GHS)</th>
+                                <th class="nbpr-num">Deduction (GHS)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in emp_rows %}
+                            <tr>
+                                <td class="nbpr-td-head" style="font-weight:700;">{{ item.emp.full_name }}</td>
+                                <td class="nbpr-td-input" data-label="Bonus (GHS)"><input type="number" step="0.01" min="0" name="bonus_{{ item.emp.id }}" class="nbpr-input" value="0.00" style="text-align:right;"></td>
+                                <td class="nbpr-td-input" data-label="Overtime (GHS)"><input type="number" step="0.01" min="0" name="overtime_{{ item.emp.id }}" class="nbpr-input" value="0.00" style="text-align:right;"></td>
+                                <td class="nbpr-td-input" data-label="Deduction (GHS)"><input type="number" step="0.01" min="0" name="deduction_{{ item.emp.id }}" class="nbpr-input" value="{{ item.emp.default_other_deduction|floatformat:2 }}" style="text-align:right;"></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="nbpr-modal-foot">
+                <button type="button" class="nbpr-btn nbpr-btn-ghost" data-nbpr-close="nbprDraftModal">Cancel</button>
+                <button type="submit" class="nbpr-btn nbpr-btn-emerald"><i class="fas fa-check"></i> Generate Draft Payroll</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if can_disburse and selected_run and selected_run.status == 'DRAFT' %}
+<!-- MODAL 3: OWNER STEP-UP PASSWORD + 2FA AUTHORIZATION TO APPROVE & SEAL PAYROLL -->
+<div id="nbprDisburseModal" class="nbpr-modal-bg preserve-colors" role="dialog" aria-modal="true" aria-labelledby="nbprDisbTitle">
+    <div class="nbpr-modal-box" style="width:min(520px, 100%);">
+        <div class="nbpr-modal-head preserve-colors">
+            <h4 id="nbprDisbTitle"><i class="fas fa-shield-halved"></i> Owner Authorization — Approve &amp; Seal Payroll</h4>
+            <button type="button" class="nbpr-modal-close" data-nbpr-close="nbprDisburseModal" aria-label="Close"><i class="fas fa-times"></i></button>
+        </div>
+        <form id="payrollDisburseForm" method="post" action="{% url 'payroll_disburse_run' selected_run.id %}">
+            {% csrf_token %}
+            <div class="nbpr-modal-body">
+                <div style="padding:14px; border-radius:12px; background-color:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); margin-bottom:16px; font-size:0.8rem; line-height:1.5;">
+                    You are approving and sealing <strong>{{ selected_run.run_code }} ({{ selected_run.period_label }})</strong> for Bank / MoMo payout:<br>
+                    &bull; Total Net Salaries: <strong>GHS {{ selected_run.total_net_pay|floatformat:2 }}</strong><br>
+                    &bull; Withheld PAYE (2210): <strong>GHS {{ selected_run.total_paye_tax|floatformat:2 }}</strong> (due to GRA by 15th)<br>
+                    &bull; Once sealed, figures lock read-only, PDF payslips can be emailed, and your Accountant / Branch Manager can export the Bank/MoMo CSV.
+                </div>
+
+                <div class="nbpr-form-grid">
+                    <div class="nbpr-field is-full">
+                        <label for="payroll_stepup_password">Confirm Workspace Owner Password *</label>
+                        <input type="password" name="payroll_stepup_password" id="payroll_stepup_password" class="nbpr-input" required autocomplete="current-password">
+                    </div>
+                    {% if owner_has_2fa %}
+                    <div class="nbpr-field is-full">
+                        <label for="payroll_stepup_otp">6-Digit Authenticator 2FA Code *</label>
+                        <input type="text" name="payroll_stepup_otp" id="payroll_stepup_otp" class="nbpr-input" required inputmode="numeric" maxlength="8" placeholder="000000" autocomplete="one-time-code">
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="nbpr-modal-foot">
+                <button type="button" class="nbpr-btn nbpr-btn-ghost" data-nbpr-close="nbprDisburseModal">Cancel</button>
+                <button type="submit" class="nbpr-btn nbpr-btn-emerald"><i class="fas fa-lock"></i> Approve &amp; Seal Payroll</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- MODAL 4: ALL EMPLOYEES DIRECTORY (SERVER-SIDE PAGINATED AT 10 PER PAGE • ZERO BOOTSTRAP) -->
+<div id="nbprAllEmpModal" class="nbpr-modal-bg preserve-colors" role="dialog" aria-modal="true" aria-labelledby="nbprAllEmpTitle">
+    <div class="nbpr-modal-box nbpr-all-box">
+        <div class="nbpr-modal-head preserve-colors">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                <h4 id="nbprAllEmpTitle" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    <i class="fas fa-users"></i> All Payroll Employees
+                </h4>
+                <span id="nbprAllEmpCountPill" class="nbpr-pill nbpr-pill-warn" style="background-color:rgba(212,175,55,0.2); color:#fef08a; border-color:rgba(212,175,55,0.5);">
+                    {{ employee_count|add:inactive_count }}
+                </span>
+            </div>
+            <button type="button" class="nbpr-modal-close" data-nbpr-close="nbprAllEmpModal" aria-label="Close"><i class="fas fa-times"></i></button>
+        </div>
+
+        <div class="nbpr-all-toolbar">
+            <input type="search" id="nbprAllEmpSearch" class="nbpr-input nbpr-all-search" placeholder="Search name, code, title, department, username..." autocomplete="off">
+            <select id="nbprAllEmpStatus" class="nbpr-select nbpr-all-filter" aria-label="Filter by status">
+                <option value="all">All Statuses</option>
+                <option value="active">Active Only</option>
+                <option value="inactive">Inactive Only</option>
+            </select>
+            <select id="nbprAllEmpType" class="nbpr-select nbpr-all-filter" aria-label="Filter by staff type">
+                <option value="all">All Staff Types</option>
+                <option value="DESK">Desk Staff</option>
+                <option value="NON_DESK">Non-Desk (Payroll-Only)</option>
+                <option value="UNLINKED">Needs Team Link</option>
+            </select>
+        </div>
+
+        <div id="nbprAllEmpAlert" class="nbpr-all-alert" role="status" aria-live="polite"></div>
+
+        <div class="nbpr-all-body">
+            <div id="nbprAllEmpState" class="nbpr-empty nbpr-is-hidden"></div>
+
+            <div class="nbpr-table-wrap nbpr-all-table-wrap" id="nbprAllEmpTableWrap">
+                <table class="nbpr-table">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Type &amp; Status</th>
+                            <th>Tax Profile</th>
+                            <th class="nbpr-num">Net Pay (GHS)</th>
+                            <th>Payout</th>
+                            <th class="nbpr-num">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="nbprAllEmpTbody"></tbody>
+                </table>
+            </div>
+
+            <div class="nbpr-all-cards" id="nbprAllEmpCards"></div>
+        </div>
+
+        <div class="nbpr-modal-foot nbpr-all-foot">
+            <span id="nbprAllEmpRange" style="font-size:0.76rem; color:var(--pr-muted); font-weight:700;">Showing 0 of 0</span>
+            <div class="nbpr-pager">
+                <button type="button" id="nbprAllEmpPrev" class="nbpr-btn nbpr-btn-ghost nbpr-btn-sm" disabled>
+                    <i class="fas fa-chevron-left"></i> Prev
+                </button>
+                <span id="nbprAllEmpPageInfo" class="nbpr-pager-info">Page 1 of 1</span>
+                <button type="button" id="nbprAllEmpNext" class="nbpr-btn nbpr-btn-ghost nbpr-btn-sm" disabled>
+                    Next <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    'use strict';
+
+    const URLS = {
+        banks: "{% url 'payroll_paystack_banks' %}",
+        resolve: "{% url 'payroll_resolve_account' %}",
+        balance: "{% url 'payroll_paystack_balance' %}",
+        previewMath: "{% url 'payroll_preview_math' %}",
+        employees: "{% url 'payroll_employees_api' %}",
+        toggleTpl: "{% url 'payroll_toggle_employee' 0 %}",
+    };
+    const CAN_MANAGE = {% if can_manage %}true{% else %}false{% endif %};
+    const AVAIL_TEAM_COUNT = {{ available_team_profiles|length }};
+
+    let allEmpDirty = false;
+
+    function getCsrf() {
+        return document.querySelector('input[name="csrfmiddlewaretoken"]')?.value || '';
+    }
+
+    function openModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (el.parentElement !== document.body) document.body.appendChild(el);
+        el.classList.add('is-open');
+        document.body.classList.add('loading-active');
+    }
+
+    function closeModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('is-open');
+        if (!document.querySelector('.nbpr-modal-bg.is-open')) {
+            document.body.classList.remove('loading-active');
+        }
+        if (id === 'nbprAllEmpModal' && allEmpDirty) {
+            allEmpDirty = false;
+            window.location.reload();
+        }
+    }
+
+    document.querySelectorAll('[data-nbpr-close]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.nbprClose));
+    });
+    document.querySelectorAll('.nbpr-modal-bg').forEach(bg => {
+        bg.addEventListener('click', (e) => { if (e.target === bg) closeModal(bg.id); });
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const openModals = document.querySelectorAll('.nbpr-modal-bg.is-open');
+        if (openModals.length) {
+            closeModal(openModals[openModals.length - 1].id);
+        }
+    });
+
+    document.querySelectorAll('[data-nbpr-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const target = btn.dataset.nbprTab;
+            document.querySelectorAll('[data-nbpr-tab]').forEach(b => b.classList.toggle('is-active', b === btn));
+            document.querySelectorAll('.nbpr-panel').forEach(p => p.classList.toggle('is-active', p.id === 'nbpr-tab-' + target));
+        });
+    });
+
+    const balBtn = document.getElementById('nbprBalanceBtn');
+    const balText = document.getElementById('nbprBalanceText');
+    balBtn?.addEventListener('click', async () => {
+        if (balText) balText.textContent = 'Checking Paystack...';
+        try {
+            const r = await fetch(URLS.balance, { credentials: 'same-origin' });
+            const d = await r.json();
+            if (balText) balText.textContent = d.ok ? `Paystack Balance: ${d.balance_fmt} (${d.mode})` : (d.message || 'Balance unavailable');
+        } catch (e) {
+            if (balText) balText.textContent = 'Could not reach Paystack';
+        }
+    });
+
+    const channelSel = document.getElementById('emp_channel');
+    const bankSel = document.getElementById('emp_bank_code');
+    const bankNameInput = document.getElementById('emp_bank_name');
+    const verifyStatus = document.getElementById('nbprVerifyStatus');
+    const banksCache = {};
+
+    async function loadBanks(channel, preselectCode = '') {
+        if (!bankSel) return;
+        bankSel.textContent = '';
+        const loadingOpt = document.createElement('option');
+        loadingOpt.value = '';
+        loadingOpt.textContent = 'Loading Paystack Ghana providers...';
+        bankSel.appendChild(loadingOpt);
+
+        let list = banksCache[channel];
+        if (!list) {
+            try {
+                const resp = await fetch(`${URLS.banks}?channel=${encodeURIComponent(channel)}`, { credentials: 'same-origin' });
+                const data = await resp.json();
+                list = (resp.ok && data.ok && Array.isArray(data.banks)) ? data.banks : [];
+                if (list.length) banksCache[channel] = list;
+            } catch (e) {
+                list = [];
+            }
+        }
+
+        bankSel.textContent = '';
+        const defOpt = document.createElement('option');
+        defOpt.value = '';
+        defOpt.textContent = list.length ? 'Select network or bank...' : 'Connect Paystack keys in Settings to load providers';
+        bankSel.appendChild(defOpt);
+
+        list.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item.code;
+            opt.textContent = item.name;
+            if (preselectCode && item.code === preselectCode) opt.selected = true;
+            bankSel.appendChild(opt);
+        });
+        syncBankName();
+    }
+
+    function syncBankName() {
+        if (!bankSel || !bankNameInput) return;
+        const opt = bankSel.selectedOptions[0];
+        if (opt && opt.value) bankNameInput.value = opt.textContent.trim();
+    }
+
+    channelSel?.addEventListener('change', () => loadBanks(channelSel.value));
+    bankSel?.addEventListener('change', syncBankName);
+
+    const verifyBtn = document.getElementById('nbprVerifyAcctBtn');
+    const acctNumInput = document.getElementById('emp_acct_num');
+    const acctNameInput = document.getElementById('emp_acct_name');
+
+    verifyBtn?.addEventListener('click', async () => {
+        const acct = (acctNumInput?.value || '').trim();
+        const code = (bankSel?.value || '').trim();
+        if (!acct || !code) {
+            if (verifyStatus) { verifyStatus.style.color = '#dc2626'; verifyStatus.textContent = 'Select a network/bank and enter the account number first.'; }
+            return;
+        }
+        verifyBtn.disabled = true;
+        if (verifyStatus) { verifyStatus.style.color = '#d97706'; verifyStatus.textContent = 'Verifying account holder with Paystack Ghana...'; }
+        try {
+            const resp = await fetch(URLS.resolve, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': getCsrf() },
+                body: new URLSearchParams({ account_number: acct, bank_code: code }).toString(),
+                credentials: 'same-origin',
+            });
+            const data = await resp.json();
+            if (resp.ok && data.ok) {
+                if (acctNameInput && data.account_name) acctNameInput.value = data.account_name;
+                if (verifyStatus) { verifyStatus.style.color = '#059669'; verifyStatus.textContent = `Verified: ${data.account_name || 'Account confirmed'}`; }
+            } else {
+                if (verifyStatus) { verifyStatus.style.color = '#dc2626'; verifyStatus.textContent = data.message || 'Verification failed.'; }
+            }
+        } catch (e) {
+            if (verifyStatus) { verifyStatus.style.color = '#dc2626'; verifyStatus.textContent = 'Network error while verifying account.'; }
+        } finally {
+            verifyBtn.disabled = false;
+        }
+    });
+
+    let mathTimer = null;
+    async function refreshLiveMath() {
+        const form = document.getElementById('payrollEmployeeForm');
+        if (!form) return;
+        try {
+            const resp = await fetch(URLS.previewMath, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCsrf() },
+                body: new FormData(form),
+                credentials: 'same-origin',
+            });
+            const d = await resp.json();
+            if (!resp.ok || !d.ok) return;
+            const fmt = (v) => 'GHS ' + Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('pm_gross').textContent = fmt(d.gross_pay);
+            document.getElementById('pm_ssnit').textContent = fmt(d.employee_ssnit);
+            document.getElementById('pm_paye').textContent = fmt(d.total_tax_withheld);
+            document.getElementById('pm_net').textContent = fmt(d.net_pay);
+            document.getElementById('pm_cost').textContent = fmt(d.employer_total_cost);
+            const wEl = document.getElementById('pm_warn');
+            if (wEl) wEl.textContent = (d.warnings || []).join(' ');
+        } catch (e) {}
+    }
+
+    document.querySelectorAll('.js-math-input').forEach(el => {
+        el.addEventListener('input', () => { clearTimeout(mathTimer); mathTimer = setTimeout(refreshLiveMath, 220); });
+        el.addEventListener('change', () => { clearTimeout(mathTimer); refreshLiveMath(); });
+    });
+
+    const teamPickerWrap = document.getElementById('nbprTeamPickerWrap');
+    const teamPickerLabel = document.getElementById('nbprTeamPickerLabel');
+    const teamPickerSel = document.getElementById('emp_portal_profile');
+    const teamPickerMeta = document.getElementById('nbprTeamPickerMeta');
+    const teamPickerEmpty = document.getElementById('nbprTeamPickerEmpty');
+    const teamLinkedWrap = document.getElementById('nbprTeamLinkedWrap');
+    const teamLinkedUser = document.getElementById('nbprTeamLinkedUser');
+    const teamLinkedBadges = document.getElementById('nbprTeamLinkedBadges');
+    const saveEmpBtn = document.getElementById('nbprSaveEmpBtn');
+    const acctHintEl = document.getElementById('emp_acct_hint');
+
+    function makePill(cls, iconCls, text) {
+        const span = document.createElement('span');
+        span.className = `nbpr-pill ${cls}`;
+        if (iconCls) {
+            const i = document.createElement('i');
+            i.className = iconCls;
+            span.appendChild(i);
+            span.appendChild(document.createTextNode(' '));
+        }
+        span.appendChild(document.createTextNode(text));
+        return span;
+    }
+
+    function updateTeamPickerMeta() {
+        if (!teamPickerSel || !teamPickerMeta) return;
+        const opt = teamPickerSel.selectedOptions[0];
+        if (!opt || !opt.value) {
+            teamPickerMeta.textContent = '';
+            return;
+        }
+        const parts = [opt.dataset.typeLabel || 'Desk Staff'];
+        if (opt.dataset.branch) parts.push(`Branch: ${opt.dataset.branch}`);
+        if (opt.dataset.email) parts.push(opt.dataset.email);
+        teamPickerMeta.textContent = parts.join(' • ');
+    }
+
+    teamPickerSel?.addEventListener('change', () => {
+        updateTeamPickerMeta();
+        const opt = teamPickerSel.selectedOptions[0];
+        if (!opt || !opt.value) return;
+        const isNew = !(document.getElementById('emp_id')?.value || '').trim();
+        const nameInp = document.getElementById('emp_full_name');
+        const emailInp = document.getElementById('emp_email');
+        if (nameInp && (isNew || !nameInp.value.trim()) && opt.dataset.name) {
+            nameInp.value = opt.dataset.name;
+        }
+        if (emailInp && (isNew || !emailInp.value.trim()) && opt.dataset.email) {
+            emailInp.value = opt.dataset.email;
+        }
+    });
+
+    function openAddEmployeeModal() {
+        const form = document.getElementById('payrollEmployeeForm');
+        form?.reset();
+        document.getElementById('emp_id').value = '';
+        if (teamPickerSel) {
+            teamPickerSel.value = '';
+            teamPickerSel.required = true;
+            teamPickerSel.classList.toggle('nbpr-is-hidden', AVAIL_TEAM_COUNT === 0);
+        }
+        if (teamPickerLabel) teamPickerLabel.textContent = 'Team & Licenses Member *';
+        teamPickerWrap?.classList.remove('is-hidden');
+        teamPickerEmpty?.classList.toggle('nbpr-is-hidden', AVAIL_TEAM_COUNT > 0);
+        teamLinkedWrap?.classList.add('is-hidden');
+        if (saveEmpBtn) saveEmpBtn.disabled = AVAIL_TEAM_COUNT === 0;
+        if (acctHintEl) acctHintEl.textContent = '';
+        if (acctNumInput) acctNumInput.placeholder = 'e.g. 0241234567 or Bank Account No.';
+        updateTeamPickerMeta();
+        document.getElementById('nbprEmpModalTitle').textContent = 'Add Payroll Employee';
+        if (verifyStatus) verifyStatus.textContent = '';
+        openModal('nbprEmpModal');
+        loadBanks('mobile_money');
+        refreshLiveMath();
+    }
+
+    function openEditEmployeeModal(d) {
+        if (!CAN_MANAGE) return;
+        document.getElementById('emp_id').value = d.id || '';
+        document.getElementById('emp_full_name').value = d.name || '';
+        document.getElementById('emp_job_title').value = d.title || '';
+        document.getElementById('emp_dept').value = d.dept || '';
+        document.getElementById('emp_email').value = d.email || '';
+        document.getElementById('emp_phone').value = d.phone || '';
+        document.getElementById('emp_tin').value = d.tin || '';
+        document.getElementById('emp_ssnit').value = d.ssnit || '';
+        document.getElementById('emp_tax_profile').value = d.profile || 'STATUTORY';
+        document.getElementById('emp_junior').checked = d.junior === '1' || d.junior === true;
+        document.getElementById('emp_basic').value = d.basic || '0.00';
+        document.getElementById('emp_transport').value = d.transport || '0.00';
+        document.getElementById('emp_housing').value = d.housing || '0.00';
+        document.getElementById('emp_other').value = d.other || '0.00';
+        document.getElementById('emp_t3emp').value = d.t3emp || '0.00';
+        document.getElementById('emp_t3er').value = d.t3er || '0.00';
+        document.getElementById('emp_rmar').checked = d.rmar === '1' || d.rmar === true;
+        document.getElementById('emp_rold').checked = d.rold === '1' || d.rold === true;
+        document.getElementById('emp_redu').checked = d.redu === '1' || d.redu === true;
+        document.getElementById('emp_rdis').checked = d.rdis === '1' || d.rdis === true;
+        document.getElementById('emp_rchild').value = d.rchild ?? '0';
+        document.getElementById('emp_rdep').value = d.rdep ?? '0';
+        document.getElementById('emp_rmort').value = d.rmort || '0.00';
+        document.getElementById('emp_ded').value = d.ded || '0.00';
+        document.getElementById('emp_channel').value = d.channel || 'mobile_money';
+        document.getElementById('emp_bank_name').value = d.bankname || '';
+        document.getElementById('emp_acct_name').value = d.acctname || '';
+
+        if (acctNumInput) {
+            acctNumInput.value = '';
+            acctNumInput.placeholder = (d.acctmask && d.acctmask !== 'Not linked')
+                ? `Saved: ${d.acctmask} (leave blank to keep)`
+                : 'e.g. 0241234567 or Bank Account No.';
+        }
+        if (acctHintEl) {
+            acctHintEl.textContent = (d.acctmask && d.acctmask !== 'Not linked')
+                ? `Current saved account: ${d.acctmask}. Leave blank unless changing it.`
+                : '';
+        }
+
+        const isLinked = Boolean(d.profileId);
+        if (saveEmpBtn) saveEmpBtn.disabled = false;
+        if (isLinked) {
+            teamPickerWrap?.classList.add('is-hidden');
+            if (teamPickerSel) { teamPickerSel.required = false; teamPickerSel.value = ''; }
+            teamLinkedWrap?.classList.remove('is-hidden');
+            if (teamLinkedUser) teamLinkedUser.textContent = d.teamUser ? `@${d.teamUser}` : 'Linked';
+            if (teamLinkedBadges) {
+                teamLinkedBadges.textContent = '';
+                const isNonDesk = d.staffType === 'NON_DESK';
+                teamLinkedBadges.appendChild(
+                    makePill(
+                        isNonDesk ? 'nbpr-pill-nondesk' : 'nbpr-pill-info',
+                        isNonDesk ? 'fas fa-hard-hat' : 'fas fa-laptop',
+                        d.staffTypeLabel || (isNonDesk ? 'Non-Desk (Payroll-Only)' : 'Desk Staff')
+                    )
+                );
+                if (d.teamSuspended === '1' || d.teamSuspended === true) {
+                    teamLinkedBadges.appendChild(makePill('nbpr-pill-err', 'fas fa-ban', 'Suspended in Team'));
+                }
+            }
+        } else {
+            teamLinkedWrap?.classList.add('is-hidden');
+            teamPickerWrap?.classList.remove('is-hidden');
+            if (teamPickerLabel) teamPickerLabel.textContent = 'Link to Team & Licenses Member (required before next payroll run)';
+            if (teamPickerSel) {
+                teamPickerSel.value = '';
+                teamPickerSel.required = false;
+                teamPickerSel.classList.toggle('nbpr-is-hidden', AVAIL_TEAM_COUNT === 0);
+            }
+            teamPickerEmpty?.classList.toggle('nbpr-is-hidden', AVAIL_TEAM_COUNT > 0);
+            updateTeamPickerMeta();
+        }
+
+        document.getElementById('nbprEmpModalTitle').textContent = `Edit Employee — ${d.name || ''}`;
+        if (verifyStatus) verifyStatus.textContent = '';
+        openModal('nbprEmpModal');
+        loadBanks(d.channel || 'mobile_money', d.bankcode || '');
+        refreshLiveMath();
+    }
+
+    document.getElementById('nbprOpenAddEmpBtn')?.addEventListener('click', openAddEmployeeModal);
+
+    document.querySelectorAll('.js-edit-emp').forEach(btn => {
+        btn.addEventListener('click', () => openEditEmployeeModal(btn.dataset));
+    });
+
+    /* --- 10-PER-PAGE ALL EMPLOYEES MODAL ENGINE --- */
+    const allEmpSearch = document.getElementById('nbprAllEmpSearch');
+    const allEmpStatus = document.getElementById('nbprAllEmpStatus');
+    const allEmpType = document.getElementById('nbprAllEmpType');
+    const allEmpAlert = document.getElementById('nbprAllEmpAlert');
+    const allEmpState = document.getElementById('nbprAllEmpState');
+    const allEmpTableWrap = document.getElementById('nbprAllEmpTableWrap');
+    const allEmpTbody = document.getElementById('nbprAllEmpTbody');
+    const allEmpCards = document.getElementById('nbprAllEmpCards');
+    const allEmpCountPill = document.getElementById('nbprAllEmpCountPill');
+    const allEmpRange = document.getElementById('nbprAllEmpRange');
+    const allEmpPageInfo = document.getElementById('nbprAllEmpPageInfo');
+    const allEmpPrev = document.getElementById('nbprAllEmpPrev');
+    const allEmpNext = document.getElementById('nbprAllEmpNext');
+
+    let allEmpPage = 1;
+    let allEmpAbort = null;
+    let allEmpSearchTimer = null;
+
+    function showAllEmpAlert(msg, isError = false) {
+        if (!allEmpAlert) return;
+        allEmpAlert.textContent = msg || '';
+        allEmpAlert.className = `nbpr-all-alert ${msg ? 'is-visible ' + (isError ? 'is-err' : 'is-ok') : ''}`;
+    }
+
+    function setAllEmpStateMessage(htmlIconCls, text, show) {
+        if (!allEmpState) return;
+        allEmpState.textContent = '';
+        if (show) {
+            const ico = document.createElement('i');
+            ico.className = htmlIconCls;
+            ico.style.fontSize = '1.6rem';
+            ico.style.color = '#d4af37';
+            ico.style.display = 'block';
+            ico.style.marginBottom = '8px';
+            allEmpState.appendChild(ico);
+            const p = document.createElement('div');
+            p.style.fontWeight = '700';
+            p.style.fontSize = '0.84rem';
+            p.textContent = text;
+            allEmpState.appendChild(p);
+            allEmpState.classList.remove('nbpr-is-hidden');
+            allEmpTableWrap?.classList.add('nbpr-is-hidden');
+            allEmpCards?.classList.add('nbpr-is-hidden');
+        } else {
+            allEmpState.classList.add('nbpr-is-hidden');
+            allEmpTableWrap?.classList.remove('nbpr-is-hidden');
+            allEmpCards?.classList.remove('nbpr-is-hidden');
+        }
+    }
+
+    function buildEmpActionButtons(emp, canManage) {
+        const frag = document.createDocumentFragment();
+        if (!canManage) {
+            const lbl = document.createElement('span');
+            lbl.style.fontSize = '0.72rem';
+            lbl.style.color = 'var(--pr-muted)';
+            lbl.textContent = 'View only';
+            frag.appendChild(lbl);
+            return frag;
+        }
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'nbpr-btn nbpr-btn-ghost nbpr-btn-sm';
+        const eIco = document.createElement('i');
+        eIco.className = 'fas fa-pen';
+        editBtn.appendChild(eIco);
+        editBtn.appendChild(document.createTextNode(' Edit'));
+        editBtn.addEventListener('click', () => {
+            allEmpDirty = false;
+            document.getElementById('nbprAllEmpModal')?.classList.remove('is-open');
+            openEditEmployeeModal({
+                id: String(emp.id),
+                profileId: emp.portal_profile_id ? String(emp.portal_profile_id) : '',
+                staffType: emp.staff_type,
+                staffTypeLabel: emp.staff_type_label,
+                teamUser: emp.team_username || '',
+                teamSuspended: emp.is_suspended_in_team ? '1' : '0',
+                name: emp.full_name,
+                title: emp.job_title,
+                dept: emp.department,
+                email: emp.email,
+                phone: emp.phone,
+                tin: emp.ghana_card_or_tin,
+                ssnit: emp.ssnit_number,
+                profile: emp.tax_profile,
+                junior: emp.is_junior_staff ? '1' : '0',
+                basic: emp.basic_salary,
+                transport: emp.transport_allowance,
+                housing: emp.housing_allowance,
+                other: emp.other_allowance,
+                t3emp: emp.tier3_employee_pct,
+                t3er: emp.tier3_employer_pct,
+                rmar: emp.relief_marriage ? '1' : '0',
+                rold: emp.relief_old_age ? '1' : '0',
+                redu: emp.relief_education ? '1' : '0',
+                rdis: emp.relief_disability ? '1' : '0',
+                rchild: String(emp.relief_child_count),
+                rdep: String(emp.relief_aged_dependents),
+                rmort: emp.monthly_mortgage_interest,
+                ded: emp.default_other_deduction,
+                channel: emp.payout_channel,
+                bankcode: emp.bank_code,
+                bankname: emp.bank_name,
+                acctmask: emp.masked_account_number,
+                acctname: emp.account_name,
+            });
+        });
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = `nbpr-btn nbpr-btn-sm ${emp.is_active ? 'nbpr-btn-danger-ghost' : 'nbpr-btn-ghost'}`;
+        toggleBtn.title = emp.is_active ? 'Deactivate employee' : 'Reactivate employee';
+        const tIco = document.createElement('i');
+        tIco.className = emp.is_active ? 'fas fa-user-slash' : 'fas fa-user-check';
+        toggleBtn.appendChild(tIco);
+        toggleBtn.appendChild(document.createTextNode(emp.is_active ? ' Deactivate' : ' Activate'));
+        toggleBtn.addEventListener('click', () => toggleEmployeeFromModal(emp, toggleBtn));
+
+        frag.appendChild(editBtn);
+        frag.appendChild(toggleBtn);
+        return frag;
+    }
+
+    async function toggleEmployeeFromModal(emp, btnEl) {
+        if (!Number.isInteger(emp.id) || emp.id <= 0) return;
+        btnEl.disabled = true;
+        showAllEmpAlert('');
+        const url = URLS.toggleTpl.replace('/0/', `/${emp.id}/`);
+        try {
+            const resp = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrf(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                credentials: 'same-origin',
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (resp.ok && data.ok) {
+                allEmpDirty = true;
+                showAllEmpAlert(data.message || 'Employee status updated.', false);
+                loadAllEmployees(allEmpPage);
+            } else {
+                showAllEmpAlert(data.message || 'Could not update employee status.', true);
+                btnEl.disabled = false;
+            }
+        } catch (e) {
+            showAllEmpAlert('Network error while updating employee status.', true);
+            btnEl.disabled = false;
+        }
+    }
+
+    function renderAllEmpBadges(emp) {
+        const wrap = document.createElement('div');
+        wrap.className = 'nbpr-badge-row';
+        wrap.style.marginTop = '0';
+        if (emp.staff_type === 'NON_DESK') {
+            wrap.appendChild(makePill('nbpr-pill-nondesk', 'fas fa-hard-hat', 'Non-Desk'));
+        } else if (emp.staff_type === 'DESK') {
+            wrap.appendChild(makePill('nbpr-pill-info', 'fas fa-laptop', 'Desk'));
+        } else {
+            wrap.appendChild(makePill('nbpr-pill-warn', 'fas fa-link-slash', 'Needs Link'));
+        }
+        wrap.appendChild(makePill(emp.is_active ? 'nbpr-pill-ok' : 'nbpr-pill-muted', null, emp.is_active ? 'Active' : 'Inactive'));
+        if (emp.is_suspended_in_team) {
+            wrap.appendChild(makePill('nbpr-pill-err', 'fas fa-ban', 'Suspended'));
+        }
+        return wrap;
+    }
+
+    function shortTaxLabel(code) {
+        if (code === 'STATUTORY') return 'Statutory 2026';
+        if (code === 'NON_RESIDENT') return 'Non-Resident 25%';
+        if (code === 'CASUAL_5PCT') return 'Casual 5%';
+        return 'Direct Net Only';
+    }
+
+    function renderAllEmployees(data) {
+        const rows = Array.isArray(data.employees) ? data.employees : [];
+        const pg = data.pagination || {};
+        const canManage = Boolean(data.can_manage);
+
+        if (allEmpCountPill) allEmpCountPill.textContent = String(pg.total_count ?? rows.length);
+        if (allEmpRange) {
+            allEmpRange.textContent = pg.total_count
+                ? `Showing ${pg.start_index}–${pg.end_index} of ${pg.total_count}`
+                : 'Showing 0 of 0';
+        }
+        if (allEmpPageInfo) allEmpPageInfo.textContent = `Page ${pg.page || 1} of ${pg.num_pages || 1}`;
+        if (allEmpPrev) {
+            allEmpPrev.disabled = !pg.has_previous;
+            allEmpPrev.dataset.page = pg.previous_page || '';
+        }
+        if (allEmpNext) {
+            allEmpNext.disabled = !pg.has_next;
+            allEmpNext.dataset.page = pg.next_page || '';
+        }
+
+        allEmpTbody.textContent = '';
+        allEmpCards.textContent = '';
+
+        if (!rows.length) {
+            setAllEmpStateMessage('fas fa-users-slash', 'No employees match the current search or filters.', true);
+            return;
+        }
+        setAllEmpStateMessage('', '', false);
+
+        rows.forEach(emp => {
+            const subParts = [emp.employee_code];
+            if (emp.job_title) subParts.push(emp.job_title);
+            if (emp.department) subParts.push(emp.department);
+            if (emp.branch_code) subParts.push(emp.branch_code);
+            const subText = subParts.join(' • ');
+
+            // Desktop table row
+            const tr = document.createElement('tr');
+
+            const tdName = document.createElement('td');
+            const nameDiv = document.createElement('div');
+            nameDiv.style.fontWeight = '800';
+            nameDiv.textContent = emp.full_name;
+            const subDiv = document.createElement('div');
+            subDiv.style.fontSize = '0.71rem';
+            subDiv.style.color = 'var(--pr-muted)';
+            subDiv.textContent = subText;
+            tdName.appendChild(nameDiv);
+            tdName.appendChild(subDiv);
+
+            const tdStatus = document.createElement('td');
+            tdStatus.appendChild(renderAllEmpBadges(emp));
+
+            const tdTax = document.createElement('td');
+            tdTax.style.fontSize = '0.76rem';
+            tdTax.style.fontWeight = '700';
+            tdTax.textContent = shortTaxLabel(emp.tax_profile);
+
+            const tdNet = document.createElement('td');
+            tdNet.className = 'nbpr-num';
+            tdNet.style.color = '#059669';
+            tdNet.textContent = emp.net_pay;
+
+            const tdPay = document.createElement('td');
+            const bankDiv = document.createElement('div');
+            bankDiv.style.fontSize = '0.75rem';
+            bankDiv.style.fontWeight = '700';
+            bankDiv.textContent = emp.masked_account_number !== 'Not linked' ? emp.bank_name : 'Not set';
+            const maskDiv = document.createElement('div');
+            maskDiv.style.fontSize = '0.7rem';
+            maskDiv.style.color = 'var(--pr-muted)';
+            maskDiv.textContent = emp.masked_account_number !== 'Not linked' ? emp.masked_account_number : '—';
+            tdPay.appendChild(bankDiv);
+            tdPay.appendChild(maskDiv);
+
+            const tdAct = document.createElement('td');
+            tdAct.className = 'nbpr-num';
+            const actWrap = document.createElement('div');
+            actWrap.style.display = 'inline-flex';
+            actWrap.style.gap = '6px';
+            actWrap.appendChild(buildEmpActionButtons(emp, canManage));
+            tdAct.appendChild(actWrap);
+
+            tr.append(tdName, tdStatus, tdTax, tdNet, tdPay, tdAct);
+            allEmpTbody.appendChild(tr);
+
+            // Mobile card
+            const card = document.createElement('div');
+            card.className = 'nbpr-emp-mcard';
+
+            const top = document.createElement('div');
+            top.className = 'nbpr-emp-mcard-top';
+            const left = document.createElement('div');
+            left.style.minWidth = '0';
+            const mName = document.createElement('div');
+            mName.style.fontWeight = '800';
+            mName.style.fontSize = '0.88rem';
+            mName.textContent = emp.full_name;
+            const mSub = document.createElement('div');
+            mSub.style.fontSize = '0.71rem';
+            mSub.style.color = 'var(--pr-muted)';
+            mSub.textContent = subText;
+            left.append(mName, mSub);
+            top.append(left);
+            card.append(top, renderAllEmpBadges(emp));
+
+            const grid = document.createElement('div');
+            grid.className = 'nbpr-emp-mcard-grid';
+            const cells = [
+                ['Net Pay', `GHS ${emp.net_pay}`, '#059669'],
+                ['Tax Profile', shortTaxLabel(emp.tax_profile), ''],
+                ['Payout', emp.masked_account_number !== 'Not linked' ? `${emp.bank_name} (${emp.masked_account_number})` : 'Not set', ''],
+                ['Gross Pay', `GHS ${emp.gross_pay}`, ''],
+            ];
+            cells.forEach(([lbl, val, col]) => {
+                const c = document.createElement('div');
+                const sm = document.createElement('small');
+                sm.textContent = lbl;
+                const st = document.createElement('strong');
+                st.textContent = val;
+                if (col) st.style.color = col;
+                c.append(sm, st);
+                grid.appendChild(c);
+            });
+            card.appendChild(grid);
+
+            if (canManage) {
+                const mAct = document.createElement('div');
+                mAct.className = 'nbpr-emp-mcard-actions';
+                mAct.appendChild(buildEmpActionButtons(emp, true));
+                card.appendChild(mAct);
+            }
+            allEmpCards.appendChild(card);
+        });
+    }
+
+    async function loadAllEmployees(page = 1) {
+        allEmpPage = Math.max(1, parseInt(page, 10) || 1);
+        if (allEmpAbort) {
+            try { allEmpAbort.abort(); } catch (e) {}
+        }
+        allEmpAbort = new AbortController();
+        setAllEmpStateMessage('fas fa-spinner fa-spin', 'Loading employees...', true);
+
+        const qs = new URLSearchParams({
+            page: String(allEmpPage),
+            q: (allEmpSearch?.value || '').trim(),
+            status: allEmpStatus?.value || 'all',
+            staff_type: allEmpType?.value || 'all',
+        });
+        try {
+            const resp = await fetch(`${URLS.employees}?${qs.toString()}`, {
+                credentials: 'same-origin',
+                signal: allEmpAbort.signal,
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (resp.ok && data.ok) {
+                renderAllEmployees(data);
+            } else {
+                setAllEmpStateMessage('fas fa-triangle-exclamation', data.message || 'Could not load employees.', true);
+            }
+        } catch (e) {
+            if (e.name === 'AbortError') return;
+            setAllEmpStateMessage('fas fa-triangle-exclamation', 'Network error while loading employees.', true);
+        }
+    }
+
+    document.querySelectorAll('.js-open-all-emp').forEach(btn => {
+        btn.addEventListener('click', () => {
+            showAllEmpAlert('');
+            if (allEmpSearch) allEmpSearch.value = '';
+            if (allEmpStatus) allEmpStatus.value = btn.dataset.filterStatus || 'all';
+            if (allEmpType) allEmpType.value = btn.dataset.filterType || 'all';
+            openModal('nbprAllEmpModal');
+            loadAllEmployees(1);
+        });
+    });
+
+    allEmpSearch?.addEventListener('input', () => {
+        clearTimeout(allEmpSearchTimer);
+        allEmpSearchTimer = setTimeout(() => loadAllEmployees(1), 240);
+    });
+    allEmpStatus?.addEventListener('change', () => loadAllEmployees(1));
+    allEmpType?.addEventListener('change', () => loadAllEmployees(1));
+    allEmpPrev?.addEventListener('click', () => {
+        if (allEmpPrev.dataset.page) loadAllEmployees(allEmpPrev.dataset.page);
+    });
+    allEmpNext?.addEventListener('click', () => {
+        if (allEmpNext.dataset.page) loadAllEmployees(allEmpNext.dataset.page);
+    });
+
+    document.getElementById('nbprOpenDraftRunBtn')?.addEventListener('click', () => openModal('nbprDraftModal'));
+    document.getElementById('nbprOpenDisburseBtn')?.addEventListener('click', () => openModal('nbprDisburseModal'));
+    document.getElementById('nbprOpenScheduleBtn')?.addEventListener('click', () => openModal('nbprScheduleModal'));
+
+    document.getElementById('nbprCopyApprovalBtn')?.addEventListener('click', async function() {
+        const inp = document.getElementById('nbprApprovalUrlInput');
+        if (!inp || !inp.value) return;
+        try {
+            await navigator.clipboard.writeText(inp.value);
+            const orig = this.innerHTML;
+            this.innerHTML = '<i class="fas fa-check"></i> Copied!';
+            setTimeout(() => { this.innerHTML = orig; }, 1800);
+        } catch (e) {
+            inp.select();
+        }
+    });
+})();
+</script>
+{% endblock %}

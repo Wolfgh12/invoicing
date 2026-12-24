@@ -1,4 +1,5 @@
 {% extends 'invoices/base.html' %}
+{% load static %}
 
 {% block content %}
 <div class="container-fluid" id="mailing-center-wrapper">
@@ -8,6 +9,28 @@
             <p class="text-muted adaptive-muted mb-0">Manage and dispatch invoice notifications to students.</p>
         </div>
         <div class="d-flex flex-row flex-wrap gap-2 justify-content-md-end align-items-center">
+            <form method="POST" action="{% url 'run_payment_reminders' %}" id="runRemindersForm" class="d-inline m-0">
+                {% csrf_token %}
+                <button type="submit"
+                        class="btn shadow-sm px-3 px-md-4 fw-bold"
+                        style="background: linear-gradient(135deg, #e5be46 0%, #D4AF37 100%); color: #001630; border: none;"
+                        title="Check all unpaid invoices and send every reminder that is currently due">
+                    <i class="fas fa-bell me-2"></i>Run Due Reminders Now
+                    {% if due_reminders_count > 0 %}
+                    <span class="badge rounded-pill ms-1" style="background: #001630; color: #D4AF37;">{{ due_reminders_count }}</span>
+                    {% endif %}
+                </button>
+            </form>
+            <button type="button"
+                    class="nb-guide-btn preserve-colors"
+                    data-nb-guide="reminders"
+                    data-guide-source="mailing"
+                    data-due-count="{{ due_reminders_count|default:0 }}"
+                    title="Click to see how automatic payment reminders work">
+                <span class="nb-guide-beacon"></span>
+                <span class="nb-guide-icon"><i class="fas fa-lightbulb"></i></span>
+                <span>How Reminders Work</span>
+            </button>
             <button type="button" class="btn btn-outline-secondary shadow-sm px-3 px-md-4 adaptive-outline-btn" data-bs-toggle="modal" data-bs-target="#fullHistoryModal">
                 <i class="fas fa-history me-2"></i> Full History
             </button>
@@ -16,31 +39,37 @@
             </button>
             
             {% if pending_invoices %}
-            <a href="?send_all=true" class="btn btn-primary shadow-sm px-3 px-md-4">
+            <a href="?send_all=true"
+               class="btn btn-primary shadow-sm px-3 px-md-4 dispatch-trigger"
+               data-dispatch-title="Batch PDF Dispatch"
+               data-dispatch-subtitle="Generating PDFs & sending all pending emails...">
                 <i class="fas fa-paper-plane me-2"></i> Send All Pending
             </a>
             {% endif %}
         </div>
     </div>
 
-    {% if messages %}
-        {% for message in messages %}
-            <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm border-0 mb-4" role="alert">
-                {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        {% endfor %}
-    {% endif %}
-
     <div class="row">
         <div class="col-lg-8">
             <div class="card border-0 shadow-sm mb-4 adaptive-card">
-                <div class="card-header bg-white py-3 adaptive-card-header">
+                <div class="card-header bg-white py-3 adaptive-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <h6 class="mb-0 fw-bold text-navy adaptive-text-main">
                         <i class="fas fa-clock me-2 text-warning"></i> Pending Dispatch
                     </h6>
+                    {% if whatsapp_feature_live %}
+                    <span class="badge rounded-pill px-3 py-1 fw-bold" style="background: rgba(37, 211, 102, 0.15); color: #15803d; border: 1px solid rgba(37, 211, 102, 0.4); font-size: 0.68rem;">
+                        <i class="fab fa-whatsapp me-1"></i>Email + Meta WhatsApp API Live
+                    </span>
+                    {% else %}
+                    <a href="{% url 'settings_view' %}?tab=whatsapp"
+                       class="badge rounded-pill px-3 py-1 fw-bold text-decoration-none"
+                       style="background: rgba(37, 211, 102, 0.12); color: #15803d; border: 1px solid rgba(37, 211, 102, 0.38); font-size: 0.68rem;"
+                       title="Connect your own Meta WhatsApp Cloud API in Settings">
+                        <i class="fab fa-whatsapp me-1"></i>Connect Meta WhatsApp API &rarr;
+                    </a>
+                    {% endif %}
                 </div>
-                <div class="table-responsive">
+                <div class="mailing-table-wrap">
                     <table class="table table-hover align-middle mb-0 responsive-table">
                         <thead class="bg-light adaptive-thead d-none d-md-table-header-group">
                             <tr>
@@ -61,7 +90,10 @@
                                 <td data-label="Amount" class="fw-bold adaptive-text-main">{{ inv.currency }} {{ inv.grand_total|floatformat:2 }}</td>
                                 <td class="text-end action-cell">
                                     <div class="btn-group">
-                                        <a href="{% url 'send_invoice_pdf_email' inv.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3 adaptive-outline-btn">
+                                        <a href="{% url 'send_invoice_pdf_email' inv.id %}"
+                                           class="btn btn-sm btn-outline-primary rounded-pill px-3 adaptive-outline-btn dispatch-trigger"
+                                           data-dispatch-title="Dispatching Invoice PDF"
+                                           data-dispatch-subtitle="Generating {{ inv.invoice_number }}.pdf & sending to {{ inv.student.full_name }}...">
                                             <i class="fas fa-file-pdf me-1"></i> Send with PDF
                                         </a>
                                         <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 ms-2" data-bs-toggle="modal" data-bs-target="#deletePendingModal{{ inv.id }}">
@@ -96,13 +128,110 @@
                     <h6 class="text-uppercase small fw-bold mb-3" style="letter-spacing: 1px;">Mail Status Summary</h6>
                     <hr class="opacity-25">
                     <div class="d-flex justify-content-between mb-2">
-                        <span>Pending:</span>
+                        <span>Pending Invoices:</span>
                         <span class="fw-bold">{{ pending_invoices.count }}</span>
                     </div>
-                    <div class="d-flex justify-content-between mb-0">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Due Reminders Now:</span>
+                        <span class="fw-bold" style="color: #f5d77f;">{{ due_reminders_count|default:0 }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Auto-Reminder Engine:</span>
+                        <span class="fw-bold">
+                            {% if config.auto_send_payment_reminders %}
+                                <span style="color: #34d399;">Every {{ config.reminder_interval_days|default:3 }}d</span>
+                            {% else %}
+                                <span style="color: #cbd5e1;">Paused</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                    {% if config.reminder_pause_after %}
+                    <div class="d-flex justify-content-between mb-2 small" style="opacity: 0.85;">
+                        <span>2-Day Cool-Down:</span>
+                        <span>After {{ config.reminder_pause_after }} sent{% if cooldown_reminders_count %} ({{ cooldown_reminders_count }} resting){% endif %}</span>
+                    </div>
+                    {% endif %}
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>WhatsApp Auto-Send:</span>
+                        {% if whatsapp_feature_live %}
+                            <span class="badge rounded-pill fw-bold" style="background: rgba(37, 211, 102, 0.22); color: #86efac; border: 1px solid rgba(37, 211, 102, 0.45); font-size: 0.68rem;">
+                                <i class="fab fa-whatsapp me-1"></i>Meta API Live
+                            </span>
+                        {% else %}
+                            <span class="badge rounded-pill fw-bold" style="background: rgba(212, 175, 55, 0.22); color: #f5d77f; border: 1px solid rgba(212, 175, 55, 0.48); font-size: 0.68rem;">
+                                <i class="fab fa-whatsapp me-1"></i>Manual Share
+                            </span>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
                         <span>Sent (Total Logs):</span>
                         <span class="fw-bold">{{ email_history.count }}</span>
                     </div>
+                    <button type="button"
+                            class="nb-guide-btn nb-guide-btn--sm nb-guide-btn--gold w-100 preserve-colors"
+                            data-nb-guide="reminders"
+                            data-guide-source="mailing"
+                            data-due-count="{{ due_reminders_count|default:0 }}">
+                        <span class="nb-guide-beacon"></span>
+                        <span class="nb-guide-icon"><i class="fas fa-circle-question"></i></span>
+                        <span>See How Auto-Reminders Work</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- WhatsApp Cloud API Dispatch Card -->
+            <div class="card border-0 shadow-sm adaptive-card mb-4" style="border-radius: 12px; border-left: 3px solid #25D366 !important;">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold text-navy small text-uppercase mb-0 adaptive-text-main">
+                            <i class="fab fa-whatsapp me-1" style="color: #25D366;"></i> WhatsApp Dispatch
+                        </h6>
+                        {% if whatsapp_feature_live %}
+                        <span class="badge rounded-pill fw-bold" style="background: rgba(37, 211, 102, 0.14); color: #16a34a; font-size: 0.64rem;">BYO Meta Live</span>
+                        {% else %}
+                        <span class="badge rounded-pill fw-bold" style="background: rgba(212, 175, 55, 0.18); color: #92400e; border: 1px solid rgba(212, 175, 55, 0.45); font-size: 0.64rem;">Manual Mode</span>
+                        {% endif %}
+                    </div>
+
+                    {% if not whatsapp_feature_live %}
+                    <p class="small text-muted adaptive-muted mb-2" style="font-size: 0.74rem; line-height: 1.5;">
+                        Connect your own Meta WhatsApp Cloud API in Settings for hands-free PDF delivery, or share manually in one click right now:
+                    </p>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% if can_view_settings %}
+                        <a href="{% url 'settings_view' %}?tab=whatsapp" class="btn btn-sm rounded-pill fw-bold px-3" style="font-size: 0.72rem; background: #002147; color: #F3D478; border: 1px solid #D4AF37;">
+                            <i class="fas fa-plug me-1"></i>Connect Meta API
+                        </a>
+                        {% endif %}
+                        <a href="{% url 'dashboard' %}#vault-invoices" class="btn btn-sm rounded-pill fw-bold px-3" style="font-size: 0.72rem; background: rgba(37, 211, 102, 0.12); color: #15803d; border: 1px solid rgba(37, 211, 102, 0.38);">
+                            <i class="fab fa-whatsapp me-1"></i>Share Invoices
+                        </a>
+                        <a href="{% url 'receipt_list' %}#vault-receipts" class="btn btn-sm rounded-pill fw-bold px-3" style="font-size: 0.72rem; background: rgba(37, 211, 102, 0.12); color: #15803d; border: 1px solid rgba(37, 211, 102, 0.38);">
+                            <i class="fab fa-whatsapp me-1"></i>Share Receipts
+                        </a>
+                    </div>
+                    {% else %}
+                        {% for wlog in whatsapp_logs|slice:":6" %}
+                        <div class="d-flex justify-content-between align-items-center py-2 border-bottom adaptive-border gap-2">
+                            <div class="overflow-hidden">
+                                <div class="small fw-bold text-truncate adaptive-text-main">{{ wlog.student.full_name }}</div>
+                                <small class="text-muted adaptive-muted d-block text-truncate" style="font-size: 0.68rem;">
+                                    {{ wlog.get_message_type_display }} &bull; {{ wlog.sent_at|date:"M d, H:i" }}
+                                    {% if wlog.status == 'FAILED' and wlog.error_message %}
+                                    <span class="text-danger d-block text-truncate" title="{{ wlog.error_message }}">{{ wlog.error_message }}</span>
+                                    {% endif %}
+                                </small>
+                            </div>
+                            <span class="badge rounded-pill fw-bold flex-shrink-0" style="font-size: 0.64rem; {% if wlog.status == 'READ' %}background: rgba(16,185,129,0.18); color: #059669;{% elif wlog.status == 'DELIVERED' %}background: rgba(13,148,136,0.16); color: #0d9488;{% elif wlog.status == 'FAILED' %}background: rgba(239,68,68,0.16); color: #dc2626;{% else %}background: rgba(56,189,248,0.16); color: #0284c7;{% endif %}">
+                                {{ wlog.get_status_display }}
+                            </span>
+                        </div>
+                        {% empty %}
+                        <p class="small text-muted adaptive-muted mb-0" style="font-size: 0.74rem;">
+                            Meta WhatsApp API is connected. Automated dispatches will appear here with live Sent &rarr; Delivered &rarr; Read tracking.
+                        </p>
+                        {% endfor %}
+                    {% endif %}
                 </div>
             </div>
 
@@ -116,10 +245,12 @@
                     </div>
 
                     {% for log in email_history|slice:":10" %}
-                    <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom adaptive-border">
+                    <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom adaptive-border gap-2">
                         <div class="d-flex align-items-center overflow-hidden">
                             <div class="bg-light rounded p-2 me-3 adaptive-icon-bg">
-                                {% if log.email_type == 'INVOICE' or log.email_type == 'RECEIPT' %}
+                                {% if log.email_type == 'REMINDER' %}
+                                    <i class="fas fa-bell text-warning"></i>
+                                {% elif log.email_type == 'INVOICE' or log.email_type == 'RECEIPT' or 'Invoice' in log.subject or 'Receipt' in log.subject %}
                                     <i class="fas fa-file-pdf text-danger"></i>
                                 {% else %}
                                     <i class="fas fa-envelope text-success"></i>
@@ -127,15 +258,48 @@
                             </div>
                             <div class="overflow-hidden">
                                 <p class="mb-0 small fw-bold text-truncate adaptive-text-main">{{ log.student.full_name }}</p>
-                                <small class="text-muted adaptive-muted" style="font-size: 0.7rem;">
+                                <small class="text-muted adaptive-muted d-block text-truncate" style="font-size: 0.7rem;">
                                     {{ log.email_type|title }} • {{ log.date_sent|date:"M d, H:i" }}
                                 </small>
+                                {% if log.email_type == 'RECEIPT' or 'Receipt' in log.subject %}
+                                <a href="{% url 'receipt_list' %}?q={{ log.student.full_name|urlencode }}#vault-receipts"
+                                   class="d-inline-block mt-1 text-decoration-none fw-semibold"
+                                   style="font-size: 0.68rem; color: #b48a1e;"
+                                   title="Visit Receipts to view or download what this Receipt PDF entails">
+                                    <i class="fas fa-external-link-alt me-1"></i>See Receipt PDF
+                                </a>
+                                {% elif log.email_type == 'INVOICE' or log.email_type == 'REMINDER' or 'Invoice' in log.subject %}
+                                <a href="{% url 'dashboard' %}?q={{ log.student.index_number }}#vault-invoices"
+                                   class="d-inline-block mt-1 text-decoration-none fw-semibold"
+                                   style="font-size: 0.68rem; color: #b48a1e;"
+                                   title="Visit the Dashboard to view or download what this PDF entails">
+                                    <i class="fas fa-external-link-alt me-1"></i>See PDF on Dashboard
+                                </a>
+                                {% endif %}
                             </div>
                         </div>
                         
-                        <button type="button" class="btn btn-link text-danger p-0 ms-2" data-bs-toggle="modal" data-bs-target="#deleteLogModal{{ log.id }}">
-                            <i class="fas fa-trash-alt small"></i>
-                        </button>
+                        <div class="d-flex align-items-center flex-shrink-0 gap-2">
+                            {% if log.is_receipt_locked %}
+                            <span class="badge rounded-pill px-2 py-1 fw-bold"
+                                  style="font-size: 0.66rem; background: rgba(100, 116, 139, 0.14); color: #64748b; border: 1px solid rgba(100, 116, 139, 0.35); cursor: not-allowed;"
+                                  title="{{ log.receipt_lock_reason }}">
+                                <i class="fas fa-lock me-1 text-warning"></i>Unpaid
+                            </span>
+                            {% else %}
+                            <a href="?resend_log={{ log.id }}"
+                               class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0 adaptive-outline-btn dispatch-trigger"
+                               style="font-size: 0.72rem;"
+                               data-dispatch-title="Resending Dispatch"
+                               data-dispatch-subtitle="Preparing & resending to {{ log.student.full_name }}..."
+                               title="Resend this email">
+                                <i class="fas fa-redo-alt me-1"></i>Resend
+                            </a>
+                            {% endif %}
+                            <button type="button" class="btn btn-link text-danger p-0" data-bs-toggle="modal" data-bs-target="#deleteLogModal{{ log.id }}">
+                                <i class="fas fa-trash-alt small"></i>
+                            </button>
+                        </div>
                     </div>
 
                     {% empty %}
@@ -214,16 +378,20 @@
                         <h5 class="modal-title fw-bold text-navy adaptive-text-main">Complete Mailing History</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
-                    <div class="input-group mb-3 shadow-sm">
+                    <div class="input-group mb-2 shadow-sm">
                         <span class="input-group-text bg-white border-end-0 adaptive-badge">
                             <i class="fas fa-search text-muted"></i>
                         </span>
                         <input type="text" id="logSearchInput" class="form-control border-start-0 adaptive-badge" placeholder="Search by student name, index, or email type...">
                     </div>
+                    <p class="small text-muted adaptive-muted mb-2">
+                        <i class="fas fa-info-circle me-1 text-warning"></i>
+                        Want to inspect what a sent PDF entails? Click <strong>View PDF on Dashboard</strong> on any PDF record below.
+                    </p>
                 </div>
             </div>
             <div class="modal-body p-0">
-                <div class="table-responsive">
+                <div class="mailing-table-wrap">
                     <table class="table table-hover align-middle mb-0 responsive-table" id="historyTable">
                         <thead class="bg-light adaptive-thead sticky-top d-none d-md-table-header-group">
                             <tr>
@@ -238,16 +406,48 @@
                             <tr class="adaptive-row log-row">
                                 <td class="ps-md-4" data-label="Recipient">
                                     <div class="fw-bold adaptive-text-main search-target">{{ log.student.full_name }}</div>
-                                    <small class="adaptive-muted search-target">{{ log.student.index_number }}</small>
+                                    <small class="adaptive-muted search-target">{{ log.student.index_number }} • {{ log.subject }}</small>
                                 </td>
                                 <td data-label="Type"><span class="badge bg-light text-navy border adaptive-badge search-target">{{ log.email_type }}</span></td>
                                 <td data-label="Date Sent" class="small adaptive-text-main">{{ log.date_sent|date:"M d, Y H:i" }}</td>
                                 <td class="text-end pe-md-4 action-cell">
-                                    <button type="button" class="btn btn-link text-danger p-0" 
-                                            data-bs-toggle="modal" 
-                                            data-bs-target="#deleteLogModal{{ log.id }}">
-                                        <i class="fas fa-trash-alt"></i>
-                                    </button>
+                                    <div class="d-inline-flex flex-wrap justify-content-end align-items-center gap-2">
+                                        {% if log.email_type == 'RECEIPT' or 'Receipt' in log.subject %}
+                                        <a href="{% url 'receipt_list' %}?q={{ log.student.full_name|urlencode }}#vault-receipts"
+                                           class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0"
+                                           style="font-size: 0.72rem;"
+                                           title="Visit Receipts to inspect or download this Receipt PDF">
+                                            <i class="fas fa-file-pdf text-danger me-1"></i>View Receipt PDF
+                                        </a>
+                                        {% elif log.email_type == 'INVOICE' or log.email_type == 'REMINDER' or 'Invoice' in log.subject %}
+                                        <a href="{% url 'dashboard' %}?q={{ log.student.index_number }}#vault-invoices"
+                                           class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0"
+                                           style="font-size: 0.72rem;"
+                                           title="Visit the Dashboard to inspect or download this PDF">
+                                            <i class="fas fa-file-pdf text-danger me-1"></i>View PDF on Dashboard
+                                        </a>
+                                        {% endif %}
+                                        {% if log.is_receipt_locked %}
+                                        <span class="badge rounded-pill px-2 py-1 fw-bold"
+                                              style="font-size: 0.68rem; background: rgba(100, 116, 139, 0.14); color: #64748b; border: 1px solid rgba(100, 116, 139, 0.35); cursor: not-allowed;"
+                                              title="{{ log.receipt_lock_reason }}">
+                                            <i class="fas fa-lock me-1 text-warning"></i>Resend Locked
+                                        </span>
+                                        {% else %}
+                                        <a href="?resend_log={{ log.id }}"
+                                           class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0 adaptive-outline-btn dispatch-trigger"
+                                           style="font-size: 0.72rem;"
+                                           data-dispatch-title="Resending Dispatch"
+                                           data-dispatch-subtitle="Preparing & resending to {{ log.student.full_name }}...">
+                                            <i class="fas fa-redo-alt me-1"></i>Resend
+                                        </a>
+                                        {% endif %}
+                                        <button type="button" class="btn btn-link text-danger p-0 ms-1" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#deleteLogModal{{ log.id }}">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                             {% empty %}
@@ -339,6 +539,37 @@
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+</div>
+
+<!-- LIVE REAL-TIME DISPATCH LOADER -->
+<div id="dispatchLoaderOverlay" class="dispatch-overlay d-none" aria-live="polite">
+    <div class="dispatch-vault-card text-center">
+        <div class="dispatch-ring-wrapper mx-auto mb-3">
+            <svg class="dispatch-spinner-svg" viewBox="0 0 100 100">
+                <circle class="dispatch-ring-track" cx="50" cy="50" r="44"></circle>
+                <circle class="dispatch-ring-progress" cx="50" cy="50" r="44"></circle>
+            </svg>
+            <img src="{% static 'NanaBill_fintech_logo.jpg' %}" alt="NanaBill" class="dispatch-logo-circle">
+        </div>
+
+        <div class="dispatch-badge mb-2">
+            <span class="dispatch-dot"></span> LIVE VAULT DISPATCH
+        </div>
+
+        <h5 id="dispatchLoaderTitle" class="fw-bold text-white mb-1">Dispatching Email</h5>
+        <p id="dispatchLoaderSubtitle" class="small mb-3" style="color: rgba(255,255,255,0.72);">
+            Generating PDF & authenticating SMTP server...
+        </p>
+
+        <div class="dispatch-timer-box mx-auto mb-3">
+            <span class="dispatch-timer-label">ELAPSED TIME</span>
+            <span id="dispatchLiveTimer" class="dispatch-timer-value">0.0s</span>
+        </div>
+
+        <div class="dispatch-shimmer-track">
+            <div id="dispatchShimmerBar" class="dispatch-shimmer-bar"></div>
         </div>
     </div>
 </div>
@@ -443,15 +674,352 @@
         document.getElementById('hiddenStudentId').value = "";
     });
 
-    document.getElementById('composeForm').addEventListener('submit', function(e) {
-        if (!document.getElementById('hiddenStudentId').value) {
+    // --- LIVE REAL-TIME DISPATCH CONTROLLER ---
+    let dispatchTimerInterval = null;
+
+    function startLiveDispatch(title, subtitle) {
+        const overlay = document.getElementById('dispatchLoaderOverlay');
+        const titleEl = document.getElementById('dispatchLoaderTitle');
+        const subtitleEl = document.getElementById('dispatchLoaderSubtitle');
+        const timerEl = document.getElementById('dispatchLiveTimer');
+        const barEl = document.getElementById('dispatchShimmerBar');
+
+        titleEl.textContent = title || 'Dispatching Email';
+        subtitleEl.textContent = subtitle || 'Generating PDF & sending via SMTP...';
+        timerEl.textContent = '0.0s';
+        timerEl.classList.remove('completed', 'failed');
+        barEl.classList.remove('completed', 'failed');
+        overlay.classList.remove('d-none');
+
+        const startTime = performance.now();
+        clearInterval(dispatchTimerInterval);
+        dispatchTimerInterval = setInterval(() => {
+            const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
+            timerEl.textContent = `${elapsed}s`;
+        }, 50);
+
+        return startTime;
+    }
+
+    function finishLiveDispatch(startTime, failed = false, errorMsg = '') {
+        clearInterval(dispatchTimerInterval);
+        const finalTime = ((performance.now() - startTime) / 1000).toFixed(1);
+        const overlay = document.getElementById('dispatchLoaderOverlay');
+        const timerEl = document.getElementById('dispatchLiveTimer');
+        const titleEl = document.getElementById('dispatchLoaderTitle');
+        const subtitleEl = document.getElementById('dispatchLoaderSubtitle');
+        const barEl = document.getElementById('dispatchShimmerBar');
+
+        timerEl.textContent = `${finalTime}s`;
+
+        if (failed) {
+            timerEl.classList.add('failed');
+            barEl.classList.add('failed');
+            titleEl.innerHTML = `<i class="fas fa-exclamation-triangle me-2" style="color: #f43f5e;"></i>Dispatch Failed`;
+            subtitleEl.textContent = errorMsg || 'The server encountered an error. Check your terminal logs.';
+            setTimeout(() => {
+                overlay.classList.add('d-none');
+            }, 2200);
+            return;
+        }
+
+        timerEl.classList.add('completed');
+        barEl.classList.add('completed');
+        titleEl.innerHTML = `<i class="fas fa-check-circle me-2" style="color: #10b981;"></i>Dispatch Processed`;
+        subtitleEl.textContent = `Completed in ${finalTime}s — syncing mailing log...`;
+
+        setTimeout(() => {
+            window.location.href = "{% url 'mailing_center' %}";
+        }, 550);
+    }
+
+    function isFetchFailure(response) {
+        return !response || (response.type !== 'opaqueredirect' && response.status >= 400);
+    }
+
+    // Intercept "Send with PDF", "Send All Pending", and "Resend"
+    document.querySelectorAll('.dispatch-trigger').forEach(trigger => {
+        trigger.addEventListener('click', async function(e) {
             e.preventDefault();
-            alert("Please select a valid student from the search results.");
+            e.stopImmediatePropagation();
+
+            const openHistoryModal = bootstrap.Modal.getInstance(document.getElementById('fullHistoryModal'));
+            if (openHistoryModal) openHistoryModal.hide();
+
+            const url = this.getAttribute('href');
+            const title = this.dataset.dispatchTitle;
+            const subtitle = this.dataset.dispatchSubtitle;
+            const startTime = startLiveDispatch(title, subtitle);
+
+            let failed = false;
+            let errorMsg = '';
+            try {
+                const response = await fetch(url, {
+                    method: 'GET',
+                    redirect: 'manual',
+                    credentials: 'same-origin'
+                });
+                if (isFetchFailure(response)) {
+                    failed = true;
+                    errorMsg = `Server returned HTTP ${response.status}. Check terminal for details.`;
+                }
+            } catch (err) {
+                console.error('Dispatch error:', err);
+                failed = true;
+                errorMsg = 'Network error while reaching the mail server.';
+            } finally {
+                finishLiveDispatch(startTime, failed, errorMsg);
+            }
+        });
+    });
+
+    // Intercept "Compose Manual" Form Submission
+    document.getElementById('composeForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        if (!document.getElementById('hiddenStudentId').value) {
+            alert("Please select a valid user from the search results.");
+            return;
+        }
+
+        const form = this;
+        const formData = new FormData(form);
+        const recipient = document.getElementById('studentSearchInput').value || 'recipient';
+
+        const modalInstance = bootstrap.Modal.getInstance(composeModal);
+        if (modalInstance) modalInstance.hide();
+
+        const startTime = startLiveDispatch(
+            'Sending Custom Message',
+            `Preparing message & attachments for ${recipient}...`
+        );
+
+        let failed = false;
+        let errorMsg = '';
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                redirect: 'manual',
+                credentials: 'same-origin'
+            });
+            if (isFetchFailure(response)) {
+                failed = true;
+                errorMsg = `Server returned HTTP ${response.status}. Check terminal for details.`;
+            }
+        } catch (err) {
+            console.error('Compose dispatch error:', err);
+            failed = true;
+            errorMsg = 'Network error while sending custom message.';
+        } finally {
+            finishLiveDispatch(startTime, failed, errorMsg);
+        }
+    });
+
+    // Intercept "Run Due Reminders Now" POST Form Submission with Live Stopwatch
+    document.getElementById('runRemindersForm')?.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const form = this;
+        const formData = new FormData(form);
+        const startTime = startLiveDispatch(
+            'Running Payment Reminders',
+            'Scanning unpaid balances & dispatching due reminders to clients and owner...'
+        );
+
+        let failed = false;
+        let errorMsg = '';
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                redirect: 'manual',
+                credentials: 'same-origin'
+            });
+            if (isFetchFailure(response)) {
+                failed = true;
+                errorMsg = `Reminder engine returned HTTP ${response.status}. Check terminal for details.`;
+            }
+        } catch (err) {
+            console.error('Reminder dispatch error:', err);
+            failed = true;
+            errorMsg = 'Network error while running payment reminders.';
+        } finally {
+            finishLiveDispatch(startTime, failed, errorMsg);
         }
     });
 </script>
 
 <style>
+    /* --- LIVE REAL-TIME DISPATCH LOADER STYLES --- */
+    .dispatch-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: rgba(0, 11, 24, 0.84);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.25rem;
+        animation: fadeIn 0.25s ease-out;
+    }
+
+    .dispatch-vault-card {
+        width: 100%;
+        max-width: 400px;
+        background: linear-gradient(145deg, #001630 0%, #000b18 100%);
+        border: 1px solid rgba(212, 175, 55, 0.45);
+        border-radius: 24px;
+        padding: 2.25rem 1.75rem;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), 0 0 35px rgba(212, 175, 55, 0.18);
+    }
+
+    .dispatch-ring-wrapper {
+        position: relative;
+        width: 96px;
+        height: 96px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .dispatch-spinner-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+    }
+
+    .dispatch-ring-track {
+        fill: none;
+        stroke: rgba(212, 175, 55, 0.15);
+        stroke-width: 5;
+    }
+
+    .dispatch-ring-progress {
+        fill: none;
+        stroke: #D4AF37;
+        stroke-width: 5;
+        stroke-linecap: round;
+        stroke-dasharray: 276;
+        stroke-dashoffset: 190;
+        animation: spinGoldRing 1.15s linear infinite;
+    }
+
+    @keyframes spinGoldRing {
+        0% { transform: rotate(0deg); transform-origin: 50% 50%; }
+        100% { transform: rotate(360deg); transform-origin: 50% 50%; }
+    }
+
+    .dispatch-logo-circle {
+        width: 68px;
+        height: 68px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid rgba(212, 175, 55, 0.6);
+        box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+    }
+
+    .dispatch-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.65rem;
+        font-weight: 800;
+        letter-spacing: 2px;
+        color: #D4AF37;
+        background: rgba(212, 175, 55, 0.12);
+        border: 1px solid rgba(212, 175, 55, 0.3);
+        padding: 4px 12px;
+        border-radius: 999px;
+    }
+
+    .dispatch-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #D4AF37;
+        animation: pulseDot 1s infinite alternate;
+    }
+
+    @keyframes pulseDot {
+        from { opacity: 0.3; transform: scale(0.85); }
+        to { opacity: 1; transform: scale(1.2); }
+    }
+
+    .dispatch-timer-box {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(212, 175, 55, 0.25);
+        border-radius: 14px;
+        padding: 0.6rem 1.75rem;
+    }
+
+    .dispatch-timer-label {
+        font-size: 0.6rem;
+        font-weight: 800;
+        letter-spacing: 1.8px;
+        color: rgba(212, 175, 55, 0.75);
+    }
+
+    .dispatch-timer-value {
+        font-size: 1.85rem;
+        font-weight: 900;
+        font-variant-numeric: tabular-nums;
+        color: #D4AF37;
+        line-height: 1.2;
+        text-shadow: 0 0 15px rgba(212, 175, 55, 0.4);
+    }
+
+    .dispatch-timer-value.completed {
+        color: #10b981;
+        text-shadow: 0 0 15px rgba(16, 185, 129, 0.45);
+    }
+
+    .dispatch-timer-value.failed {
+        color: #f43f5e;
+        text-shadow: 0 0 15px rgba(244, 63, 94, 0.45);
+    }
+
+    .dispatch-shimmer-track {
+        width: 100%;
+        height: 5px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 999px;
+        overflow: hidden;
+    }
+
+    .dispatch-shimmer-bar {
+        width: 45%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, #D4AF37, #f5d77f, transparent);
+        border-radius: 999px;
+        animation: shimmerSlide 1.2s ease-in-out infinite;
+    }
+
+    .dispatch-shimmer-bar.completed {
+        width: 100%;
+        animation: none;
+        background: #10b981;
+    }
+
+    .dispatch-shimmer-bar.failed {
+        width: 100%;
+        animation: none;
+        background: #f43f5e;
+    }
+
+    @keyframes shimmerSlide {
+        0% { transform: translateX(-120%); }
+        100% { transform: translateX(260%); }
+    }
     :root {
         --ugc-navy: #002147;
         --ugc-gold: #D4AF37;
@@ -495,57 +1063,95 @@
         color: white;
     }
 
-    /* --- MOBILE RESPONSIVE TABLE --- */
+    .mailing-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* --- MOBILE RESPONSIVE TABLE (ZERO HORIZONTAL SCROLL) --- */
     @media (max-width: 767.98px) {
-        .responsive-table, .responsive-table tbody, .responsive-table tr, .responsive-table td {
-            display: block;
-            width: 100%;
+        #mailing-center-wrapper {
+            padding-left: 0.25rem;
+            padding-right: 0.25rem;
+            padding-bottom: 6rem;
+            max-width: 100%;
+            overflow-x: clip;
         }
-        
-        .responsive-table tr {
-            margin-bottom: 1rem;
-            border: 1px solid rgba(0, 33, 71, 0.1);
-            border-radius: 8px;
-            padding: 0.75rem;
+        .mailing-table-wrap {
+            overflow-x: visible !important;
+        }
+        .responsive-table,
+        .responsive-table tbody {
+            display: block !important;
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+        .responsive-table thead {
+            display: none !important;
+        }
+        .responsive-table tbody tr {
+            display: flex !important;
+            flex-direction: column;
+            gap: 8px;
+            margin: 0.75rem;
+            padding: 0.9rem;
+            border: 1.5px solid rgba(212, 175, 55, 0.34);
+            border-radius: 14px;
             position: relative;
         }
-
         .responsive-table td {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100% !important;
             text-align: right;
-            padding: 0.4rem 0;
-            border: none;
-            position: relative;
-            padding-left: 45%;
+            padding: 0 !important;
+            border: none !important;
+            overflow-wrap: anywhere;
+            word-break: break-word;
         }
-
         .responsive-table td::before {
             content: attr(data-label);
-            position: absolute;
-            left: 0;
-            width: 40%;
             text-align: left;
-            font-weight: 700;
-            font-size: 0.8rem;
+            font-weight: 800;
+            font-size: 0.66rem;
             color: var(--ugc-navy);
             text-transform: uppercase;
+            letter-spacing: 0.05em;
+            flex-shrink: 0;
         }
-
+        .responsive-table td[data-label="Student"],
+        .responsive-table td[data-label="Recipient"] {
+            flex-direction: column;
+            align-items: flex-start;
+            text-align: left;
+            padding-bottom: 8px !important;
+            border-bottom: 1px dashed rgba(148, 163, 184, 0.25) !important;
+        }
         .action-cell {
             text-align: center !important;
-            padding-left: 0 !important;
-            border-top: 1px solid rgba(0,0,0,0.05) !important;
-            margin-top: 0.5rem;
-            padding-top: 0.75rem !important;
+            border-top: 1px solid rgba(148, 163, 184, 0.2) !important;
+            margin-top: 4px;
+            padding-top: 8px !important;
         }
-
         .action-cell::before { content: none !important; }
-        .action-cell .btn-group, .action-cell .btn { width: 100%; }
-        
-        [data-bs-theme="dark"] .responsive-table tr {
-            border-color: rgba(255,255,255,0.1);
+        .action-cell .btn-group {
+            display: grid !important;
+            grid-template-columns: 1fr auto;
+            gap: 8px;
+            width: 100%;
+        }
+        .action-cell .btn-group .btn {
+            margin-left: 0 !important;
+            border-radius: 999px !important;
+        }
+        [data-bs-theme="dark"] .responsive-table tbody tr {
+            border-color: rgba(212, 175, 55, 0.3);
         }
         [data-bs-theme="dark"] .responsive-table td::before {
-            color: #a0aec0;
+            color: #F3D478;
         }
     }
 

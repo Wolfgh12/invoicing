@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Corporate General Ledger Statement</title>
+    <style>
+        @font-face {
+            font-family: 'DejaVu Sans';
+            src: url('DejaVuSans.ttf');
+        }
+        @page {
+            size: a4 portrait;
+            margin: 1.15cm 1.25cm 2.35cm 1.25cm;
+            {% if watermark_path %}
+            background-image: url("{{ watermark_path }}");
+            {% endif %}
+            @frame footer_frame {
+                -pdf-frame-content: footer_content;
+                left: 1.25cm;
+                width: 18.5cm;
+                bottom: 0.55cm;
+                height: 1.55cm;
+            }
+        }
+        body {
+            font-family: 'DejaVu Sans', sans-serif;
+            color: #1e293b;
+            line-height: 1.38;
+            font-size: 10px;
+        }
+        .top-accent-bar { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        .top-accent-primary { height: 6px; background-color: {{ brand_primary|default:"#002147" }}; width: 72%; }
+        .top-accent-secondary { height: 6px; background-color: {{ brand_secondary|default:"#D4AF37" }}; width: 28%; }
+
+        .header-table {
+            width: 100%;
+            border-bottom: 2px solid {{ brand_secondary|default:"#D4AF37" }};
+            padding-bottom: 9px;
+            margin-bottom: 11px;
+        }
+        .logo { width: 125px; height: auto; }
+        .institution-details { text-align: right; font-size: 9.5px; color: #475569; }
+        .institution-name {
+            font-size: 16px;
+            font-weight: bold;
+            color: {{ brand_primary_ink|default:"#002147" }};
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 3px;
+        }
+
+        .banner-table {
+            width: 100%;
+            background-color: {{ brand_primary|default:"#002147" }};
+            color: {{ brand_primary_text|default:"#FFFFFF" }};
+            margin-bottom: 11px;
+            border-left: 5px solid {{ brand_secondary|default:"#D4AF37" }};
+        }
+        .banner-table td { padding: 8px 12px; }
+        .report-title {
+            font-size: 15px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: {{ brand_banner_accent|default:"#D4AF37" }};
+        }
+        .report-subtitle {
+            font-size: 8.5px;
+            color: {{ brand_primary_text|default:"#FFFFFF" }};
+            text-transform: uppercase;
+        }
+
+        .metric-table { width: 100%; border-collapse: separate; border-spacing: 0; margin-bottom: 10px; }
+        .metric-box {
+            padding: 7px 6px;
+            border: 1px solid #cbd5e1;
+            border-top: 3px solid {{ brand_secondary|default:"#D4AF37" }};
+            background-color: #f8fafc;
+            text-align: center;
+        }
+        .metric-label { font-size: 7.5px; font-weight: bold; color: #475569; text-transform: uppercase; display: block; margin-bottom: 2px; }
+        .metric-value { font-size: 11px; font-weight: bold; color: {{ brand_primary_ink|default:"#002147" }}; display: block; }
+
+        .summary-strip {
+            width: 100%;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #10b981;
+            background-color: #f8fafc;
+            padding: 6px 10px;
+            margin-bottom: 11px;
+            font-size: 9px;
+            color: #334155;
+        }
+
+        .section-title {
+            font-size: 9.8px;
+            font-weight: bold;
+            color: {{ brand_primary_ink|default:"#002147" }};
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            border-left: 4px solid {{ brand_secondary|default:"#D4AF37" }};
+            padding-left: 8px;
+            margin: 10px 0 6px 0;
+        }
+
+        .data-table { width: 100%; border-collapse: collapse; margin-bottom: 11px; }
+        .data-table th {
+            background-color: {{ brand_primary|default:"#002147" }};
+            color: {{ brand_primary_text|default:"#FFFFFF" }};
+            padding: 6px 6px;
+            text-align: left;
+            font-size: 8px;
+            text-transform: uppercase;
+            border-bottom: 2px solid {{ brand_secondary|default:"#D4AF37" }};
+        }
+        .data-table td {
+            padding: 5px 6px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 8.6px;
+            color: #1e293b;
+        }
+        .opening-row td { background-color: #f0f9ff; font-weight: bold; border-bottom: 2px solid #bae6fd; }
+        .closing-row td {
+            background-color: #f8fafc;
+            font-weight: bold;
+            border-top: 2px solid {{ brand_primary|default:"#002147" }};
+            border-bottom: 2px solid {{ brand_secondary|default:"#D4AF37" }};
+        }
+
+        .footer { width: 100%; text-align: center; border-top: 2px solid {{ brand_secondary|default:"#D4AF37" }}; padding-top: 6px; }
+        .footer-portal-line { font-size: 10px; color: {{ brand_primary_ink|default:"#002147" }}; margin: 0 0 2px 0; }
+        .footer-portal-brand { font-size: 11px; font-weight: bold; color: {{ brand_primary_ink|default:"#002147" }}; text-transform: uppercase; }
+        .footer-meta-line { font-size: 8.8px; color: #475569; margin: 0 0 2px 0; }
+        .footer-dev-line { font-size: 8.3px; color: #334155; margin: 0; }
+    </style>
+</head>
+<body>
+    <table class="top-accent-bar">
+        <tr>
+            <td class="top-accent-primary"></td>
+            <td class="top-accent-secondary"></td>
+        </tr>
+    </table>
+
+    <table class="header-table">
+        <tr>
+            <td width="42%">
+                {% if logo_path %}<img src="{{ logo_path }}" class="logo">{% endif %}
+            </td>
+            <td width="58%" class="institution-details">
+                <div class="institution-name">{{ config.institution_name|default:"NanaBill" }}</div>
+                <div>{{ config.institution_address }}</div>
+                <div>{{ config.institution_email }}</div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="banner-table">
+        <tr>
+            <td width="68%">
+                <div class="report-title">Corporate General Ledger &amp; Trial Balance</div>
+                <div class="report-subtitle">
+                    Period: {{ period_display }} &nbsp;|&nbsp; Currency: {{ selected_currency }}
+                    {% if selected_client_name %}&nbsp;|&nbsp; Account: {{ selected_client_name }}{% endif %}
+                </div>
+            </td>
+            <td width="32%" align="right">
+                <div style="font-size: 8px; color: {{ brand_primary_text|default:'#FFFFFF' }}; text-transform: uppercase;">Net Cash Position</div>
+                <div style="font-size: 13px; font-weight: bold; color: {{ brand_banner_accent|default:'#D4AF37' }};">{{ selected_currency }} {{ closing_cash|floatformat:2 }}</div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="metric-table">
+        <tr>
+            <td width="18.5%" class="metric-box">
+                <span class="metric-label">Opening AR</span>
+                <span class="metric-value">{{ selected_currency }} {{ opening_balance|floatformat:2 }}</span>
+            </td>
+            <td width="1.8%"></td>
+            <td width="18.5%" class="metric-box">
+                <span class="metric-label">Invoiced</span>
+                <span class="metric-value">{{ selected_currency }} {{ period_debits|floatformat:2 }}</span>
+            </td>
+            <td width="1.8%"></td>
+            <td width="18.5%" class="metric-box">
+                <span class="metric-label">Collected</span>
+                <span class="metric-value" style="color: #15803d;">{{ selected_currency }} {{ period_credits|floatformat:2 }}</span>
+            </td>
+            <td width="1.8%"></td>
+            <td width="18.5%" class="metric-box">
+                <span class="metric-label">Expenses &amp; Fees</span>
+                <span class="metric-value" style="color: #b91c1c;">{{ selected_currency }} {{ cash_outflows|floatformat:2 }}</span>
+            </td>
+            <td width="1.8%"></td>
+            <td width="18.8%" class="metric-box">
+                <span class="metric-label">Closing AR</span>
+                <span class="metric-value">{{ selected_currency }} {{ closing_balance|floatformat:2 }}</span>
+            </td>
+        </tr>
+    </table>
+
+    <div class="summary-strip">
+        <strong>Cashbook Summary:</strong> Opening Cash {{ selected_currency }} {{ opening_cash|floatformat:2 }}
+        &nbsp;|&nbsp; Inflows {{ selected_currency }} {{ cash_inflows|floatformat:2 }}
+        &nbsp;|&nbsp; Outflows {{ selected_currency }} {{ cash_outflows|floatformat:2 }}
+        &nbsp;|&nbsp; Period Surplus {{ selected_currency }} {{ net_operating_surplus|floatformat:2 }}
+        {% if active_lock_date %}&nbsp;|&nbsp; <strong style="color: #b91c1c;">Books Closed Through {{ active_lock_date|date:"d M Y" }}</strong>{% endif %}
+    </div>
+
+    {% if trial_balance.rows %}
+    <div class="section-title">Trial Balance Summary ({% if trial_balance.is_balanced %}BALANCED{% else %}VARIANCE{% endif %})</div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th width="10%">Code</th>
+                <th width="34%">Account Name</th>
+                <th width="12%">Class</th>
+                <th width="11%" style="text-align: right;">Per. Dr</th>
+                <th width="11%" style="text-align: right;">Per. Cr</th>
+                <th width="11%" style="text-align: right;">End Dr</th>
+                <th width="11%" style="text-align: right;">End Cr</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in trial_balance.rows %}
+            <tr>
+                <td><strong>{{ r.code }}</strong></td>
+                <td>{{ r.name }}</td>
+                <td>{{ r.account_class }}</td>
+                <td style="text-align: right;">{% if r.period_dr > 0 %}{{ r.period_dr|floatformat:2 }}{% else %}-{% endif %}</td>
+                <td style="text-align: right;">{% if r.period_cr > 0 %}{{ r.period_cr|floatformat:2 }}{% else %}-{% endif %}</td>
+                <td style="text-align: right;"><strong>{% if r.ending_dr > 0 %}{{ r.ending_dr|floatformat:2 }}{% else %}-{% endif %}</strong></td>
+                <td style="text-align: right; color: #15803d;"><strong>{% if r.ending_cr > 0 %}{{ r.ending_cr|floatformat:2 }}{% else %}-{% endif %}</strong></td>
+            </tr>
+            {% endfor %}
+            <tr class="closing-row">
+                <td colspan="3">TRIAL BALANCE TOTALS ({{ selected_currency }})</td>
+                <td style="text-align: right;">{{ trial_balance.total_period_dr|floatformat:2 }}</td>
+                <td style="text-align: right;">{{ trial_balance.total_period_cr|floatformat:2 }}</td>
+                <td style="text-align: right;">{{ trial_balance.total_ending_dr|floatformat:2 }}</td>
+                <td style="text-align: right; color: #15803d;">{{ trial_balance.total_ending_cr|floatformat:2 }}</td>
+            </tr>
+        </tbody>
+    </table>
+    {% endif %}
+
+    <div class="section-title">Chronological Double-Entry Audit Ledger ({{ entry_count }} Posting{{ entry_count|pluralize }})</div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th width="12%">Date</th>
+                <th width="14%">Ref</th>
+                <th width="28%">Counterparty / Description</th>
+                <th width="15%">Legs &amp; Mode</th>
+                <th width="10%" style="text-align: right;">Debit</th>
+                <th width="10%" style="text-align: right;">Credit</th>
+                <th width="11%" style="text-align: right;">Recon</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr class="opening-row">
+                <td>{% if start_date %}{{ start_date|date:"d M Y" }}{% else %}Beginning{% endif %}</td>
+                <td>OPENING</td>
+                <td>OPENING AR: {{ selected_currency }} {{ opening_balance|floatformat:2 }} | CASH: {{ selected_currency }} {{ opening_cash|floatformat:2 }}</td>
+                <td>Forward</td>
+                <td style="text-align: right;">-</td>
+                <td style="text-align: right;">-</td>
+                <td style="text-align: right;">Verified</td>
+            </tr>
+
+            {% for entry in entries %}
+            <tr>
+                <td>{{ entry.date_display }}</td>
+                <td><strong>#{{ entry.reference }}</strong></td>
+                <td>
+                    <strong>{{ entry.counterparty }}</strong><br>
+                    <span style="color: #64748b; font-size: 7.8px;">{{ entry.description }}</span>
+                </td>
+                <td>
+                    {{ entry.account_summary }}<br>
+                    <span style="color: #64748b; font-size: 7.6px;">{{ entry.mode_label }}</span>
+                </td>
+                <td style="text-align: right;">{% if entry.debit > 0 %}{{ entry.debit|floatformat:2 }}{% else %}-{% endif %}</td>
+                <td style="text-align: right; color: #15803d;">{% if entry.credit > 0 %}{{ entry.credit|floatformat:2 }}{% else %}-{% endif %}</td>
+                <td style="text-align: right;">{% if entry.reconciled %}Reconciled{% else %}Pending{% endif %}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7" style="text-align: center; color: #64748b; padding: 12px;">
+                    No postings recorded for {{ selected_currency }} during {{ period_display }}.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div id="footer_content" class="footer">
+        <p class="footer-portal-line">
+            Generated by <span class="footer-portal-brand"><strong>{{ config.institution_name|default:"NanaBill" }} Financial Portal</strong></span> &bull; Audited Corporate General Ledger
+        </p>
+        <p class="footer-meta-line">
+            Issued by: <strong>{{ user.get_full_name|default:user.username }}</strong> &nbsp;|&nbsp; {{ generated_at|date:"l, d M Y | g:i A" }}
+        </p>
+        <p class="footer-dev-line">
+            Software created by <strong>Wolvatarr</strong> &nbsp;|&nbsp; <strong>www.wolvatarr.com</strong> &nbsp;|&nbsp; Tel: <strong>0560708067</strong>
+        </p>
+    </div>
+</body>
+</html>

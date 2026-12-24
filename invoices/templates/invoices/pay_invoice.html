@@ -1,0 +1,871 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ og_title|default:"Official Billing Checkout" }}</title>
+
+    <!-- PII-Safe Open Graph & WhatsApp Link Preview Card (Zero Client PII Exposed) -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ og_site_name|default:'NanaBill' }}">
+    <meta property="og:title" content="{{ og_title }}">
+    <meta property="og:description" content="{{ og_description }}">
+    <meta property="og:url" content="{{ og_url }}">
+    <meta property="og:image" content="{{ og_image_url }}">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ og_site_name|default:'NanaBill' }} Official Billing Checkout">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ og_title }}">
+    <meta name="twitter:description" content="{{ og_description }}">
+    <meta name="twitter:image" content="{{ og_image_url }}">
+
+    <link rel="icon" type="image/jpeg" href="{% if config.logo %}{{ config.logo.url }}{% else %}{% static 'NanaBill_fintech_logo.jpg' %}{% endif %}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --brand-primary: {{ brand_primary|default:"#002147" }};
+            --brand-secondary: {{ brand_secondary|default:"#D4AF37" }};
+            --brand-primary-text: {{ brand_primary_text|default:"#FFFFFF" }};
+            --brand-secondary-text: {{ brand_secondary_text|default:"#0F172A" }};
+            --brand-primary-ink: {{ brand_primary_ink|default:"#002147" }};
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background:
+                radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--brand-primary) 10%, transparent) 0%, transparent 45%),
+                radial-gradient(circle at 92% 90%, color-mix(in srgb, var(--brand-secondary) 14%, transparent) 0%, transparent 48%),
+                #eef2f6;
+            color: #0f172a;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1.5rem 0.85rem 4rem;
+            -webkit-font-smoothing: antialiased;
+        }
+        .tab-nums { font-variant-numeric: tabular-nums; }
+
+        /* Large Centered White-Label Logo Watermark (Backdrop + Inside Card) */
+        .checkout-bg-watermark {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            user-select: none;
+            z-index: 0;
+            padding: 1.5rem;
+            overflow: hidden;
+        }
+        .checkout-bg-watermark img {
+            width: min(820px, 94vw);
+            max-height: 84vh;
+            object-fit: contain;
+            opacity: 0.14;
+            filter: saturate(0.95);
+        }
+        .checkout-card-watermark {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            user-select: none;
+            z-index: 1;
+            padding: 2rem;
+            overflow: hidden;
+        }
+        .checkout-card-watermark img {
+            width: min(390px, 76%);
+            max-height: 390px;
+            object-fit: contain;
+            opacity: 0.075;
+            mix-blend-mode: multiply;
+        }
+
+        /* Top SSL Trust Strip */
+        .trust-ribbon {
+            position: relative;
+            z-index: 2;
+            max-width: 600px;
+            margin: 0 auto 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 0 0.35rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        .checkout-shell {
+            position: relative;
+            z-index: 2;
+            max-width: 600px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 26px;
+            overflow: hidden;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            box-shadow: 0 28px 65px -12px rgba(15, 23, 42, 0.14);
+        }
+        .checkout-shell > *:not(.checkout-card-watermark) {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Executive Branded Header */
+        .checkout-header {
+            background: linear-gradient(145deg, var(--brand-primary) 0%, color-mix(in srgb, var(--brand-primary) 78%, #020617) 100%);
+            color: var(--brand-primary-text);
+            padding: 1.65rem 1.6rem 1.45rem;
+            border-bottom: 4px solid var(--brand-secondary);
+        }
+        .brand-logo-box {
+            width: 58px;
+            height: 58px;
+            border-radius: 16px;
+            background: #ffffff;
+            padding: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--brand-secondary);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            flex-shrink: 0;
+        }
+        .brand-logo-box img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        .status-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.67rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 5px 12px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .chip-paid { background: #dcfce7; color: #166534; }
+        .chip-partial { background: #fef3c7; color: #92400e; }
+        .chip-overdue { background: #fee2e2; color: #b91c1c; }
+        .chip-issued { background: rgba(255,255,255,0.16); color: var(--brand-primary-text); border: 1px solid rgba(255,255,255,0.28); }
+
+        /* Hero Balance Card */
+        .balance-hero-card {
+            border-radius: 20px;
+            padding: 1.25rem;
+            background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+            border: 1px solid #e2e8f0;
+        }
+        .balance-hero-amount {
+            font-size: clamp(1.65rem, 5.5vw, 2.2rem);
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            line-height: 1.12;
+            color: var(--brand-primary-ink);
+        }
+        .settlement-track {
+            width: 100%;
+            height: 7px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            overflow: hidden;
+        }
+        .settlement-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+            transition: width 0.5s ease;
+        }
+        .mini-metric {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 13px;
+            padding: 0.65rem 0.75rem;
+        }
+        .mini-metric-label {
+            font-size: 0.63rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #64748b;
+        }
+        .mini-metric-val {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        /* Collapsible Line Items Drawer */
+        .items-drawer {
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            background: #ffffff;
+            overflow: hidden;
+        }
+        .items-drawer summary {
+            list-style: none;
+            cursor: pointer;
+            padding: 0.8rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: #1e293b;
+            user-select: none;
+        }
+        .items-drawer summary::-webkit-details-marker { display: none; }
+        .items-drawer[open] .drawer-chev { transform: rotate(180deg); }
+        .drawer-chev { transition: transform 0.2s ease; color: #64748b; }
+
+        /* Payment Mode Cards & Quick Preset Chips */
+        .mode-option-card {
+            border: 2px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 1rem 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #ffffff;
+        }
+        .mode-option-card:hover { border-color: #cbd5e1; }
+        .mode-option-card.active {
+            border-color: var(--brand-primary-ink);
+            background: color-mix(in srgb, var(--brand-primary) 3%, #ffffff);
+            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+        }
+        .preset-chip {
+            border: 1.5px solid #cbd5e1;
+            background: #f8fafc;
+            color: #1e293b;
+            border-radius: 999px;
+            padding: 0.35rem 0.85rem;
+            font-size: 0.74rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .preset-chip:hover,
+        .preset-chip.is-selected {
+            background: var(--brand-primary);
+            color: var(--brand-primary-text);
+            border-color: var(--brand-secondary);
+        }
+
+        /* Primary Checkout Button */
+        .btn-pay-brand {
+            background: var(--brand-primary);
+            color: var(--brand-primary-text);
+            border: 2px solid var(--brand-secondary);
+            font-weight: 800;
+            font-size: 1rem;
+            padding: 1rem 1.4rem;
+            border-radius: 16px;
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+            box-shadow: 0 14px 28px rgba(15, 23, 42, 0.2);
+        }
+        .btn-pay-brand:hover:not(:disabled) {
+            transform: translateY(-2px);
+            color: var(--brand-primary-text);
+            filter: brightness(1.07);
+        }
+        .btn-pay-brand:disabled {
+            opacity: 0.75;
+            cursor: not-allowed;
+        }
+
+        .rail-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            font-size: 0.71rem;
+            font-weight: 700;
+            color: #334155;
+        }
+
+        /* Mobile Thumb-Zone Optimization */
+        @media (max-width: 576px) {
+            body {
+                padding: 0.65rem 0.55rem 6.25rem;
+            }
+            .checkout-shell {
+                border-radius: 20px;
+            }
+            .checkout-header {
+                padding: 1.25rem 1.15rem 1.15rem;
+            }
+            .brand-logo-box {
+                width: 48px;
+                height: 48px;
+                border-radius: 13px;
+            }
+            .mobile-sticky-cta-wrap {
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 1040;
+                padding: 0.7rem 0.9rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+                background: rgba(255, 255, 255, 0.94);
+                backdrop-filter: blur(14px);
+                -webkit-backdrop-filter: blur(14px);
+                border-top: 1px solid rgba(15, 23, 42, 0.1);
+                box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.12);
+            }
+            .mobile-sticky-cta-wrap .btn-pay-brand {
+                margin-bottom: 0 !important;
+                padding: 0.9rem 1.1rem;
+                font-size: 0.95rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="checkout-bg-watermark" aria-hidden="true">
+    <img src="{% if config.logo %}{{ config.logo.url }}{% else %}{% static 'NanaBill_fintech_logo.jpg' %}{% endif %}"
+         alt="">
+</div>
+
+<div class="trust-ribbon">
+    <span><i class="fas fa-lock text-success me-1"></i>256-Bit Encrypted Checkout</span>
+    <span>Direct to {{ config.institution_name|default:"Merchant" }}</span>
+</div>
+
+<div class="checkout-shell">
+    <div class="checkout-card-watermark" aria-hidden="true">
+        <img src="{% if config.logo %}{{ config.logo.url }}{% else %}{% static 'NanaBill_fintech_logo.jpg' %}{% endif %}"
+             alt="">
+    </div>
+    <!-- Branded Executive Header -->
+    <div class="checkout-header">
+        <div class="d-flex align-items-start justify-content-between gap-2 flex-wrap">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <div class="brand-logo-box">
+                    <img src="{% if config.logo %}{{ config.logo.url }}{% else %}{% static 'NanaBill_fintech_logo.jpg' %}{% endif %}" alt="{{ config.institution_name|default:'Logo' }}">
+                </div>
+                <div class="min-w-0">
+                    <div class="text-uppercase fw-bold" style="font-size: 0.66rem; opacity: 0.82; letter-spacing: 1.1px;">Official Billing Statement</div>
+                    <h4 class="fw-bold mb-0 text-truncate" style="font-weight: 900; font-size: 1.15rem;">{{ config.institution_name|default:"NanaBill" }}</h4>
+                    <div class="small mt-0.5" style="opacity: 0.9; font-size: 0.78rem;">
+                        Invoice <strong>#{{ invoice.invoice_number }}</strong> &bull; {{ invoice.student.full_name|default:"Valued Client" }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="ms-auto">
+                {% if is_paid %}
+                    <span class="status-chip chip-paid"><i class="fas fa-check-circle"></i>Paid in Full</span>
+                {% elif status_label == 'OVERDUE' %}
+                    <span class="status-chip chip-overdue"><i class="fas fa-exclamation-circle"></i>Overdue</span>
+                {% elif status_label == 'PARTIALLY PAID' %}
+                    <span class="status-chip chip-partial"><i class="fas fa-adjust"></i>Partially Paid</span>
+                {% else %}
+                    <span class="status-chip chip-issued"><i class="fas fa-file-invoice"></i>Issued</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="p-3 p-sm-4">
+        {% if just_paid %}
+        <div class="alert border-0 rounded-4 d-flex align-items-start gap-3 mb-3" style="background: #ecfdf5; color: #065f46; border: 1px solid #6ee7b7 !important;">
+            <i class="fas fa-check-circle fa-lg mt-1 text-success"></i>
+            <div>
+                <div class="fw-bold">Payment Verified Successfully!</div>
+                {% if is_paid %}
+                <div class="small">Your invoice is now <strong>PAID IN FULL</strong> and your official stamped receipt is unlocked below.</div>
+                {% else %}
+                <div class="small">Your installment has been logged and subtracted from your balance. Your official receipt unlocks automatically once the remaining balance is cleared.</div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if checkout_error %}
+        <div class="alert alert-danger rounded-4 small fw-semibold mb-3">
+            <i class="fas fa-exclamation-triangle me-1"></i> {{ checkout_error }}
+        </div>
+        {% endif %}
+
+        <!-- Hero Balance Card + Settlement Progress -->
+        <div class="balance-hero-card mb-3">
+            <div class="d-flex justify-content-between align-items-baseline gap-2 mb-1">
+                <span class="text-uppercase fw-bold" style="font-size: 0.68rem; letter-spacing: 0.08em; color: #64748b;">
+                    {% if is_paid %}Amount Settled{% else %}Remaining Balance Due{% endif %}
+                </span>
+                {% if invoice.due_date and not is_paid %}
+                <span class="small fw-semibold" style="font-size: 0.72rem; color: {% if status_label == 'OVERDUE' %}#dc2626{% else %}#475569{% endif %};">
+                    <i class="far fa-calendar-alt me-1"></i>Due {{ invoice.due_date|date:"d M Y" }}
+                </span>
+                {% endif %}
+            </div>
+
+            <div class="balance-hero-amount tab-nums mb-1" style="{% if is_paid %}color: #059669;{% endif %}">
+                {% if is_paid %}{{ currency_code }} {{ disp_total_paid_fmt }}{% else %}{{ currency_code }} {{ disp_balance_due_fmt }}{% endif %}
+            </div>
+            {% if needs_fx_conversion %}
+            <div class="small fw-semibold text-muted tab-nums mb-2" style="font-size: 0.76rem;">
+                &approx; GHS {% if is_paid %}{{ ghs_total_paid_fmt }}{% else %}{{ ghs_balance_due_fmt }}{% endif %} (1 {{ currency_code }} = GHS {{ fx_rate|floatformat:4 }})
+            </div>
+            {% endif %}
+
+            <!-- Visual Settlement Progress Bar -->
+            <div class="settlement-track my-2">
+                <div class="settlement-fill" id="settlementProgressFill" style="width: {% if is_paid %}100{% else %}0{% endif %}%;"></div>
+            </div>
+
+            <div class="row g-2 mt-2">
+                <div class="col-6">
+                    <div class="mini-metric">
+                        <div class="mini-metric-label">Total Billed</div>
+                        <div class="mini-metric-val tab-nums">{{ currency_code }} {{ disp_total_billed_fmt }}</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="mini-metric" style="background: #f0fdf4; border-color: #bbf7d0;">
+                        <div class="mini-metric-label" style="color: #15803d;">Paid to Date</div>
+                        <div class="mini-metric-val tab-nums" style="color: #15803d;">{{ currency_code }} {{ disp_total_paid_fmt }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Collapsible Itemized Breakdown -->
+        {% if invoice.items.all or invoice.application_fee or invoice.tuition_fee %}
+        <details class="items-drawer mb-3">
+            <summary>
+                <span><i class="fas fa-list-ul text-warning me-2"></i>View Invoice Line Items</span>
+                <i class="fas fa-chevron-down drawer-chev"></i>
+            </summary>
+            <div class="px-3 pb-3 pt-1 border-top">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0 small">
+                        <thead>
+                            <tr class="text-muted" style="font-size: 0.68rem;">
+                                <th>Item</th>
+                                <th class="text-center">Qty</th>
+                                <th class="text-end">Amount ({{ currency_code }})</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if invoice.application_fee %}
+                            <tr>
+                                <td class="fw-semibold">Application Fee</td>
+                                <td class="text-center">1</td>
+                                <td class="text-end fw-bold tab-nums">{{ invoice.application_fee|floatformat:2 }}</td>
+                            </tr>
+                            {% endif %}
+                            {% if invoice.tuition_fee %}
+                            <tr>
+                                <td class="fw-semibold">Tuition Fee</td>
+                                <td class="text-center">1</td>
+                                <td class="text-end fw-bold tab-nums">{{ invoice.tuition_fee|floatformat:2 }}</td>
+                            </tr>
+                            {% endif %}
+                            {% for item in invoice.items.all %}
+                            <tr>
+                                <td class="fw-semibold">{{ item.description }}</td>
+                                <td class="text-center">{{ item.quantity }}</td>
+                                <td class="text-end fw-bold tab-nums">{% widthratio item.quantity 1 item.rate as line_amt %}{{ item.subtotal|default:line_amt|floatformat:2 }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </details>
+        {% endif %}
+
+        {% if is_paid %}
+            <!-- SETTLED STATE (ZERO DOUBLE-PAYMENT RISK) -->
+            <div class="text-center py-4 px-3 rounded-4 mb-2" style="background: #f0fdf4; border: 1.5px solid #86efac;">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-2" style="width: 60px; height: 60px; background: #dcfce7; color: #16a34a;">
+                    <i class="fas fa-check-double fa-xl"></i>
+                </div>
+                <h5 class="fw-bold mb-1" style="color: #14532d;">Invoice Settled in Full</h5>
+                <p class="small mb-3" style="color: #166534;">
+                    No remaining balance is owed on Invoice <strong>#{{ invoice.invoice_number }}</strong>. Download your verified documents below anytime.
+                </p>
+                <div class="d-grid gap-2">
+                    {% if public_receipt_url %}
+                    <a href="{{ public_receipt_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-success fw-bold py-2.5 rounded-3">
+                        <i class="fas fa-receipt me-2"></i>Download Official Stamped Receipt PDF
+                    </a>
+                    {% endif %}
+                    {% if public_invoice_url %}
+                    <a href="{{ public_invoice_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary fw-bold py-2 rounded-3">
+                        <i class="fas fa-file-pdf me-2"></i>View Stamped Invoice PDF
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+        {% elif online_enabled %}
+            <!-- LIVE PAYSTACK CHECKOUT FORM -->
+            <form method="POST" id="payCheckoutForm">
+                {% csrf_token %}
+
+                {% if allow_partial %}
+                <label class="small fw-bold text-uppercase text-muted mb-2 d-block" style="font-size: 0.68rem; letter-spacing: 0.8px;">
+                    Choose Payment Option
+                </label>
+
+                <div class="mode-option-card active mb-2" id="cardModeFull" onclick="selectPayMode('full')">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <div class="form-check m-0">
+                            <input class="form-check-input" type="radio" name="payment_mode" id="radioFull" value="full" checked>
+                            <label class="form-check-label fw-bold" for="radioFull" style="cursor: pointer;">
+                                Pay Full Remaining Balance
+                            </label>
+                        </div>
+                        <span class="tab-nums" style="font-weight: 900; color: var(--brand-primary-ink);">
+                            {{ currency_code }} {{ disp_balance_due_fmt }}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="mode-option-card mb-3" id="cardModePartial" onclick="selectPayMode('partial')">
+                    <div class="form-check mb-0">
+                        <input class="form-check-input" type="radio" name="payment_mode" id="radioPartial" value="partial">
+                        <label class="form-check-label fw-bold" for="radioPartial" style="cursor: pointer;">
+                            Pay a Flexible Installment
+                        </label>
+                    </div>
+                    <div id="partialInputWrap" class="mt-3 d-none" onclick="event.stopPropagation();">
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            <button type="button" class="preset-chip" data-pct="0.25">25%</button>
+                            <button type="button" class="preset-chip" data-pct="0.50">50%</button>
+                            <button type="button" class="preset-chip" data-pct="0.75">75%</button>
+                        </div>
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text fw-bold fs-6">{{ currency_code }}</span>
+                            <input type="number"
+                                   step="0.01"
+                                   min="0.50"
+                                   max="{{ balance_due|stringformat:'.2f' }}"
+                                   inputmode="decimal"
+                                   name="custom_amount"
+                                   id="customAmountInput"
+                                   class="form-control fw-bold fs-6 tab-nums"
+                                   placeholder="Enter amount (max {{ disp_balance_due_fmt }})">
+                        </div>
+                        <div id="customAmountCapNotice"
+                             class="d-none mt-1.5 px-2.5 py-1.5 rounded-3 small fw-semibold"
+                             style="background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; font-size: 0.72rem;">
+                            <i class="fas fa-shield-alt me-1"></i>
+                            Maximum payable balance is <strong>{{ currency_code }} {{ balance_due|floatformat:2 }}</strong> — adjusted automatically.
+                        </div>
+                        <small class="text-muted d-block mt-1.5" style="font-size: 0.72rem; line-height: 1.45;">
+                            Logged immediately as <strong>PARTIALLY PAID</strong>. Official stamped receipt unlocks automatically once balance reaches 0.00.
+                        </small>
+                    </div>
+                </div>
+                {% else %}
+                <input type="hidden" name="payment_mode" value="full">
+                {% endif %}
+
+                {% if pass_gateway_fee_to_client %}
+                <div class="p-3 rounded-4 mb-3" style="background: #f8fafc; border: 1px solid #cbd5e1;">
+                    <div class="d-flex justify-content-between small mb-1 tab-nums">
+                        <span class="text-secondary fw-semibold">Invoice Settlement Amount:</span>
+                        <strong id="feeBreakdownBase">GHS {{ ghs_full_equivalent|floatformat:2 }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between small mb-1 tab-nums">
+                        <span class="text-secondary fw-semibold">Online Convenience Fee (1.95%):</span>
+                        <strong id="feeBreakdownCharge" style="color: #b45309;">+ GHS {{ ghs_convenience_fee_full|floatformat:2 }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between small pt-1 border-top tab-nums">
+                        <span class="fw-bold">Total Online Checkout:</span>
+                        <strong id="feeBreakdownTotal" style="color: var(--brand-primary-ink);">GHS {{ ghs_checkout_full|floatformat:2 }}</strong>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if needs_fx_conversion %}
+                <div class="p-3 rounded-4 mb-3" style="background: #fffbeb; border: 1px solid #fde68a;">
+                    <div class="d-flex align-items-start gap-2">
+                        <i class="fas fa-globe-africa mt-1" style="color: #b45309;"></i>
+                        <div class="small" style="color: #78350f; line-height: 1.45;">
+                            <strong>Multi-Currency Checkout:</strong> Charged in <strong>GHS</strong> via Paystack (Rate: <code>1 {{ currency_code }} = GHS {{ fx_rate|floatformat:4 }}</code>).
+                            <div class="mt-1 tab-nums">
+                                Charge Total: <strong id="liveGhsPreview">GHS {{ ghs_checkout_full|floatformat:2 }}</strong> &bull; International cards &amp; Ghana MoMo accepted.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="mobile-sticky-cta-wrap">
+                    <button type="submit" class="btn-pay-brand mb-3" id="submitPayBtn">
+                        <i class="fas fa-lock"></i>
+                        <span id="submitPayLabel">
+                            Pay {% if needs_fx_conversion or pass_gateway_fee_to_client %}GHS {{ ghs_checkout_full|floatformat:2 }} ({{ currency_code }} {{ balance_due|floatformat:2 }}){% else %}{{ currency_code }} {{ balance_due|floatformat:2 }}{% endif %} Securely
+                        </span>
+                    </button>
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mb-3">
+                    <span class="rail-pill"><i class="fas fa-mobile-alt text-warning"></i>MTN / Telecel / AT MoMo</span>
+                    <span class="rail-pill"><i class="far fa-credit-card text-primary"></i>Visa &amp; Mastercard</span>
+                    <span class="rail-pill"><i class="fas fa-shield-alt text-success"></i>Paystack Verified</span>
+                </div>
+            </form>
+
+            <div class="d-flex justify-content-center gap-2 flex-wrap pt-2 border-top">
+                {% if public_invoice_url %}
+                <a href="{{ public_invoice_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-link text-decoration-none fw-bold text-secondary">
+                    <i class="fas fa-file-pdf text-warning me-1"></i>View Stamped Invoice PDF
+                </a>
+                {% endif %}
+                {% if public_receipt_url %}
+                <a href="{{ public_receipt_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-link text-decoration-none fw-bold text-success">
+                    <i class="fas fa-receipt me-1"></i>Latest Installment Receipt PDF
+                </a>
+                {% endif %}
+            </div>
+
+        {% else %}
+            <!-- MANUAL PAYMENT FALLBACK WHEN ONLINE CHECKOUT IS OFF -->
+            <div class="p-3 rounded-4 mb-3" style="background: #f8fafc; border: 1px solid #cbd5e1;">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <h6 class="fw-bold small text-uppercase mb-0" style="color: var(--brand-primary-ink);">
+                        <i class="fas fa-university me-1"></i> Bank / Mobile Money Payment Details
+                    </h6>
+                    <button type="button" id="copyManualPayBtn" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0.5 fw-bold" style="font-size: 0.68rem;">
+                        <i class="fas fa-copy me-1"></i>Copy
+                    </button>
+                </div>
+                <div id="manualPayDetailsBox" class="small">
+                    {% if invoice.account_name %}
+                    <div class="mb-2">
+                        <strong>Account Name:</strong> {{ invoice.account_name }}<br>
+                        <strong>Account Number:</strong> {{ invoice.account_number }}<br>
+                        <strong>Bank:</strong> {{ invoice.bank_name }}{% if invoice.branch_name %} ({{ invoice.branch_name }}){% endif %}
+                    </div>
+                    {% endif %}
+                    <div class="text-secondary" style="white-space: pre-wrap;">{{ invoice.payment_instructions|default:config.default_payment_instructions|default:"Please contact our billing desk to arrange payment for this invoice." }}</div>
+                </div>
+            </div>
+            {% if public_invoice_url %}
+            <a href="{{ public_invoice_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark w-100 fw-bold rounded-3">
+                <i class="fas fa-file-pdf me-2 text-warning"></i>Download Official Stamped Invoice PDF
+            </a>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    const TOTAL_BILLED_NUM = parseFloat("{{ total_billed|stringformat:'.2f' }}") || 0;
+    const TOTAL_PAID_NUM = parseFloat("{{ total_paid|stringformat:'.2f' }}") || 0;
+    const FULL_BAL = parseFloat("{{ balance_due|stringformat:'.2f' }}") || 0;
+    const FX_RATE = parseFloat("{{ fx_rate|stringformat:'.4f' }}") || 1;
+    const CURR = "{{ currency_code|escapejs }}";
+    const NEEDS_FX = {% if needs_fx_conversion %}true{% else %}false{% endif %};
+    const PASS_GATEWAY_FEE = {% if pass_gateway_fee_to_client %}true{% else %}false{% endif %};
+
+    // Animate settlement progress bar
+    (function() {
+        const fill = document.getElementById('settlementProgressFill');
+        if (!fill || TOTAL_BILLED_NUM <= 0) return;
+        const pct = Math.max(0, Math.min(100, Math.round((TOTAL_PAID_NUM / TOTAL_BILLED_NUM) * 100)));
+        requestAnimationFrame(() => {
+            fill.style.width = `${pct}%`;
+        });
+    })();
+
+    function formatMoney(n) {
+        return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function updatePayButtonLabel(creditAmt) {
+        const safeAmt = Math.max(0, Math.min(FULL_BAL, creditAmt || 0));
+        const ghsBase = Math.round(safeAmt * FX_RATE * 100) / 100;
+        const ghsTotal = PASS_GATEWAY_FEE && ghsBase > 0
+            ? Math.round((ghsBase / 0.9805) * 100) / 100
+            : ghsBase;
+        const ghsFee = Math.max(0, Math.round((ghsTotal - ghsBase) * 100) / 100);
+
+        const baseEl = document.getElementById('feeBreakdownBase');
+        const chargeEl = document.getElementById('feeBreakdownCharge');
+        const totalEl = document.getElementById('feeBreakdownTotal');
+        if (baseEl) baseEl.textContent = `GHS ${formatMoney(ghsBase)}`;
+        if (chargeEl) chargeEl.textContent = `+ GHS ${formatMoney(ghsFee)}`;
+        if (totalEl) totalEl.textContent = `GHS ${formatMoney(ghsTotal)}`;
+
+        const btnLabel = document.getElementById('submitPayLabel');
+        const ghsPreview = document.getElementById('liveGhsPreview');
+        if (ghsPreview) {
+            ghsPreview.textContent = `GHS ${formatMoney(ghsTotal)}`;
+        }
+        if (btnLabel) {
+            if (NEEDS_FX || PASS_GATEWAY_FEE) {
+                btnLabel.textContent = `Pay GHS ${formatMoney(ghsTotal)} (${CURR} ${formatMoney(safeAmt)}) Securely`;
+            } else {
+                btnLabel.textContent = `Pay ${CURR} ${formatMoney(safeAmt)} Securely`;
+            }
+        }
+    }
+
+    function selectPayMode(mode) {
+        const fullCard = document.getElementById('cardModeFull');
+        const partCard = document.getElementById('cardModePartial');
+        const rFull = document.getElementById('radioFull');
+        const rPart = document.getElementById('radioPartial');
+        const wrap = document.getElementById('partialInputWrap');
+        const inp = document.getElementById('customAmountInput');
+        if (!rFull || !rPart) return;
+
+        if (mode === 'partial') {
+            rPart.checked = true;
+            partCard?.classList.add('active');
+            fullCard?.classList.remove('active');
+            wrap?.classList.remove('d-none');
+            const typed = parseFloat(inp?.value);
+            updatePayButtonLabel(typed > 0 ? typed : FULL_BAL);
+            setTimeout(() => inp?.focus(), 60);
+        } else {
+            rFull.checked = true;
+            fullCard?.classList.add('active');
+            partCard?.classList.remove('active');
+            wrap?.classList.add('d-none');
+            updatePayButtonLabel(FULL_BAL);
+        }
+    }
+
+    document.querySelectorAll('.preset-chip[data-pct]').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            document.querySelectorAll('.preset-chip').forEach(b => b.classList.remove('is-selected'));
+            this.classList.add('is-selected');
+            const pct = parseFloat(this.dataset.pct) || 0.5;
+            const calc = Math.max(1, Math.round(FULL_BAL * pct * 100) / 100);
+            const inp = document.getElementById('customAmountInput');
+            if (inp) inp.value = calc.toFixed(2);
+            updatePayButtonLabel(calc);
+        });
+    });
+
+    (function() {
+        const customInp = document.getElementById('customAmountInput');
+        const capNotice = document.getElementById('customAmountCapNotice');
+        let capHideTimer = null;
+
+        function enforceMaxBalanceClamp(formatDecimals) {
+            if (!customInp) return 0;
+            const rawStr = String(customInp.value || '').trim();
+            if (!rawStr) {
+                updatePayButtonLabel(0);
+                return 0;
+            }
+            let num = parseFloat(rawStr);
+            if (!Number.isFinite(num) || num < 0) {
+                customInp.value = '';
+                updatePayButtonLabel(0);
+                return 0;
+            }
+            if (num > FULL_BAL) {
+                num = FULL_BAL;
+                customInp.value = FULL_BAL.toFixed(2);
+                if (capNotice) {
+                    capNotice.classList.remove('d-none');
+                    clearTimeout(capHideTimer);
+                    capHideTimer = setTimeout(() => capNotice.classList.add('d-none'), 3500);
+                }
+            } else if (formatDecimals && num > 0) {
+                customInp.value = num.toFixed(2);
+            }
+            updatePayButtonLabel(num);
+            return num;
+        }
+
+        // Block scientific notation ('e', 'E', '+', '-') and any keystroke that would exceed FULL_BAL
+        customInp?.addEventListener('keydown', function(e) {
+            if (['e', 'E', '+', '-'].includes(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        customInp?.addEventListener('beforeinput', function(e) {
+            if (!e.data || e.inputType?.startsWith('delete')) return;
+            const start = this.selectionStart ?? this.value.length;
+            const end = this.selectionEnd ?? this.value.length;
+            const nextVal = this.value.slice(0, start) + e.data + this.value.slice(end);
+            const parsed = parseFloat(nextVal);
+            if (Number.isFinite(parsed) && parsed > FULL_BAL) {
+                e.preventDefault();
+                this.value = FULL_BAL.toFixed(2);
+                updatePayButtonLabel(FULL_BAL);
+                if (capNotice) {
+                    capNotice.classList.remove('d-none');
+                    clearTimeout(capHideTimer);
+                    capHideTimer = setTimeout(() => capNotice.classList.add('d-none'), 3500);
+                }
+            }
+        });
+
+        customInp?.addEventListener('input', function() {
+            document.querySelectorAll('.preset-chip').forEach(b => b.classList.remove('is-selected'));
+            enforceMaxBalanceClamp(false);
+        });
+
+        customInp?.addEventListener('change', function() {
+            enforceMaxBalanceClamp(true);
+        });
+
+        document.getElementById('payCheckoutForm')?.addEventListener('submit', function(e) {
+            const rPart = document.getElementById('radioPartial');
+            if (rPart && rPart.checked && customInp) {
+                const entered = enforceMaxBalanceClamp(true);
+                if (!Number.isFinite(entered) || entered <= 0 || entered > FULL_BAL) {
+                    e.preventDefault();
+                    customInp.focus();
+                    return;
+                }
+            }
+            const btn = document.getElementById('submitPayBtn');
+            if (btn && !btn.disabled) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Connecting to Paystack...</span>';
+            }
+        });
+    })();
+
+    document.getElementById('copyManualPayBtn')?.addEventListener('click', async function() {
+        const box = document.getElementById('manualPayDetailsBox');
+        if (!box) return;
+        try {
+            await navigator.clipboard.writeText(box.innerText.trim());
+            const orig = this.innerHTML;
+            this.innerHTML = '<i class="fas fa-check me-1"></i>Copied';
+            setTimeout(() => { this.innerHTML = orig; }, 1600);
+        } catch (err) {}
+    });
+</script>
+</body>
+</html>

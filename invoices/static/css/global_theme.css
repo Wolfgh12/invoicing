@@ -1,0 +1,533 @@
+/* ==========================================================================
+   UNIVERSAL WHITE-LABEL & WCAG CONTRAST THEME
+   Guarantees >= 4.8:1 readable text across Light Mode, Dark Mode, Sidebar,
+   Buttons, Badges, and all child templates regardless of brand colors chosen.
+   ========================================================================== */
+
+:root {
+    --gold-gradient-brushed: linear-gradient(135deg, #9E721E 0%, #D4AF37 28%, #F7E29C 50%, #C59B27 74%, #8A5E10 100%);
+    --gold-gradient-vertical: linear-gradient(165deg, #B5852A 0%, #E6C567 36%, #C59B27 70%, #966A19 100%);
+    --gold-gradient-soft: linear-gradient(135deg, rgba(181, 133, 42, 0.14) 0%, rgba(247, 226, 156, 0.24) 50%, rgba(150, 106, 25, 0.14) 100%);
+    --gold-gradient-text: linear-gradient(135deg, #8F6214 0%, #CFA332 48%, #8A5C0E 100%);
+
+    --gold-solid: #C59B27;
+    --gold-highlight: #F3D478;
+    --gold-deep: #8A5E10;
+    --gold-border: rgba(197, 155, 39, 0.42);
+    --gold-glow: 0 10px 28px rgba(197, 155, 39, 0.32);
+
+    /* Dynamic White-Label Contrast Tokens */
+    --brand-primary: #002147;
+    --brand-secondary: #C59B27;
+    --brand-primary-text: #FFFFFF;
+    --brand-secondary-text: #0F172A;
+    --brand-primary-ink: #002147;
+    --brand-secondary-ink: #8F6214;
+    --brand-primary-dark-ink: #93C5FD;
+    --brand-secondary-dark-ink: #F3D478;
+
+    --ugc-navy: var(--brand-primary);
+    --ugc-gold: var(--brand-secondary);
+    --ugc-gold-light: var(--brand-secondary);
+    --ugc-gold-dark: var(--brand-secondary-ink);
+    --brand-gold: var(--brand-secondary);
+    --brand-gold-soft: color-mix(in srgb, var(--brand-secondary) 16%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   1. SIDEBAR & PORTAL SHELL (Auto-contrast text on any sidebar color)
+   -------------------------------------------------------------------------- */
+nav#sidebar {
+    background: var(--gold-gradient-vertical) !important;
+    border-right: 1px solid rgba(0, 0, 0, 0.12) !important;
+    box-shadow: 6px 0 28px rgba(0, 33, 71, 0.14) !important;
+    color: var(--brand-secondary-text) !important;
+    max-height: 100dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+}
+
+html[data-custom-brand="true"] nav#sidebar {
+    background: linear-gradient(170deg, var(--brand-secondary) 0%, color-mix(in srgb, var(--brand-secondary) 92%, #000000) 100%) !important;
+}
+
+nav#sidebar .sidebar-header {
+    background: rgba(255, 255, 255, 0.1) !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--brand-secondary-text) 16%, transparent) !important;
+}
+
+nav#sidebar .sidebar-header h5,
+nav#sidebar .menu-label,
+nav#sidebar .nav-link,
+nav#sidebar .nav-link:visited,
+nav#sidebar .nav-link:hover,
+nav#sidebar .nav-link:focus,
+nav#sidebar .nav-link:focus-visible,
+nav#sidebar .nav-link i,
+nav#sidebar .nav-link span {
+    color: var(--brand-secondary-text) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+
+nav#sidebar .sidebar-logo {
+    border-color: var(--brand-primary) !important;
+}
+
+nav#sidebar .nav-link:hover:not(.active),
+nav#sidebar .nav-link:focus-visible:not(.active) {
+    background: color-mix(in srgb, var(--brand-secondary-text) 14%, transparent) !important;
+}
+
+nav#sidebar .nav-link.active,
+nav#sidebar .nav-link.active:hover,
+nav#sidebar .nav-link.active:focus,
+nav#sidebar .nav-link.active:focus-visible {
+    background: var(--brand-primary) !important;
+    color: var(--brand-primary-text) !important;
+    border: 1.5px solid color-mix(in srgb, var(--brand-primary-text) 35%, transparent) !important;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22) !important;
+}
+
+nav#sidebar .nav-link.active i,
+nav#sidebar .nav-link.active span {
+    color: var(--brand-primary-text) !important;
+}
+
+.scroll-progress-bar {
+    background: var(--gold-gradient-brushed) !important;
+}
+
+html[data-custom-brand="true"] .scroll-progress-bar {
+    background: var(--brand-secondary) !important;
+}
+
+#btn-back-to-top {
+    background: var(--gold-gradient-brushed) !important;
+    color: var(--brand-secondary-text) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow: var(--gold-glow) !important;
+}
+
+html[data-custom-brand="true"] #btn-back-to-top {
+    background: var(--brand-secondary) !important;
+    color: var(--brand-secondary-text) !important;
+}
+
+#btn-back-to-top:hover {
+    background: var(--brand-primary) !important;
+    color: var(--brand-primary-text) !important;
+}
+
+.top-bar-actions {
+    border: 1px solid color-mix(in srgb, var(--brand-secondary) 42%, transparent) !important;
+}
+
+.profile-iconbox,
+.avatar-box {
+    background: var(--brand-primary) !important;
+    color: var(--brand-primary-text) !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. LIGHT MODE TEXT & SURFACE CONTRAST PROTECTION
+   -------------------------------------------------------------------------- */
+html[data-bs-theme="light"] .text-navy,
+html[data-bs-theme="light"] .dashboard-title,
+html[data-bs-theme="light"] .welcome-text span,
+html[data-bs-theme="light"] .student-name-text {
+    color: var(--brand-primary-ink) !important;
+}
+
+html[data-bs-theme="light"][data-custom-brand="true"] .text-gold:not(i):not(.fas):not(.far):not(.fab),
+html[data-bs-theme="light"][data-custom-brand="true"] .text-warning {
+    background: none !important;
+    -webkit-background-clip: border-box !important;
+    -webkit-text-fill-color: var(--brand-secondary-ink) !important;
+    color: var(--brand-secondary-ink) !important;
+}
+
+html[data-bs-theme="light"][data-custom-brand="true"] i.text-gold,
+html[data-bs-theme="light"][data-custom-brand="true"] .text-gold i,
+html[data-bs-theme="light"][data-custom-brand="true"] i.text-warning {
+    color: var(--brand-secondary-ink) !important;
+    -webkit-text-fill-color: var(--brand-secondary-ink) !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. DARK MODE TEXT & SURFACE CONTRAST PROTECTION
+   -------------------------------------------------------------------------- */
+html[data-bs-theme="dark"] .text-navy,
+html[data-bs-theme="dark"] .dashboard-title {
+    color: var(--brand-primary-dark-ink) !important;
+}
+
+html[data-bs-theme="dark"] .welcome-text span,
+html[data-bs-theme="dark"][data-custom-brand="true"] .adaptive-text-main {
+    color: var(--brand-secondary-dark-ink) !important;
+}
+
+html[data-bs-theme="dark"][data-custom-brand="true"] .text-gold:not(i):not(.fas):not(.far):not(.fab),
+html[data-bs-theme="dark"][data-custom-brand="true"] .text-warning {
+    background: none !important;
+    -webkit-background-clip: border-box !important;
+    -webkit-text-fill-color: var(--brand-secondary-dark-ink) !important;
+    color: var(--brand-secondary-dark-ink) !important;
+}
+
+html[data-bs-theme="dark"][data-custom-brand="true"] i.text-gold,
+html[data-bs-theme="dark"][data-custom-brand="true"] .text-gold i,
+html[data-bs-theme="dark"][data-custom-brand="true"] i.text-warning {
+    color: var(--brand-secondary-dark-ink) !important;
+    -webkit-text-fill-color: var(--brand-secondary-dark-ink) !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. BUTTONS, BADGES & SOLID BRAND BACKGROUNDS
+   -------------------------------------------------------------------------- */
+.bg-navy,
+.btn-navy,
+.btn-ugc-action {
+    background-color: var(--brand-primary) !important;
+    color: var(--brand-primary-text) !important;
+    border-color: var(--brand-primary) !important;
+}
+
+.bg-gold,
+.hover\:bg-gold:hover,
+.btn-warning {
+    background: var(--gold-gradient-brushed) !important;
+    color: var(--brand-secondary-text) !important;
+    border-color: color-mix(in srgb, var(--brand-secondary) 55%, transparent) !important;
+}
+
+html[data-custom-brand="true"] .bg-gold,
+html[data-custom-brand="true"] .hover\:bg-gold:hover,
+html[data-custom-brand="true"] .btn-warning {
+    background: var(--brand-secondary) !important;
+    color: var(--brand-secondary-text) !important;
+}
+
+.border-gold,
+.border-warning {
+    border-color: var(--brand-secondary) !important;
+}
+
+/* Default Gold Gradient Typography when default palette is active */
+html:not([data-custom-brand="true"]) .text-gold:not(i):not(.fas):not(.far):not(.fab) {
+    color: #B5852A;
+    background: var(--gold-gradient-text);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+html:not([data-custom-brand="true"]) i.text-gold,
+html:not([data-custom-brand="true"]) .text-gold i,
+html:not([data-custom-brand="true"]) .text-warning {
+    color: #C59B27 !important;
+    -webkit-text-fill-color: #C59B27 !important;
+}
+
+/* Login & Landing Page Preserve Brand Contrast */
+body:not(.dark-mode) .login-card {
+    background: var(--gold-gradient-vertical) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+}
+body.dark-mode .btn-login,
+.btn-gold {
+    background: var(--gold-gradient-brushed) !important;
+    color: #001833 !important;
+}
+.hero-title span {
+    background: var(--gold-gradient-brushed);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.eyebrow-pill,
+.audience-badge,
+.icon-box {
+    background: var(--gold-gradient-soft) !important;
+    border-color: var(--gold-border) !important;
+}
+
+/* ==========================================================================
+   5. UNIVERSAL NIGHT-MODE VISIBILITY & CONTRAST PROTECTION
+   Ensures all headings, tables, forms, modals, badges, and inline-styled
+   elements across every portal page are 100% legible in Night Mode.
+   ========================================================================== */
+
+#portal-currency-rain {
+    z-index: 0 !important;
+}
+
+/* Dark Surfaces for Hardcoded Light Cards & Containers */
+html[data-bs-theme="dark"] #content .bg-white:not(.preserve-colors),
+html[data-bs-theme="dark"] #content .bg-light:not(.preserve-colors),
+html[data-bs-theme="dark"] #content .bg-body:not(.preserve-colors),
+html[data-bs-theme="dark"] #content .bg-gray-50:not(.preserve-colors),
+html[data-bs-theme="dark"] #content .bg-gray-100:not(.preserve-colors),
+html[data-bs-theme="dark"] #content .bg-slate-50:not(.preserve-colors),
+html[data-bs-theme="dark"] #content .bg-slate-100:not(.preserve-colors),
+html[data-bs-theme="dark"] #content .list-group-item:not(.preserve-colors),
+html[data-bs-theme="dark"] .modal-content:not(.preserve-colors),
+html[data-bs-theme="dark"] .modal-header:not(.preserve-colors),
+html[data-bs-theme="dark"] .modal-body:not(.preserve-colors),
+html[data-bs-theme="dark"] .modal-footer:not(.preserve-colors),
+html[data-bs-theme="dark"] .dropdown-menu:not(.preserve-colors),
+html[data-bs-theme="dark"] #content [style*="background: white" i]:not(.preserve-colors),
+html[data-bs-theme="dark"] #content [style*="background-color: white" i]:not(.preserve-colors),
+html[data-bs-theme="dark"] #content [style*="background: #ffffff" i]:not(.preserve-colors),
+html[data-bs-theme="dark"] #content [style*="background-color: #ffffff" i]:not(.preserve-colors),
+html[data-bs-theme="dark"] #content [style*="background: #f8fafc" i]:not(.preserve-colors),
+html[data-bs-theme="dark"] #content [style*="background-color: #f8fafc" i]:not(.preserve-colors),
+html[data-bs-theme="dark"] #content [style*="background-color: #f9fafb" i]:not(.preserve-colors),
+html[data-bs-theme="dark"] #content [style*="background-color: #f4f7fa" i]:not(.preserve-colors) {
+    background-color: var(--card-bg, #111827) !important;
+    background-image: none !important;
+    color: #F8FAFC !important;
+}
+
+/* Primary Headings, Labels & Dark Text Overrides */
+html[data-bs-theme="dark"] #content h1,
+html[data-bs-theme="dark"] #content h2,
+html[data-bs-theme="dark"] #content h3,
+html[data-bs-theme="dark"] #content h4,
+html[data-bs-theme="dark"] #content h5,
+html[data-bs-theme="dark"] #content h6,
+html[data-bs-theme="dark"] #content label,
+html[data-bs-theme="dark"] #content .form-label,
+html[data-bs-theme="dark"] #content .form-check-label,
+html[data-bs-theme="dark"] #content .text-dark,
+html[data-bs-theme="dark"] #content .text-black,
+html[data-bs-theme="dark"] #content .text-body,
+html[data-bs-theme="dark"] #content .text-gray-900,
+html[data-bs-theme="dark"] #content .text-gray-800,
+html[data-bs-theme="dark"] #content .text-gray-700,
+html[data-bs-theme="dark"] #content .text-slate-900,
+html[data-bs-theme="dark"] #content .text-slate-800,
+html[data-bs-theme="dark"] #content .text-slate-700,
+html[data-bs-theme="dark"] .modal-content h1,
+html[data-bs-theme="dark"] .modal-content h2,
+html[data-bs-theme="dark"] .modal-content h3,
+html[data-bs-theme="dark"] .modal-content h4,
+html[data-bs-theme="dark"] .modal-content h5,
+html[data-bs-theme="dark"] .modal-content h6,
+html[data-bs-theme="dark"] .modal-content label,
+html[data-bs-theme="dark"] .modal-content .text-dark {
+    color: #F8FAFC !important;
+}
+
+/* Muted & Secondary Text (High-Contrast Cool Silver > 11:1) */
+html[data-bs-theme="dark"] #content .text-muted,
+html[data-bs-theme="dark"] #content .text-secondary,
+html[data-bs-theme="dark"] #content .text-gray-600,
+html[data-bs-theme="dark"] #content .text-gray-500,
+html[data-bs-theme="dark"] #content .text-gray-400,
+html[data-bs-theme="dark"] #content .text-slate-600,
+html[data-bs-theme="dark"] #content .text-slate-500,
+html[data-bs-theme="dark"] .modal-content .text-muted {
+    color: #CBD5E1 !important;
+}
+
+/* Inline Hardcoded Dark Colors */
+html[data-bs-theme="dark"] #content [style*="color: #002147" i],
+html[data-bs-theme="dark"] #content [style*="color:#002147" i],
+html[data-bs-theme="dark"] #content [style*="color: #001630" i],
+html[data-bs-theme="dark"] #content [style*="color:#001630" i],
+html[data-bs-theme="dark"] #content [style*="color: #1e293b" i],
+html[data-bs-theme="dark"] #content [style*="color:#1e293b" i],
+html[data-bs-theme="dark"] #content [style*="color: #334155" i],
+html[data-bs-theme="dark"] #content [style*="color: #333" i],
+html[data-bs-theme="dark"] #content [style*="color:#333" i],
+html[data-bs-theme="dark"] #content [style*="color: #000" i],
+html[data-bs-theme="dark"] #content [style*="color:#000" i],
+html[data-bs-theme="dark"] #content [style*="color: black" i] {
+    color: #F8FAFC !important;
+}
+
+/* Tables, Ledgers & Data Grids */
+html[data-bs-theme="dark"] #content table,
+html[data-bs-theme="dark"] #content .table {
+    --bs-table-bg: transparent;
+    --bs-table-color: #F1F5F9;
+    --bs-table-striped-bg: rgba(255, 255, 255, 0.03);
+    --bs-table-hover-bg: rgba(255, 255, 255, 0.06);
+    --bs-table-border-color: rgba(255, 255, 255, 0.1);
+    color: #F1F5F9 !important;
+}
+
+html[data-bs-theme="dark"] #content table th,
+html[data-bs-theme="dark"] #content .table thead th {
+    background-color: rgba(0, 11, 24, 0.65) !important;
+    color: var(--brand-secondary-dark-ink, #F3D478) !important;
+    border-bottom-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+html[data-bs-theme="dark"] #content table td,
+html[data-bs-theme="dark"] #content .table tbody td {
+    background-color: transparent !important;
+    color: #F1F5F9 !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Form Controls, Selects & Inputs */
+html[data-bs-theme="dark"] #content .form-control,
+html[data-bs-theme="dark"] #content .form-select,
+html[data-bs-theme="dark"] #content input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="submit"]):not([type="button"]),
+html[data-bs-theme="dark"] #content select,
+html[data-bs-theme="dark"] #content textarea,
+html[data-bs-theme="dark"] .modal-content .form-control,
+html[data-bs-theme="dark"] .modal-content .form-select {
+    background-color: #0B1221 !important;
+    color: #F8FAFC !important;
+    border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+html[data-bs-theme="dark"] #content .form-control::placeholder,
+html[data-bs-theme="dark"] #content input::placeholder,
+html[data-bs-theme="dark"] #content textarea::placeholder {
+    color: #94A3B8 !important;
+    opacity: 1 !important;
+}
+
+html[data-bs-theme="dark"] #content .input-group-text {
+    background-color: #162033 !important;
+    color: #E2E8F0 !important;
+    border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Borders, Dividers, Outline Buttons & Light Badges */
+html[data-bs-theme="dark"] #content .border,
+html[data-bs-theme="dark"] #content .border-top,
+html[data-bs-theme="dark"] #content .border-bottom,
+html[data-bs-theme="dark"] #content .border-gray-200,
+html[data-bs-theme="dark"] #content .border-gray-300 {
+    border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+html[data-bs-theme="dark"] #content .btn-light,
+html[data-bs-theme="dark"] #content .btn-outline-dark,
+html[data-bs-theme="dark"] #content .btn-outline-secondary,
+html[data-bs-theme="dark"] #content .btn-outline-primary,
+html[data-bs-theme="dark"] .modal-content .btn-light {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    color: #F8FAFC !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
+}
+
+html[data-bs-theme="dark"] #content .btn-light:hover,
+html[data-bs-theme="dark"] #content .btn-outline-dark:hover,
+html[data-bs-theme="dark"] #content .btn-outline-secondary:hover {
+    background-color: rgba(255, 255, 255, 0.16) !important;
+    color: #FFFFFF !important;
+}
+
+html[data-bs-theme="dark"] #content .badge.bg-light,
+html[data-bs-theme="dark"] #content .badge.text-dark {
+    background-color: rgba(255, 255, 255, 0.14) !important;
+    color: #F8FAFC !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+}
+
+html[data-bs-theme="dark"] .dropdown-item {
+    color: #F1F5F9 !important;
+}
+
+html[data-bs-theme="dark"] .dropdown-item:hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    color: #FFFFFF !important;
+}
+
+/* Global Night Mode Pagination Protection */
+html[data-bs-theme="dark"] #content .pagination {
+    background-color: var(--card-bg, #111827) !important;
+    border-color: color-mix(in srgb, var(--brand-secondary-dark-ink, #F3D478) 25%, transparent) !important;
+}
+
+html[data-bs-theme="dark"] #content .pagination .page-link {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    color: #F8FAFC !important;
+    border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+html[data-bs-theme="dark"] #content .pagination .page-item.disabled .page-link {
+    background-color: transparent !important;
+    color: var(--brand-secondary-dark-ink, #F3D478) !important;
+    opacity: 1 !important;
+}
+
+html[data-bs-theme="dark"] #content .pagination .page-item.active .page-link {
+    background-color: var(--brand-primary, #002147) !important;
+    color: var(--brand-primary-text, #FFFFFF) !important;
+    border-color: var(--brand-secondary-dark-ink, #F3D478) !important;
+}
+
+/* ==========================================================================
+   6. GLOBAL AMBIENT BRAND GRADIENT & SAFE NIGHT-MODE BRAND TINTING
+   Applies the subtle dual-orb gradient to every portal page while capping
+   luminance in Night Mode so any custom Settings colors never hide text.
+   ========================================================================== */
+.portal-ambient-layer {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.portal-ambient-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(110px);
+    pointer-events: none;
+    animation: portalFloatOrb 18s ease-in-out infinite alternate;
+    transition: background 0.6s ease, opacity 0.6s ease;
+}
+
+.portal-orb-1 {
+    top: -12%;
+    left: 8%;
+    width: 580px;
+    height: 580px;
+    background: color-mix(in srgb, var(--brand-primary, #002147) 14%, transparent);
+}
+
+.portal-orb-2 {
+    bottom: -18%;
+    right: -8%;
+    width: 660px;
+    height: 660px;
+    background: color-mix(in srgb, var(--brand-secondary, #D4AF37) 16%, transparent);
+    animation-delay: -6s;
+}
+
+/* Night Mode: Rich brand-tinted obsidian canvas with safe opacity caps */
+html[data-bs-theme="dark"] body {
+    background-color: color-mix(in srgb, var(--brand-primary, #002147) 16%, #050811) !important;
+    background-image:
+        radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--brand-primary, #002147) 26%, transparent) 0%, transparent 52%),
+        radial-gradient(circle at 86% 84%, color-mix(in srgb, var(--brand-secondary, #D4AF37) 18%, transparent) 0%, transparent 54%) !important;
+    background-attachment: fixed;
+}
+
+html[data-bs-theme="dark"] .portal-orb-1 {
+    background: color-mix(in srgb, var(--brand-primary, #002147) 34%, transparent);
+    opacity: 0.72;
+}
+
+html[data-bs-theme="dark"] .portal-orb-2 {
+    background: color-mix(in srgb, var(--brand-secondary, #D4AF37) 24%, transparent);
+    opacity: 0.65;
+}
+
+/* Keep all page content cleanly layered above the ambient gradient */
+#content {
+    position: relative;
+    z-index: 2;
+}
+
+@keyframes portalFloatOrb {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(45px, 35px) scale(1.08); }
+}

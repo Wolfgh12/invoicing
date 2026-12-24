@@ -6,9 +6,9 @@ register = template.Library()
 @register.filter(name='multiply')
 def multiply(value, arg):
     try:
-        return float(value) * float(arg)
-    except (ValueError, TypeError):
-        return 0
+        return Decimal(str(value)) * Decimal(str(arg))
+    except Exception:
+        return Decimal('0.00')
 
 @register.filter(name='currency_symbol')
 def currency_symbol(value):

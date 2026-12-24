@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Payslip {{ run.period_label }} — {{ line.employee_name_snapshot }}</title>
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 14mm 15mm 16mm 15mm;
+            {% if watermark_path %}
+            background-image: url("{{ watermark_path }}");
+            background-position: center;
+            {% endif %}
+        }
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 9.5pt;
+            color: #0f172a;
+            line-height: 1.4;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .hdr-box {
+            border-bottom: 2.5px solid {{ brand_primary_ink }};
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+        .biz-name {
+            font-size: 16pt;
+            font-weight: bold;
+            color: {{ brand_primary_ink }};
+            margin: 0;
+        }
+        .biz-meta {
+            font-size: 8.5pt;
+            color: #475569;
+            margin-top: 3px;
+        }
+        .slip-badge {
+            background-color: {{ brand_primary }};
+            color: {{ brand_primary_text }};
+            padding: 8px 14px;
+            text-align: right;
+        }
+        .slip-title {
+            font-size: 13pt;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        .slip-period {
+            font-size: 9pt;
+            color: {{ brand_banner_accent }};
+            margin-top: 2px;
+        }
+        .meta-table td {
+            padding: 5px 8px;
+            border: 1px solid #e2e8f0;
+            font-size: 8.6pt;
+        }
+        .meta-lbl {
+            background-color: #f8fafc;
+            color: #475569;
+            font-weight: bold;
+            width: 18%;
+        }
+        .section-bar {
+            background-color: {{ brand_primary }};
+            color: {{ brand_primary_text }};
+            font-weight: bold;
+            font-size: 8.8pt;
+            padding: 6px 10px;
+            margin-top: 14px;
+            letter-spacing: 0.5px;
+        }
+        .line-table th {
+            background-color: #f1f5f9;
+            color: #334155;
+            font-size: 8.2pt;
+            text-align: left;
+            padding: 6px 8px;
+            border: 1px solid #cbd5e1;
+        }
+        .line-table td {
+            padding: 6px 8px;
+            border: 1px solid #e2e8f0;
+            font-size: 8.8pt;
+        }
+        .num {
+            text-align: right;
+            font-weight: bold;
+        }
+        .net-banner {
+            margin-top: 14px;
+            background-color: #ecfdf5;
+            border: 2px solid #059669;
+            padding: 12px 14px;
+        }
+        .net-lbl {
+            font-size: 9.5pt;
+            font-weight: bold;
+            color: #065f46;
+        }
+        .net-val {
+            font-size: 16pt;
+            font-weight: bold;
+            color: #047857;
+            text-align: right;
+        }
+        .stat-box {
+            margin-top: 12px;
+            border: 1px solid #cbd5e1;
+            background-color: #f8fafc;
+            padding: 9px 12px;
+            font-size: 8.2pt;
+            color: #334155;
+        }
+        .foot-note {
+            margin-top: 14px;
+            padding-top: 8px;
+            border-top: 1px solid #cbd5e1;
+            font-size: 7.5pt;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+    <table class="hdr-box">
+        <tr>
+            <td style="width: 14%; vertical-align: middle;">
+                {% if logo_path %}
+                <img src="{{ logo_path }}" style="width: 56px; height: 56px;">
+                {% endif %}
+            </td>
+            <td style="width: 52%; vertical-align: middle; padding-left: 8px;">
+                <div class="biz-name">{{ config.institution_name|default:"NanaBill" }}</div>
+                <div class="biz-meta">
+                    {{ config.institution_address|default:"" }}<br>
+                    {{ config.institution_email|default:"" }}
+                    {% if config.tax_id_number %} &bull; Employer GRA TIN: {{ config.tax_id_number }}{% endif %}
+                </div>
+            </td>
+            <td class="slip-badge" style="width: 34%; vertical-align: middle;">
+                <div class="slip-title">OFFICIAL PAYSLIP</div>
+                <div class="slip-period">{{ run.period_label }}</div>
+                <div style="font-size: 7.8pt; margin-top: 3px;">Batch: {{ run.run_code }}</div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="meta-table">
+        <tr>
+            <td class="meta-lbl">Employee Name</td>
+            <td style="width: 32%; font-weight: bold;">{{ line.employee_name_snapshot }}</td>
+            <td class="meta-lbl">Employee ID</td>
+            <td style="width: 32%;">{{ line.employee_code_snapshot }}</td>
+        </tr>
+        <tr>
+            <td class="meta-lbl">Job Title</td>
+            <td>{{ line.job_title_snapshot|default:"Staff" }}</td>
+            <td class="meta-lbl">Pay Date</td>
+            <td>{{ run.pay_date|date:"d M Y" }}</td>
+        </tr>
+        <tr>
+            <td class="meta-lbl">Ghana Card / TIN</td>
+            <td>{{ line.tin_snapshot|default:"Not provided" }}</td>
+            <td class="meta-lbl">SSNIT Number</td>
+            <td>{{ line.ssnit_number_snapshot|default:"Not provided" }}</td>
+        </tr>
+        <tr>
+            <td class="meta-lbl">Payout Account</td>
+            <td>{{ line.bank_name_snapshot }} ({{ line.account_number_masked }})</td>
+            <td class="meta-lbl">Transfer Ref</td>
+            <td>{{ line.transfer_reference|default:run.run_code }} ({{ line.get_transfer_status_display }})</td>
+        </tr>
+    </table>
+
+    <div class="section-bar">EARNINGS &amp; STATUTORY DEDUCTIONS (GHANA CEDIS — GHS)</div>
+    <table class="line-table">
+        <thead>
+            <tr>
+                <th style="width: 36%;">Earnings Component</th>
+                <th style="width: 14%; text-align: right;">Amount</th>
+                <th style="width: 36%;">Deductions &amp; Statutory Tax</th>
+                <th style="width: 14%; text-align: right;">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Basic Salary</td>
+                <td class="num">{{ line.basic_salary|floatformat:2 }}</td>
+                <td>Employee SSNIT (5.5% of Basic)</td>
+                <td class="num">{{ line.employee_ssnit|floatformat:2 }}</td>
+            </tr>
+            <tr>
+                <td>Cash Allowances (Transport/Housing/Other)</td>
+                <td class="num">{{ line.allowances_total|floatformat:2 }}</td>
+                <td>GRA Monthly PAYE Income Tax</td>
+                <td class="num">{{ line.paye_tax|floatformat:2 }}</td>
+            </tr>
+            <tr>
+                <td>Bonus</td>
+                <td class="num">{{ line.bonus_amount|floatformat:2 }}</td>
+                <td>Bonus / Overtime Tax</td>
+                <td class="num">{{ line.bonus_tax|add:line.overtime_tax|floatformat:2 }}</td>
+            </tr>
+            <tr>
+                <td>Overtime</td>
+                <td class="num">{{ line.overtime_amount|floatformat:2 }}</td>
+                <td>Voluntary Tier 3 Provident Fund</td>
+                <td class="num">{{ line.tier3_employee|floatformat:2 }}</td>
+            </tr>
+            <tr>
+                <td style="color: #64748b;">Tax-Exempt Personal Reliefs Applied</td>
+                <td class="num" style="color: #64748b;">({{ line.personal_reliefs_total|floatformat:2 }})</td>
+                <td>Salary Advance / Loan Recovery</td>
+                <td class="num">{{ line.other_deductions|floatformat:2 }}</td>
+            </tr>
+            <tr style="background-color: #f8fafc;">
+                <td style="font-weight: bold;">TOTAL GROSS EARNINGS</td>
+                <td class="num">{{ line.gross_pay|floatformat:2 }}</td>
+                <td style="font-weight: bold;">CHARGEABLE INCOME (GRA)</td>
+                <td class="num">{{ line.chargeable_income|floatformat:2 }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <table class="net-banner">
+        <tr>
+            <td class="net-lbl">
+                NET TAKE-HOME PAY DISBURSED<br>
+                <span style="font-size: 8pt; font-weight: normal; color: #047857;">
+                    Direct Paystack Transfer to {{ line.bank_name_snapshot }} ({{ line.account_number_masked }})
+                </span>
+            </td>
+            <td class="net-val">GHS {{ line.net_pay|floatformat:2 }}</td>
+        </tr>
+    </table>
+
+    <div class="stat-box">
+        <strong>Employer Statutory Contributions (Paid by Employer — Not Deducted From Your Salary):</strong><br>
+        Employer SSNIT (13.0%): <strong>GHS {{ line.employer_ssnit|floatformat:2 }}</strong> &nbsp;|&nbsp;
+        Combined Tier 1 SSNIT Remittance (13.5%): <strong>GHS {{ line.tier1_ssnit|floatformat:2 }}</strong> &nbsp;|&nbsp;
+        Combined Tier 2 Trustee Remittance (5.0%): <strong>GHS {{ line.tier2_trustee|floatformat:2 }}</strong>
+        {% if line.tier3_employer > 0 %}
+        &nbsp;|&nbsp; Employer Tier 3: <strong>GHS {{ line.tier3_employer|floatformat:2 }}</strong>
+        {% endif %}
+    </div>
+
+    <table style="margin-top: 22px;">
+        <tr>
+            <td style="width: 60%; font-size: 8pt; color: #64748b; vertical-align: bottom;">
+                Generated {{ generated_at|date:"d M Y, h:i A" }} &bull; Tax Regime: Ghana 2026 (Act 1178 / Act 766)
+            </td>
+            <td style="width: 40%; text-align: center; vertical-align: bottom;">
+                {% if signature_path %}
+                <img src="{{ signature_path }}" style="max-height: 46px; max-width: 160px; margin-bottom: 4px;"><br>
+                {% endif %}
+                <div style="border-top: 1px solid {{ brand_primary_ink }}; padding-top: 4px; font-size: 8pt; font-weight: bold; color: {{ brand_primary_ink }};">
+                    AUTHORIZED PAYROLL SIGNATORY
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="foot-note">{{ legal_notice }}</div>
+</body>
+</html>

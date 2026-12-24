@@ -3,28 +3,99 @@
 <html lang="en" data-bs-theme="light">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/png" href="{% static '1.png' %}">
-    <title>UGC Finance Portal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="{{ pwa_meta.theme_color|default:'#002147' }}">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="{{ pwa_meta.short_name|default:'NanaBill' }}">
+    <link rel="manifest" href="{{ pwa_meta.manifest_url|default:'/manifest.webmanifest' }}" crossorigin="use-credentials">
+    {% if pwa_meta and pwa_meta.has_custom_branding %}
+    <link rel="icon" type="image/png" href="{{ pwa_meta.icon_192_url }}">
+    {% else %}
+    <link rel="icon" type="image/jpeg" href="{% static 'NanaBill_fintech_logo.jpg' %}">
+    {% endif %}
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ pwa_meta.icon_180_url|default:'/pwa/icon/180/any/' }}">
+    <link rel="preload" as="image" href="{% static 'hacker.png' %}?v=2">
+    <title>{{ pwa_meta.name|default:"NanaBill" }} Portal</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
     
-    <style>
+        <style>
         :root {
-            --ugc-navy: #002147 !important;
-            --ugc-gold: #c39b5e !important;
-            --ugc-gold-light: #e5c76d !important;
-            --ugc-gold-dark: #b8962d !important;
+            --ugc-navy: {{ config.primary_color|default:'#002147' }};
+            --ugc-gold: {{ config.secondary_color|default:'#D4AF37' }};
+            --ugc-gold-light: {{ config.secondary_color|default:'#e5c76d' }};
+            --ugc-gold-dark: {{ config.secondary_color|default:'#b8962d' }};
             --sidebar-width: 260px;
             --transition-speed: 0.3s;
         }
 
         [data-bs-theme="dark"] {
-            --body-bg: #0b0f19;
-            --card-bg: #111827;
-            --text-main: #f9fafb;
-            --topbar-bg: rgba(17, 24, 39, 0.8);
+            --body-bg: color-mix(in srgb, var(--brand-primary, #002147) 18%, #070b14);
+            --card-bg: color-mix(in srgb, var(--brand-primary, #002147) 28%, #0d1424);
+            --text-main: #f8fafc;
+            --topbar-bg: color-mix(in srgb, var(--brand-primary, #002147) 34%, rgba(11, 17, 30, 0.88));
+        }
+
+        [data-bs-theme="dark"] .card,
+        [data-bs-theme="dark"] .modal-card {
+            background-color: var(--card-bg) !important;
+            border-color: color-mix(in srgb, var(--brand-secondary-dark-ink, #D4AF37) 28%, transparent) !important;
+            color: var(--text-main) !important;
+        }
+
+        [data-bs-theme="dark"] .top-bar-actions {
+            background: var(--topbar-bg) !important;
+            border-color: color-mix(in srgb, var(--brand-secondary-dark-ink, #D4AF37) 35%, transparent) !important;
+        }
+
+        [data-bs-theme="dark"] .welcome-text small {
+            color: rgba(248, 250, 252, 0.68) !important;
+        }
+
+        /* --- NIGHTTIME FALLING CURRENCY RAIN (₵, €, £, $) --- */
+        #portal-currency-rain {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0;
+            overflow: hidden;
+            transition: opacity 0.8s ease;
+        }
+
+        html[data-bs-theme="dark"] #portal-currency-rain {
+            opacity: 1;
+        }
+
+        .portal-currency-drop {
+            position: absolute;
+            top: -10%;
+            font-weight: 800;
+            color: var(--brand-secondary-dark-ink, #F3D478);
+            text-shadow: 0 0 12px color-mix(in srgb, var(--brand-secondary, #D4AF37) 55%, transparent);
+            user-select: none;
+            animation: portalCurrencyFall var(--fall-duration) linear infinite;
+            animation-delay: var(--fall-delay);
+        }
+
+        @keyframes portalCurrencyFall {
+            0% {
+                transform: translateY(-10vh) rotate(0deg);
+                opacity: 0;
+            }
+            12% {
+                opacity: var(--drop-opacity);
+            }
+            88% {
+                opacity: var(--drop-opacity);
+            }
+            100% {
+                transform: translateY(112vh) rotate(20deg);
+                opacity: 0;
+            }
         }
 
         body { 
@@ -56,27 +127,292 @@
             box-shadow: 0 0 10px rgba(212, 175, 55, 0.5);
         }
 
-        /* --- Back to Top Button Styles --- */
+        /* --- Cedi (₵) Back to Top Button Styles --- */
         #btn-back-to-top {
             position: fixed;
-            bottom: 30px;
-            right: 30px;
+            bottom: 20px;
+            right: 18px;
             display: none;
-            width: 45px;
-            height: 45px;
-            border-radius: 12px;
-            z-index: 2000;
-            background-color: var(--ugc-gold);
-            color: var(--ugc-navy);
-            border: none;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 48px;
+            border-radius: 14px;
+            z-index: 1030;
+            background: linear-gradient(135deg, #9E721E 0%, #D4AF37 30%, #F7E29C 52%, #C59B27 75%, #8A5E10 100%);
+            color: #002147;
+            border: 1.5px solid rgba(255, 255, 255, 0.55);
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease, color 0.3s ease, opacity 0.2s ease;
+            box-shadow: 0 10px 25px rgba(0, 33, 71, 0.25), 0 0 16px rgba(212, 175, 55, 0.35);
+            padding: 0;
+            line-height: 1;
+        }
+
+        #btn-back-to-top .cedi-top-arrow {
+            font-size: 0.68rem;
+            margin-bottom: 1px;
+            transition: transform 0.25s ease;
+        }
+
+        #btn-back-to-top .cedi-top-symbol {
+            font-size: 1.35rem;
+            font-weight: 900;
+            font-family: 'Inter', sans-serif;
+            display: inline-block;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        #btn-back-to-top .cedi-top-symbol.is-swapping {
+            opacity: 0;
+            transform: translateY(-4px) scale(0.8);
         }
 
         #btn-back-to-top:hover {
             transform: translateY(-5px);
-            background-color: var(--ugc-navy);
-            color: var(--ugc-gold);
+            background: #002147 !important;
+            color: #F3D478 !important;
+            border-color: #C59B27 !important;
+            box-shadow: 0 14px 30px rgba(0, 33, 71, 0.38);
+        }
+
+        #btn-back-to-top:hover .cedi-top-arrow {
+            transform: translateY(-2px);
+        }
+
+        /* --- FLOATING BOTTOM-RIGHT WHATSAPP HELP WIDGET (CLEAR OF SIDEBAR & SAVE BAR) --- */
+        .wa-help-dock {
+            position: fixed;
+            bottom: 86px;
+            right: 10px;
+            left: auto;
+            z-index: 1030;
+            display: inline-flex;
+            align-items: center;
+            text-decoration: none;
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Keep floating widgets cleanly out of the way whenever any Bootstrap or custom modal is open */
+        body.modal-open .wa-help-dock,
+        body.modal-open #btn-back-to-top,
+        body.loading-active .wa-help-dock,
+        body.loading-active #btn-back-to-top {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+
+        .wa-help-dock:hover {
+            transform: translateY(-4px);
+        }
+
+        /* Self-contained dark obsidian medallion guarantees high ring-text contrast on any brand color or theme */
+        .wa-help-orb {
+            position: relative;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #001d42 0%, #000d1f 100%);
+            border: 1.5px solid #D4AF37;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 14px rgba(212, 175, 55, 0.28);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* Pulsing Emerald & Gold Aura */
+        .wa-help-pulse {
+            position: absolute;
+            inset: 4px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(37, 211, 102, 0.36) 0%, rgba(212, 175, 55, 0.16) 70%, transparent 100%);
+            animation: waHelpPulse 2.4s ease-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes waHelpPulse {
+            0% { transform: scale(0.92); opacity: 0.95; }
+            70% { transform: scale(1.36); opacity: 0; }
+            100% { transform: scale(1.36); opacity: 0; }
+        }
+
+        /* Rotating Circular "HELP" Text Ring Around Button */
+        .wa-help-ring-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            animation: waRingSpin 14s linear infinite;
+            pointer-events: none;
+        }
+
+        .wa-help-dock:hover .wa-help-ring-svg {
+            animation-duration: 6s;
+        }
+
+        @keyframes waRingSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .wa-help-ring-text {
+            font-size: 8.2px;
+            font-weight: 900;
+            letter-spacing: 1.9px;
+            text-transform: uppercase;
+            fill: #FEF08A !important;
+        }
+
+        /* Center Core Button */
+        .wa-help-core {
+            position: relative;
+            z-index: 3;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            border: 2px solid #D4AF37;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 12px rgba(37, 211, 102, 0.45);
+            transition: box-shadow 0.3s ease, transform 0.3s ease;
+        }
+
+        .wa-help-dock:hover .wa-help-core {
+            transform: scale(1.06);
+            border-color: #FEF08A;
+            box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55), 0 0 18px rgba(37, 211, 102, 0.65);
+        }
+
+        /* Top "HELP" Micro-Badge */
+        .wa-help-top-tag {
+            position: absolute;
+            top: -7px;
+            z-index: 4;
+            background: #001630;
+            color: #FEF08A;
+            border: 1.5px solid #D4AF37;
+            font-size: 0.52rem;
+            font-weight: 900;
+            letter-spacing: 1.4px;
+            padding: 1px 7px;
+            border-radius: 999px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Side Glass Help Pill (Expands Left on Hover/Focus — Zero Click Blocking) */
+        .wa-help-pill {
+            position: absolute;
+            right: calc(100% + 10px);
+            top: 50%;
+            transform: translateY(-50%) translateX(8px);
+            background: #001630;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1.5px solid #D4AF37;
+            border-radius: 13px;
+            padding: 6px 11px;
+            box-shadow: 0 10px 24px rgba(0, 33, 71, 0.35);
+            display: flex;
+            flex-direction: column;
+            line-height: 1.2;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease;
+        }
+
+        .wa-help-dock:hover .wa-help-pill,
+        .wa-help-dock:focus-visible .wa-help-pill {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(-50%) translateX(0);
+        }
+
+        .wa-help-pill-title {
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: #FEF08A;
+            letter-spacing: 0.3px;
+        }
+
+        .wa-help-pill-sub {
+            font-size: 0.61rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.88);
+        }
+
+        /* --- MOBILE & TABLET OPTIMIZATION --- */
+        @media (max-width: 992px) {
+            .wa-help-dock {
+                left: auto;
+                right: 6px;
+                bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+            }
+            .wa-help-orb {
+                width: 52px;
+                height: 52px;
+            }
+            .wa-help-core {
+                width: 28px;
+                height: 28px;
+                font-size: 0.95rem;
+            }
+            .wa-help-ring-text {
+                font-size: 8px;
+                letter-spacing: 1.7px;
+            }
+            .wa-help-pill {
+                display: none;
+            }
+            #btn-back-to-top {
+                right: 12px;
+                bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+                width: 40px;
+                height: 44px;
+                border-radius: 12px;
+            }
+            #btn-back-to-top .cedi-top-symbol {
+                font-size: 1.15rem;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .wa-help-pill {
+                display: none;
+            }
+        }
+
+        /* --- Portal Footer & Wolvatarr Credits --- */
+        .portal-footer {
+            margin-top: 3.5rem;
+            padding: 1.35rem 0 5.5rem;
+            border-top: 1px solid rgba(197, 155, 39, 0.25);
+            font-size: 0.82rem;
+            color: #64748b;
+        }
+
+        [data-bs-theme="dark"] .portal-footer {
+            color: #94a3b8;
+        }
+
+        .dev-credit-link {
+            color: inherit;
+            text-decoration: none;
+            font-weight: 700;
+            transition: color 0.2s ease;
+        }
+
+        .dev-credit-link:hover {
+            color: #C59B27;
         }
 
         #sidebar {
@@ -98,17 +434,53 @@
 
         #content {
             margin-left: var(--sidebar-width);
-            padding: 1.5rem 2rem;
+            padding: 1.5rem 2rem 2rem;
             min-height: 100vh;
             display: block;
         }
 
         .sidebar-header {
+            position: relative;
             padding: 1.5rem 1rem;
             text-align: center;
             flex-shrink: 0;
             background: rgba(0, 0, 0, 0.03);
             border-bottom: 1px solid rgba(0, 33, 71, 0.1);
+        }
+
+        .sidebar-close-btn {
+            display: none;
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1.5px solid rgba(0, 33, 71, 0.25);
+            background: rgba(0, 33, 71, 0.1);
+            color: var(--ugc-navy);
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background 0.18s ease, color 0.18s ease;
+        }
+
+        .sidebar-close-btn:hover {
+            background: var(--ugc-navy);
+            color: #ffffff;
+        }
+
+        .sidebar-logo {
+            width: 72px;
+            height: 72px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 2px solid var(--ugc-navy);
+            background: #ffffff;
+            box-shadow: 0 6px 16px rgba(0, 33, 71, 0.22);
+            display: block;
+            margin: 0 auto 0.65rem;
         }
 
         .sidebar-header i {
@@ -169,7 +541,7 @@
         .no-scrollbar {
             flex-grow: 1;
             overflow-y: auto;
-            padding-bottom: 20px;
+            padding-bottom: 28px;
             scrollbar-width: none;
             -ms-overflow-style: none;
         }
@@ -229,6 +601,115 @@
             box-shadow: 0 8px 30px rgba(0,0,0,0.04);
         }
 
+        .nb-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 1.5rem;
+        }
+        .nb-topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .nb-topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-left: auto;
+        }
+        .nb-topbar-branch-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .nb-hamburger-btn {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 11px;
+            border: 1.5px solid rgba(0, 33, 71, 0.2);
+            background: var(--topbar-bg, rgba(255,255,255,0.92));
+            color: var(--ugc-navy);
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        [data-bs-theme="dark"] .nb-hamburger-btn {
+            color: var(--ugc-gold);
+            border-color: rgba(212, 175, 55, 0.4);
+        }
+
+        @media (max-width: 992px) {
+            .nb-topbar {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+                margin-bottom: 1.15rem;
+            }
+            .nb-topbar-row1 {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                width: 100%;
+            }
+            .nb-hamburger-btn {
+                display: inline-flex;
+            }
+            .welcome-badge {
+                padding: 2px 4px;
+                gap: 9px;
+                min-width: 0;
+            }
+            .welcome-text {
+                min-width: 0;
+            }
+            .welcome-text small {
+                font-size: 0.62rem;
+                white-space: nowrap;
+            }
+            .welcome-text span {
+                font-size: 0.9rem;
+                display: block;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .top-bar-actions {
+                padding: 6px 12px;
+                gap: 11px;
+                border-radius: 12px;
+                flex-shrink: 0;
+            }
+            .nb-topbar-right {
+                display: contents;
+            }
+            .nb-topbar-branch-row {
+                width: 100%;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .nb-topbar-branch-row form {
+                flex: 1;
+                min-width: 0;
+            }
+            .nb-topbar-branch-row select {
+                min-width: 0 !important;
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+            #nbCopilotOpenBtn {
+                flex-shrink: 0;
+                height: 36px;
+            }
+        }
+
         #logoutModal, #universalDeleteModal {
             position: fixed;
             top: 0;
@@ -275,9 +756,24 @@
         }
 
         @media (max-width: 992px) {
-            #sidebar { left: -260px; }
-            #sidebar.active { left: 0; }
-            #content { margin-left: 0; }
+            #sidebar {
+                left: -260px;
+                z-index: 1045;
+            }
+            #sidebar.active {
+                left: 0;
+                box-shadow: 12px 0 40px rgba(0, 0, 0, 0.45);
+            }
+            .sidebar-close-btn {
+                display: inline-flex;
+            }
+            #content {
+                margin-left: 0;
+                padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+            }
+            .portal-footer {
+                padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+            }
         }
 
         html, body {
@@ -297,7 +793,7 @@
             align-items: center;
             justify-content: center;
             z-index: 10000;
-            transition: opacity 0.8s ease, visibility 0.8s;
+            transition: opacity 0.35s ease, visibility 0.35s;
         }
 
         .loader-shield {
@@ -309,8 +805,11 @@
 
         /* --- GLOWING LOGO ANIMATION --- */
         .glowing-logo {
-            width: 180px; /* Increased Size */
-            height: auto;
+            width: 160px;
+            height: 160px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 2px solid rgba(197, 155, 39, 0.45);
             filter: drop-shadow(0 0 10px rgba(195, 155, 94, 0.2));
             animation: logo-glow 2s infinite ease-in-out;
         }
@@ -328,33 +827,1341 @@
         .loading-active {
             overflow: hidden !important;
         }
+
+        /* --- GOD-MODE FLOATING NOTIFICATION HUD (GLOBAL ACROSS ALL PAGES) --- */
+        #godmode-toast-stack {
+            position: fixed;
+            top: 22px;
+            right: 22px;
+            z-index: 10050;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: min(410px, calc(100vw - 28px));
+            pointer-events: none;
+        }
+
+        .gm-toast {
+            position: relative;
+            pointer-events: auto;
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 15px 16px 17px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, rgba(6, 14, 30, 0.94) 0%, rgba(12, 24, 48, 0.96) 100%);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(212, 175, 55, 0.42);
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.42), 0 0 26px rgba(212, 175, 55, 0.16);
+            color: #F8FAFC;
+            overflow: hidden;
+            animation: gmToastIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            transition: transform 0.32s ease, opacity 0.32s ease;
+        }
+
+        .gm-toast.gm-toast-exit {
+            opacity: 0;
+            transform: translateX(36px) scale(0.96);
+        }
+
+        .gm-toast-icon {
+            width: 40px;
+            height: 40px;
+            min-width: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.05rem;
+            border: 1px solid transparent;
+        }
+
+        .gm-toast--success {
+            border-color: rgba(16, 185, 129, 0.55);
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.42), 0 0 28px rgba(16, 185, 129, 0.18);
+        }
+        .gm-toast--success .gm-toast-icon {
+            background: rgba(16, 185, 129, 0.16);
+            border-color: rgba(16, 185, 129, 0.45);
+            color: #34D399;
+        }
+        .gm-toast--success .gm-toast-bar { background: linear-gradient(90deg, #10B981, #34D399); }
+
+        .gm-toast--error {
+            border-color: rgba(244, 63, 94, 0.58);
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.42), 0 0 28px rgba(244, 63, 94, 0.2);
+        }
+        .gm-toast--error .gm-toast-icon {
+            background: rgba(244, 63, 94, 0.16);
+            border-color: rgba(244, 63, 94, 0.45);
+            color: #FB7185;
+        }
+        .gm-toast--error .gm-toast-bar { background: linear-gradient(90deg, #E11D48, #FB7185); }
+
+        .gm-toast--warning {
+            border-color: rgba(212, 175, 55, 0.65);
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.42), 0 0 28px rgba(212, 175, 55, 0.22);
+        }
+        .gm-toast--warning .gm-toast-icon {
+            background: rgba(212, 175, 55, 0.16);
+            border-color: rgba(212, 175, 55, 0.48);
+            color: #F3D478;
+        }
+        .gm-toast--warning .gm-toast-bar { background: linear-gradient(90deg, #C59B27, #F3D478); }
+
+        .gm-toast--info .gm-toast-icon {
+            background: rgba(56, 189, 248, 0.16);
+            border-color: rgba(56, 189, 248, 0.45);
+            color: #38BDF8;
+        }
+        .gm-toast--info .gm-toast-bar { background: linear-gradient(90deg, #0284C7, #38BDF8); }
+
+        .gm-toast-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .gm-toast-kicker {
+            font-size: 0.62rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.6px;
+            color: #F3D478;
+            margin-bottom: 3px;
+        }
+
+        .gm-toast-msg {
+            font-size: 0.84rem;
+            font-weight: 600;
+            line-height: 1.42;
+            color: #F8FAFC;
+            margin: 0;
+            word-break: break-word;
+        }
+
+        .gm-toast-close {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: rgba(248, 250, 252, 0.78);
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+        }
+
+        .gm-toast-close:hover {
+            background: rgba(255, 255, 255, 0.16);
+            color: #FFFFFF;
+        }
+
+        .gm-toast-progress {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .gm-toast-bar {
+            height: 100%;
+            width: 100%;
+            transform-origin: left center;
+            animation: gmToastCountdown 5s linear forwards;
+        }
+
+        .gm-toast:hover .gm-toast-bar {
+            animation-play-state: paused;
+        }
+
+        @keyframes gmToastIn {
+            from { opacity: 0; transform: translateX(36px) scale(0.95); }
+            to { opacity: 1; transform: translateX(0) scale(1); }
+        }
+
+        @keyframes gmToastCountdown {
+            from { transform: scaleX(1); }
+            to { transform: scaleX(0); }
+        }
+
+        /* --- GLOBAL LIVE VAULT DISPATCH MODAL (ALL PAGES) --- */
+        .global-dispatch-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 10040;
+            background: rgba(0, 11, 24, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+            animation: globalDispatchFadeIn 0.25s ease-out;
+        }
+
+        @keyframes globalDispatchFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .global-dispatch-card {
+            width: 100%;
+            max-width: 410px;
+            background: linear-gradient(145deg, #001630 0%, #000b18 100%);
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            border-radius: 24px;
+            padding: 2.25rem 1.75rem;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), 0 0 35px rgba(212, 175, 55, 0.18);
+            color: #ffffff;
+        }
+
+        .global-dispatch-ring-wrapper {
+            position: relative;
+            width: 96px;
+            height: 96px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .global-dispatch-spinner-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .global-dispatch-ring-track {
+            fill: none;
+            stroke: rgba(212, 175, 55, 0.16);
+            stroke-width: 5;
+        }
+
+        .global-dispatch-ring-progress {
+            fill: none;
+            stroke: #D4AF37;
+            stroke-width: 5;
+            stroke-linecap: round;
+            stroke-dasharray: 276;
+            stroke-dashoffset: 190;
+            animation: globalDispatchSpin 1.15s linear infinite;
+        }
+
+        @keyframes globalDispatchSpin {
+            0% { transform: rotate(0deg); transform-origin: 50% 50%; }
+            100% { transform: rotate(360deg); transform-origin: 50% 50%; }
+        }
+
+        .global-dispatch-logo-circle {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #ffffff;
+            border: 2px solid rgba(212, 175, 55, 0.65);
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+        }
+
+        .global-dispatch-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: #F3D478;
+            background: rgba(212, 175, 55, 0.12);
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            padding: 4px 12px;
+            border-radius: 999px;
+        }
+
+        .global-dispatch-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #D4AF37;
+            animation: globalDispatchPulse 1s infinite alternate;
+        }
+
+        @keyframes globalDispatchPulse {
+            from { opacity: 0.3; transform: scale(0.85); }
+            to { opacity: 1; transform: scale(1.2); }
+        }
+
+        .global-dispatch-timer-box {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(212, 175, 55, 0.28);
+            border-radius: 14px;
+            padding: 0.6rem 1.75rem;
+        }
+
+        .global-dispatch-timer-label {
+            font-size: 0.6rem;
+            font-weight: 800;
+            letter-spacing: 1.8px;
+            color: rgba(243, 212, 120, 0.78);
+        }
+
+        .global-dispatch-timer-value {
+            font-size: 1.85rem;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            color: #F3D478;
+            line-height: 1.2;
+            text-shadow: 0 0 15px rgba(212, 175, 55, 0.4);
+        }
+
+        .global-dispatch-timer-value.completed {
+            color: #10b981;
+            text-shadow: 0 0 15px rgba(16, 185, 129, 0.45);
+        }
+
+        .global-dispatch-shimmer-track {
+            width: 100%;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .global-dispatch-shimmer-bar {
+            width: 45%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, #D4AF37, #f5d77f, transparent);
+            border-radius: 999px;
+            animation: globalDispatchShimmer 1.2s ease-in-out infinite;
+        }
+
+        .global-dispatch-shimmer-bar.completed {
+            width: 100%;
+            animation: none;
+            background: #10b981;
+        }
+
+        @keyframes globalDispatchShimmer {
+            0% { transform: translateX(-120%); }
+            100% { transform: translateX(260%); }
+        }
+
+        /* --- HIGH-ATTENTION ANIMATED "HOW IT WORKS" GUIDE BUTTONS (GLOBAL REUSABLE) --- */
+        .nb-guide-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 0.48rem 1.05rem;
+            border-radius: 999px;
+            border: 1.5px solid #D4AF37 !important;
+            background: linear-gradient(135deg, #001c3d 0%, #002b5c 52%, #00142c 100%) !important;
+            color: #FEF08A !important;
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.35px;
+            cursor: pointer;
+            overflow: hidden;
+            isolation: isolate;
+            text-decoration: none;
+            box-shadow: 0 6px 20px rgba(0, 33, 71, 0.28), 0 0 0 0 rgba(212, 175, 55, 0.65);
+            animation: nbGuideHalo 2.2s ease-out infinite;
+            transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, filter 0.22s ease;
+        }
+
+        .nb-guide-btn::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -130%;
+            width: 75%;
+            height: 100%;
+            background: linear-gradient(110deg, transparent 10%, rgba(254, 240, 138, 0.38) 50%, transparent 90%);
+            transform: skewX(-22deg);
+            animation: nbGuideSweep 2.9s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .nb-guide-btn:hover {
+            transform: translateY(-2px) scale(1.03);
+            filter: brightness(1.08);
+            color: #FFFFFF !important;
+            box-shadow: 0 12px 28px rgba(0, 33, 71, 0.42), 0 0 22px rgba(212, 175, 55, 0.55);
+        }
+
+        .nb-guide-btn:active {
+            transform: translateY(0) scale(0.99);
+        }
+
+        .nb-guide-btn > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        .nb-guide-btn--sm {
+            padding: 0.28rem 0.78rem;
+            font-size: 0.69rem;
+            gap: 6px;
+        }
+
+        .nb-guide-btn--gold {
+            background: linear-gradient(135deg, #f3d478 0%, #D4AF37 55%, #b88c1e 100%) !important;
+            color: #00142c !important;
+            border-color: #FEF08A !important;
+        }
+
+        .nb-guide-btn--gold:hover {
+            color: #00142c !important;
+        }
+
+        .nb-guide-beacon {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #34D399;
+            box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.85);
+            flex-shrink: 0;
+            animation: nbGuideBeacon 1.6s ease-out infinite;
+        }
+
+        .nb-guide-btn--gold .nb-guide-beacon {
+            background: #00142c;
+            box-shadow: 0 0 0 0 rgba(0, 20, 44, 0.65);
+        }
+
+        .nb-guide-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            animation: nbGuideIconFloat 2.1s ease-in-out infinite;
+        }
+
+        @keyframes nbGuideHalo {
+            0% { box-shadow: 0 6px 20px rgba(0, 33, 71, 0.28), 0 0 0 0 rgba(212, 175, 55, 0.72); }
+            70% { box-shadow: 0 6px 20px rgba(0, 33, 71, 0.28), 0 0 0 11px rgba(212, 175, 55, 0); }
+            100% { box-shadow: 0 6px 20px rgba(0, 33, 71, 0.28), 0 0 0 0 rgba(212, 175, 55, 0); }
+        }
+
+        @keyframes nbGuideSweep {
+            0%, 15% { left: -130%; }
+            55%, 100% { left: 155%; }
+        }
+
+        @keyframes nbGuideBeacon {
+            0% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.85); }
+            70% { transform: scale(1.1); box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+            100% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+        }
+
+        @keyframes nbGuideIconFloat {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            35% { transform: translateY(-2px) rotate(-10deg); }
+            65% { transform: translateY(-1px) rotate(10deg); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .nb-guide-btn,
+            .nb-guide-btn::before,
+            .nb-guide-beacon,
+            .nb-guide-icon {
+                animation: none !important;
+            }
+        }
+
+        /* --- GLOBAL INTERACTIVE FEATURE GUIDE MODAL --- */
+        #nbFeatureGuideModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 10055;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            background: rgba(0, 8, 22, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            opacity: 0;
+            transition: opacity 0.24s ease;
+        }
+
+        #nbFeatureGuideModal.is-open {
+            display: flex !important;
+            opacity: 1;
+        }
+
+        .nb-guide-dialog {
+            position: relative;
+            width: min(760px, 96vw);
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-radius: 24px;
+            background: linear-gradient(155deg, #06152c 0%, #030a17 100%);
+            border: 1.5px solid rgba(212, 175, 55, 0.5);
+            box-shadow: 0 34px 80px rgba(0, 0, 0, 0.78), 0 0 42px rgba(212, 175, 55, 0.18);
+            color: #F8FAFC;
+            transform: translateY(14px) scale(0.97);
+            transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        #nbFeatureGuideModal.is-open .nb-guide-dialog {
+            transform: translateY(0) scale(1);
+        }
+
+        .nb-guide-header {
+            padding: 1.25rem 1.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid rgba(212, 175, 55, 0.24);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .nb-guide-body {
+            padding: 1.35rem 1.5rem;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .nb-guide-footer {
+            padding: 1rem 1.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-top: 1px solid rgba(212, 175, 55, 0.2);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .nb-guide-status-strip {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 0.8rem 1rem;
+            border-radius: 14px;
+            background: rgba(212, 175, 55, 0.09);
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            margin-bottom: 1.15rem;
+        }
+
+        .nb-guide-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 0.9rem 1rem;
+            border-radius: 15px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            margin-bottom: 0.75rem;
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .nb-guide-step:hover {
+            border-color: rgba(212, 175, 55, 0.45);
+            background: rgba(212, 175, 55, 0.05);
+        }
+
+        .nb-guide-step-num {
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #f3d478 0%, #D4AF37 100%);
+            color: #00142c;
+            box-shadow: 0 6px 14px rgba(212, 175, 55, 0.28);
+        }
+
+        .nb-guide-split-card {
+            height: 100%;
+            padding: 0.9rem 1rem;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .nb-guide-callout {
+            padding: 0.9rem 1rem;
+            border-radius: 14px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.38);
+            margin-top: 0.9rem;
+        }
+
+        /* --- INSTANT ONE-TAP WHATSAPP HANDOFF MODAL --- */
+        #nbWaHandoffModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 10052;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            background: rgba(2, 8, 20, 0.82);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            opacity: 0;
+            transition: opacity 0.24s ease;
+        }
+        #nbWaHandoffModal.is-open {
+            display: flex !important;
+            opacity: 1;
+        }
+        .nb-wa-handoff-dialog {
+            position: relative;
+            width: min(560px, 96vw);
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-radius: 24px;
+            background: linear-gradient(155deg, #06172d 0%, #030b17 100%);
+            border: 1.5px solid rgba(37, 211, 102, 0.55);
+            box-shadow: 0 32px 76px rgba(0, 0, 0, 0.78), 0 0 38px rgba(37, 211, 102, 0.16);
+            color: #F8FAFC;
+            transform: translateY(16px) scale(0.97);
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #nbWaHandoffModal.is-open .nb-wa-handoff-dialog {
+            transform: translateY(0) scale(1);
+        }
+        .nb-wa-handoff-header {
+            padding: 1.2rem 1.4rem;
+            background: rgba(37, 211, 102, 0.06);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .nb-wa-handoff-body {
+            padding: 1.2rem 1.4rem;
+            overflow-y: auto;
+            flex: 1;
+        }
+        .nb-wa-handoff-textarea {
+            width: 100%;
+            min-height: 190px;
+            border-radius: 14px;
+            padding: 0.85rem 1rem;
+            background: #081222 !important;
+            color: #F1F5F9 !important;
+            border: 1px solid rgba(212, 175, 55, 0.32) !important;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.76rem;
+            line-height: 1.55;
+            resize: vertical;
+        }
+        .nb-wa-handoff-textarea:focus {
+            outline: none;
+            border-color: #25D366 !important;
+            box-shadow: 0 0 0 3px rgba(37, 211, 102, 0.22);
+        }
+        .nb-wa-handoff-footer {
+            padding: 1rem 1.4rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-top: 1px solid rgba(255, 255, 255, 0.09);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .nb-wa-handoff-send-btn {
+            background: linear-gradient(135deg, #25D366 0%, #16A34A 100%) !important;
+            color: #FFFFFF !important;
+            border: none !important;
+            border-radius: 999px;
+            padding: 0.62rem 1.35rem;
+            font-size: 0.8rem;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            box-shadow: 0 10px 24px rgba(37, 211, 102, 0.36);
+            transition: transform 0.18s ease, filter 0.18s ease;
+        }
+        .nb-wa-handoff-send-btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.06);
+        }
+
+        /* ----------------------------------------------------
+           In-Flow Bottom-Center Clickable Wolvatarr Active Intercept Badge
+        ---------------------------------------------------- */
+        .wolvatarr-bottom-badge-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            margin: 3rem auto 1.5rem;
+            padding: 0 1rem;
+        }
+
+        .wolvatarr-trust-badge {
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+            display: inline-flex;
+            align-items: center;
+            gap: 11px;
+            background: linear-gradient(180deg, #1a0407 0%, #070102 100%);
+            border: 1.5px solid #EF4444;
+            border-radius: 9999px;
+            padding: 5px 8px 5px 6px;
+            text-decoration: none !important;
+            box-shadow: 0 0 22px rgba(239, 68, 68, 0.45), 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(239, 68, 68, 0.65);
+            user-select: none;
+            cursor: pointer;
+            animation: wolvatarrBadgePulse 2.6s ease-out infinite;
+            transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+        }
+
+        .wolvatarr-trust-badge::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -135%;
+            width: 72%;
+            height: 100%;
+            background: linear-gradient(110deg, transparent 15%, rgba(254, 202, 202, 0.26) 50%, transparent 85%);
+            transform: skewX(-22deg);
+            animation: wolvatarrBadgeSweep 3.4s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .wolvatarr-trust-badge > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        .wolvatarr-trust-badge:hover {
+            transform: translateY(-3px) scale(1.02);
+            border-color: #F87171;
+            box-shadow: 0 0 34px rgba(239, 68, 68, 0.8), 0 14px 32px rgba(0, 0, 0, 0.72);
+        }
+
+        .wolvatarr-trust-badge:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .wolvatarr-trust-badge:focus-visible {
+            outline: 2.5px solid #FCA5A5;
+            outline-offset: 4px;
+        }
+
+        .wolvatarr-badge-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 1.5px solid #EF4444;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.75);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            background: #000000;
+        }
+
+        .wolvatarr-badge-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .wolvatarr-badge-text {
+            font-size: 0.86rem;
+            font-weight: 800;
+            letter-spacing: -0.2px;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: baseline;
+            gap: 5px;
+        }
+
+        .wolvatarr-text-prefix {
+            color: #FFFFFF;
+            font-weight: 800;
+        }
+
+        .wolvatarr-text-brand {
+            color: #EF4444;
+            font-weight: 900;
+            letter-spacing: 0.2px;
+            text-shadow: 0 0 10px rgba(239, 68, 68, 0.55);
+        }
+
+        .wolvatarr-text-tm {
+            color: #EF4444;
+            font-size: 0.62em;
+            font-weight: 900;
+            margin-left: 1px;
+        }
+
+        .wolvatarr-badge-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            background: linear-gradient(135deg, #EF4444 0%, #B91C1C 100%);
+            color: #FFFFFF;
+            font-size: 0.69rem;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            border: 1px solid rgba(254, 202, 202, 0.45);
+            box-shadow: 0 0 14px rgba(239, 68, 68, 0.55);
+            transition: background 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .wolvatarr-badge-cta i {
+            font-size: 0.68rem;
+            transition: transform 0.22s ease;
+        }
+
+        .wolvatarr-trust-badge:hover .wolvatarr-badge-cta {
+            background: linear-gradient(135deg, #F87171 0%, #DC2626 100%);
+            box-shadow: 0 0 18px rgba(248, 113, 113, 0.85);
+        }
+
+        .wolvatarr-trust-badge:hover .wolvatarr-badge-cta i {
+            transform: translate(2px, -2px);
+        }
+
+        @keyframes wolvatarrBadgePulse {
+            0% {
+                box-shadow: 0 0 22px rgba(239, 68, 68, 0.45), 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(239, 68, 68, 0.72);
+            }
+            70% {
+                box-shadow: 0 0 22px rgba(239, 68, 68, 0.45), 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 10px rgba(239, 68, 68, 0);
+            }
+            100% {
+                box-shadow: 0 0 22px rgba(239, 68, 68, 0.45), 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(239, 68, 68, 0);
+            }
+        }
+
+        @keyframes wolvatarrBadgeSweep {
+            0%, 18% { left: -135%; }
+            55%, 100% { left: 155%; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .wolvatarr-trust-badge,
+            .wolvatarr-trust-badge::before {
+                animation: none !important;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .wolvatarr-bottom-badge-wrapper {
+                margin: 2rem auto 1rem;
+            }
+            .wolvatarr-trust-badge {
+                padding: 4px 6px 4px 5px;
+                gap: 8px;
+                max-width: 100%;
+                flex-wrap: wrap;
+                justify-content: center;
+                border-radius: 20px;
+            }
+            .wolvatarr-badge-avatar {
+                width: 28px;
+                height: 28px;
+            }
+            .wolvatarr-badge-text {
+                font-size: 0.75rem;
+            }
+            .wolvatarr-badge-cta {
+                padding: 4px 10px;
+                font-size: 0.64rem;
+            }
+        }
+
+        /* --- PWA INSTALL BANNER, SIDEBAR CTA & IOS MODAL (PURE CSS) --- */
+        .nb-pwa-sidebar-wrap {
+            display: none;
+            flex-shrink: 0;
+            padding: 0.75rem 1rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+            border-top: 1px solid rgba(0, 33, 71, 0.14);
+            background: rgba(0, 33, 71, 0.06);
+        }
+        .nb-pwa-sidebar-wrap.is-visible {
+            display: block;
+        }
+        .nb-pwa-sidebar-btn {
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 0.64rem 0.9rem;
+            border-radius: 10px;
+            border: 1.5px solid #D4AF37 !important;
+            background: #001a3a !important;
+            color: #FEF08A !important;
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(0, 20, 44, 0.24);
+            transition: transform 0.18s ease, filter 0.18s ease;
+        }
+        .nb-pwa-sidebar-btn:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.08);
+        }
+
+        .nb-pwa-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 0 0 1.15rem;
+            padding: 0.72rem 0.95rem;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #06152c 0%, #0b2447 60%, #030b1a 100%);
+            border: 1.5px solid rgba(212, 175, 55, 0.5);
+            box-shadow: 0 12px 28px rgba(2, 10, 26, 0.2);
+            color: #F8FAFC;
+        }
+        .nb-pwa-banner.is-visible {
+            display: flex;
+        }
+        .nb-pwa-banner-left {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-width: 0;
+        }
+        .nb-pwa-banner-icon {
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
+            border-radius: 10px;
+            object-fit: cover;
+            border: 1.5px solid #D4AF37;
+            background: #FFFFFF;
+        }
+        .nb-pwa-banner-copy {
+            min-width: 0;
+        }
+        .nb-pwa-banner-title {
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: #FFFFFF;
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .nb-pwa-banner-sub {
+            font-size: 0.7rem;
+            color: #CBD5E1;
+            line-height: 1.3;
+        }
+        .nb-pwa-banner-actions {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-shrink: 0;
+        }
+        .nb-pwa-banner-install {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0.48rem 0.95rem;
+            border: none;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #f7e29c 0%, #D4AF37 100%);
+            color: #030a17;
+            font-family: inherit;
+            font-size: 0.74rem;
+            font-weight: 900;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .nb-pwa-banner-dismiss {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.08);
+            color: #CBD5E1;
+            font-size: 0.95rem;
+            line-height: 1;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        @media (max-width: 576px) {
+            .nb-pwa-banner {
+                padding: 0.65rem 0.75rem;
+                gap: 8px;
+            }
+            .nb-pwa-banner-icon {
+                width: 34px;
+                height: 34px;
+                min-width: 34px;
+            }
+            .nb-pwa-banner-title {
+                font-size: 0.76rem;
+            }
+            .nb-pwa-banner-sub {
+                font-size: 0.64rem;
+            }
+            .nb-pwa-banner-install {
+                padding: 0.42rem 0.78rem;
+                font-size: 0.7rem;
+            }
+        }
+
+        .nb-pwa-ios-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 10075;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 1rem;
+            background: rgba(2, 8, 22, 0.8);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .nb-pwa-ios-modal.is-open {
+            display: flex;
+        }
+        .nb-pwa-ios-card {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 22px;
+            padding: 1.5rem 1.35rem;
+            background: linear-gradient(155deg, #06152c 0%, #030a17 100%);
+            border: 1.5px solid rgba(212, 175, 55, 0.55);
+            color: #F8FAFC;
+            box-shadow: 0 28px 65px rgba(0, 0, 0, 0.72);
+            margin-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        .nb-pwa-ios-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 1rem;
+        }
+        .nb-pwa-ios-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .nb-pwa-ios-brand img {
+            width: 42px;
+            height: 42px;
+            border-radius: 11px;
+            object-fit: cover;
+            border: 1.5px solid #D4AF37;
+            flex-shrink: 0;
+        }
+        .nb-pwa-ios-brand h3 {
+            margin: 0;
+            font-size: 0.96rem;
+            font-weight: 800;
+            color: #FFFFFF;
+        }
+        .nb-pwa-ios-brand span {
+            display: block;
+            font-size: 0.7rem;
+            color: #F3D478;
+            font-weight: 700;
+        }
+        .nb-pwa-ios-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.08);
+            color: #F8FAFC;
+            font-size: 1rem;
+            line-height: 1;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .nb-pwa-ios-steps {
+            list-style: none;
+            margin: 0 0 1.15rem;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+        .nb-pwa-ios-steps li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0.65rem 0.75rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.045);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            font-size: 0.8rem;
+            line-height: 1.4;
+            color: #E2E8F0;
+        }
+        .nb-pwa-ios-num {
+            width: 24px;
+            height: 24px;
+            min-width: 24px;
+            border-radius: 7px;
+            background: linear-gradient(135deg, #f3d478 0%, #D4AF37 100%);
+            color: #030a17;
+            font-size: 0.72rem;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .nb-pwa-ios-note {
+            display: none;
+            margin: 0 0 1rem;
+            padding: 0.6rem 0.75rem;
+            border-radius: 10px;
+            background: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            color: #FDE68A;
+            font-size: 0.74rem;
+            line-height: 1.45;
+        }
+        .nb-pwa-ios-note.is-visible {
+            display: block;
+        }
+        .nb-pwa-ios-done {
+            width: 100%;
+            padding: 0.72rem 1rem;
+            border: none;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #f3d478 0%, #D4AF37 100%);
+            color: #030a17;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        @media (min-width: 576px) {
+            .nb-pwa-ios-modal {
+                align-items: center;
+            }
+        }
     </style>
+    <link rel="stylesheet" href="{% static 'css/global_theme.css' %}?v=6">
+    <script>
+        (function() {
+            const p = ("{{ config.primary_color|default:'#002147'|escapejs }}" || "#002147").toUpperCase();
+            const s = ("{{ config.secondary_color|default:'#D4AF37'|escapejs }}" || "#D4AF37").toUpperCase();
+            const isCustom = (p !== "#002147") || (s !== "#D4AF37" && s !== "#C59B27");
+
+            function wcagLum(hex) {
+                const h = (hex || '').replace('#', '');
+                if (h.length !== 6) return 0.2;
+                const vals = [0, 2, 4].map(i => {
+                    const c = parseInt(h.slice(i, i + 2), 16) / 255;
+                    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+                });
+                return 0.2126 * vals[0] + 0.7152 * vals[1] + 0.0722 * vals[2];
+            }
+
+            function contrastRatio(c1, c2) {
+                const l1 = wcagLum(c1), l2 = wcagLum(c2);
+                const hi = Math.max(l1, l2), lo = Math.min(l1, l2);
+                return (hi + 0.05) / (lo + 0.05);
+            }
+
+            function ensureContrast(fgHex, bgHex, minRatio) {
+                if (contrastRatio(fgHex, bgHex) >= minRatio) return fgHex.toUpperCase();
+                const bgIsLight = wcagLum(bgHex) > 0.179;
+                const target = bgIsLight ? [10, 15, 28] : [255, 255, 255];
+                const h = fgHex.replace('#', '');
+                if (h.length !== 6) return bgIsLight ? '#0F172A' : '#FFFFFF';
+                const r0 = parseInt(h.slice(0, 2), 16);
+                const g0 = parseInt(h.slice(2, 4), 16);
+                const b0 = parseInt(h.slice(4, 6), 16);
+                for (let step = 1; step <= 44; step++) {
+                    const t = step / 44;
+                    const r = Math.round(r0 + (target[0] - r0) * t);
+                    const g = Math.round(g0 + (target[1] - g0) * t);
+                    const b = Math.round(b0 + (target[2] - b0) * t);
+                    const cand = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+                    if (contrastRatio(cand, bgHex) >= minRatio) return cand;
+                }
+                return bgIsLight ? '#0F172A' : '#FFFFFF';
+            }
+
+            window.applyPortalBrandColors = function(primaryHex, secondaryHex, forceCustom) {
+                const root = document.documentElement;
+                const pText = wcagLum(primaryHex) > 0.179 ? '#0F172A' : '#FFFFFF';
+                const sText = wcagLum(secondaryHex) > 0.179 ? '#0F172A' : '#FFFFFF';
+                const pInk = ensureContrast(primaryHex, '#FFFFFF', 5.0);
+                const sInk = ensureContrast(secondaryHex, '#FFFFFF', 4.8);
+                const pDarkInk = ensureContrast(primaryHex, '#0B0F19', 5.0);
+                const sDarkInk = ensureContrast(secondaryHex, '#0B0F19', 4.8);
+
+                root.style.setProperty('--brand-primary', primaryHex);
+                root.style.setProperty('--brand-secondary', secondaryHex);
+                root.style.setProperty('--brand-primary-text', pText);
+                root.style.setProperty('--brand-secondary-text', sText);
+                root.style.setProperty('--brand-primary-ink', pInk);
+                root.style.setProperty('--brand-secondary-ink', sInk);
+                root.style.setProperty('--brand-primary-dark-ink', pDarkInk);
+                root.style.setProperty('--brand-secondary-dark-ink', sDarkInk);
+
+                root.style.setProperty('--ugc-navy', primaryHex);
+                root.style.setProperty('--ugc-gold', secondaryHex);
+                root.style.setProperty('--brand-gold', secondaryHex);
+                root.style.setProperty('--color-navy', pInk);
+                root.style.setProperty('--text-student', pInk);
+
+                const customActive = typeof forceCustom === 'boolean'
+                    ? forceCustom
+                    : ((primaryHex.toUpperCase() !== '#002147') || (secondaryHex.toUpperCase() !== '#D4AF37' && secondaryHex.toUpperCase() !== '#C59B27'));
+
+                if (customActive) {
+                    root.setAttribute('data-custom-brand', 'true');
+                } else {
+                    root.removeAttribute('data-custom-brand');
+                }
+
+                if (typeof window.enforcePortalContrast === 'function') {
+                    requestAnimationFrame(() => window.enforcePortalContrast());
+                }
+            };
+
+            window.applyPortalBrandColors(p, s, isCustom);
+            document.addEventListener('DOMContentLoaded', () => window.applyPortalBrandColors(p, s, isCustom));
+            window.addEventListener('pageshow', () => window.applyPortalBrandColors(p, s, isCustom));
+        })();
+    </script>
 </head>
 <body class="loading-active">
 
 <div id="royal-loader">
     <div class="relative">
         <div class="loader-shield">
-            <img src="{% static '1.png' %}" alt="Logo" class="mb-4 d-block mx-auto glowing-logo">
-            <h1 style="color: #002147; font-family: serif; letter-spacing: 0.3em; font-weight: bold; font-size: 1.4rem; text-transform: uppercase; margin: 0;">UGC Finance</h1>
+            <img src="{% if config.logo %}{{ config.logo.url }}{% else %}{% static 'NanaBill_fintech_logo.jpg' %}{% endif %}" alt="Logo" class="mb-4 d-block mx-auto glowing-logo">
+            <h1 style="color: #002147; font-family: serif; letter-spacing: 0.3em; font-weight: bold; font-size: 1.4rem; text-transform: uppercase; margin: 0;">{{ config.institution_name|default:"NanaBill" }}</h1>
         </div>
     </div>
     <div class="mt-5 text-center">
         <p style="color: #002147; font-family: serif; font-style: italic; letter-spacing: 0.1em; font-size: 0.9rem;" class="animate-pulse">Accessing the Vault...</p>
         <div style="width: 200px; height: 2px; background: rgba(0,33,71,0.1); border-radius: 10px; overflow: hidden; margin: 0 auto;">
-            <div id="loader-progress" style="width: 0%; height: 100%; background: #002147; transition: width 3s linear;"></div>
+            <div id="loader-progress" style="width: 0%; height: 100%; background: #002147; transition: width 1.1s linear;"></div>
         </div>
     </div>
 </div>
+<script>
+    (function() {
+        var bar = document.getElementById('loader-progress');
+        var loader = document.getElementById('royal-loader');
+        setTimeout(function() { if (bar) bar.style.width = '100%'; }, 60);
+        setTimeout(function() {
+            if (loader && loader.style.display !== 'none') {
+                loader.style.opacity = '0';
+                setTimeout(function() {
+                    loader.style.display = 'none';
+                    document.body.classList.remove('loading-active');
+                }, 350);
+            }
+        }, 1400);
+    })();
+</script>
 
 <div class="scroll-progress-container no-print">
     <div class="scroll-progress-bar" id="scrollIndicator"></div>
 </div>
 
+<!-- GLOBAL AMBIENT BRAND GRADIENT ORBS (ALL PAGES) -->
+<div class="portal-ambient-layer no-print" aria-hidden="true">
+    <div class="portal-ambient-orb portal-orb-1"></div>
+    <div class="portal-ambient-orb portal-orb-2"></div>
+</div>
+
+<!-- NIGHTTIME FALLING CURRENCY RAIN LAYER -->
+<div id="portal-currency-rain" class="no-print" aria-hidden="true"></div>
+
+<!-- GOD-MODE FLOATING NOTIFICATION HUD (GLOBAL) -->
+{% if messages %}
+<div id="godmode-toast-stack" class="no-print" role="status" aria-live="polite">
+    {% for message in messages %}
+    <div class="gm-toast {% if 'error' in message.tags or 'danger' in message.tags %}gm-toast--error{% elif 'warning' in message.tags %}gm-toast--warning{% elif 'success' in message.tags %}gm-toast--success{% else %}gm-toast--info{% endif %}" data-gm-toast>
+        <div class="gm-toast-icon">
+            {% if 'error' in message.tags or 'danger' in message.tags %}
+                <i class="fas fa-shield-exclamation"></i>
+            {% elif 'warning' in message.tags %}
+                <i class="fas fa-triangle-exclamation"></i>
+            {% elif 'success' in message.tags %}
+                <i class="fas fa-check-double"></i>
+            {% else %}
+                <i class="fas fa-sparkles"></i>
+            {% endif %}
+        </div>
+        <div class="gm-toast-body">
+            <div class="gm-toast-kicker">
+                {% if 'error' in message.tags or 'danger' in message.tags %}
+                    System Alert
+                {% elif 'warning' in message.tags %}
+                    Notice
+                {% elif 'success' in message.tags %}
+                    Confirmed
+                {% else %}
+                    Portal Update
+                {% endif %}
+            </div>
+            <p class="gm-toast-msg">{{ message }}</p>
+        </div>
+        <button type="button" class="gm-toast-close" onclick="dismissGodModeToast(this.closest('.gm-toast'))" aria-label="Dismiss notification">
+            <i class="fas fa-times"></i>
+        </button>
+        <div class="gm-toast-progress"><div class="gm-toast-bar"></div></div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
 <nav id="sidebar">
     <div class="sidebar-header">
-        <i>GHS</i>
-        <h5 class="mb-0 tracking-widest text-uppercase">{{ config.school_name|default:"UGC FINANCE" }}</h5>
+        <button type="button"
+                id="sidebarCloseBtn"
+                class="sidebar-close-btn"
+                aria-label="Close navigation menu">
+            <i class="fas fa-times"></i>
+        </button>
+        <div class="d-block">
+            <img src="{% if config.logo %}{{ config.logo.url }}{% else %}{% static 'NanaBill_fintech_logo.jpg' %}{% endif %}" alt="Brand Logo" class="sidebar-logo">
+            <h5 class="mb-0 tracking-widest text-uppercase">{{ config.institution_name|default:"NANABILL" }}</h5>
+        </div>
     </div>
     
     <div class="no-scrollbar">
@@ -372,9 +2179,22 @@
             </li>
             <li class="nav-item">
                 <a href="{% url 'student_list' %}" class="nav-link {% if request.resolver_match.url_name == 'student_list' %}active{% endif %}">
-                    <i class="fas fa-user-graduate"></i> Students
+                    <i class="fas fa-users"></i> Clients
                 </a>
             </li>
+            {% if can_view_inventory %}
+            <li class="nav-item">
+                <a href="{% url 'inventory_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'inventory_dashboard' %}active{% endif %}">
+                    <i class="fas fa-boxes-stacked"></i>
+                    <span class="flex-grow-1">Inventory &amp; Stock</span>
+                    {% if low_stock_count > 0 %}
+                    <span class="badge rounded-pill ms-1" style="background: #dc2626; color: #ffffff; font-size: 0.62rem;" title="{{ low_stock_count }} low or out-of-stock item(s)">
+                        {{ low_stock_count }}
+                    </span>
+                    {% endif %}
+                </a>
+            </li>
+            {% endif %}
             <li class="nav-item">
                <a href="{% url 'mailing_center' %}" class="nav-link {% if request.resolver_match.url_name == 'mailing_center' %}active{% endif %}">
                     <i class="fas fa-envelope-open-text"></i> Mailing
@@ -394,46 +2214,103 @@
                     <i class="fas fa-receipt"></i> Receipts
                 </a>
             </li>
+            {% if can_view_ledger %}
             <li class="nav-item">
                 <a href="{% url 'ledger_list' %}" class="nav-link {% if request.resolver_match.url_name == 'ledger_list' %}active{% endif %}">
                     <i class="fas fa-book"></i> Ledgers
                 </a>
             </li>
+            {% endif %}
+            {% if can_view_payroll %}
+            <li class="nav-item">
+                <a href="{% url 'payroll_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'payroll_dashboard' %}active{% endif %}">
+                    <i class="fas fa-money-check-alt"></i> Payroll &amp; Salaries
+                </a>
+            </li>
+            {% endif %}
+            {% if can_view_reports %}
             <li class="nav-item">
                 <a href="{% url 'reports_view' %}" class="nav-link {% if request.resolver_match.url_name == 'reports_view' %}active{% endif %}">
                     <i class="fas fa-file-invoice"></i> Reports
                 </a>
             </li>
+            {% endif %}
         </ul>
 
         <p class="menu-label">Config</p>
         <ul class="nav flex-column">
+            {% if can_manage_team %}
+            <li class="nav-item">
+                <a href="{% url 'team_management' %}" class="nav-link {% if request.resolver_match.url_name == 'team_management' %}active{% endif %}">
+                    <i class="fas fa-users-cog"></i>
+                    <span class="flex-grow-1">Team &amp; Licenses</span>
+                    <span class="badge rounded-pill ms-1" style="background: rgba(0, 33, 71, 0.16); color: inherit; font-size: 0.62rem;">
+                        {% if license_info.is_corporate %}
+                            &infin;
+                        {% else %}
+                            {{ license_info.used_seats }}/{{ license_info.seat_limit }}
+                        {% endif %}
+                    </span>
+                </a>
+            </li>
+            {% endif %}
+            {% if can_view_settings %}
             <li class="nav-item">
                 <a href="{% url 'settings_view' %}" class="nav-link {% if request.resolver_match.url_name == 'settings_view' %}active{% endif %}">
                     <i class="fas fa-cog"></i> Settings
                 </a>
             </li>
+            {% else %}
+            <li class="nav-item">
+                <a href="{% url 'two_factor:profile' %}" class="nav-link {% if request.resolver_match.namespace == 'two_factor' %}active{% endif %}">
+                    <i class="fas fa-shield-alt"></i> My 2FA Security
+                </a>
+            </li>
+            {% endif %}
         </ul>
+    </div>
+
+    <div id="nbPwaSidebarWrap" class="nb-pwa-sidebar-wrap preserve-colors no-print">
+        <button type="button"
+                class="nb-pwa-sidebar-btn"
+                data-nb-pwa-install="1"
+                aria-label="Install {{ pwa_meta.short_name|default:'NanaBill' }} app">
+            <i class="fas fa-download"></i>
+            <span>Install {{ pwa_meta.short_name|default:"NanaBill" }} App</span>
+        </button>
     </div>
 </nav>
 
 <div id="content">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div class="welcome-badge">
-            <div class="profile-iconbox">
-                <i class="fas fa-user"></i>
+    <header class="nb-topbar">
+        <div class="nb-topbar-row1">
+            <div class="nb-topbar-left">
+                <button type="button" class="nb-hamburger-btn" id="sidebarCollapse" aria-label="Toggle navigation menu">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="welcome-badge">
+                    <div class="profile-iconbox">
+                        <i class="fas {% if is_accountant %}fa-calculator{% else %}fa-user{% endif %}"></i>
+                    </div>
+                    <div class="welcome-text">
+                        <small>
+                            {% if is_platform_architect %}
+                                Platform Architect
+                            {% elif is_workspace_owner %}
+                                Workspace Owner
+                            {% elif is_accountant %}
+                                Accountant (Finance &amp; Audit)
+                            {% elif user_profile and user_profile.role == 'BRANCH_MANAGER' %}
+                                Branch Manager
+                            {% else %}
+                                Invoicing Staff
+                            {% endif %}
+                        </small>
+                        <span>{{ user.username|default:"nana" }}</span>
+                    </div>
+                </div>
             </div>
-            <div class="welcome-text">
-                <small>Welcome back,</small>
-                <span>{{ user.username|default:"nana" }}</span>
-            </div>
-        </div>
 
-        <div class="ms-auto d-flex align-items-center gap-3">
-            <button class="btn btn-outline-dark d-lg-none" id="sidebarCollapse">
-                <i class="fas fa-bars"></i>
-            </button>
-            
             <div class="top-bar-actions">
                 <div class="d-none d-md-block">
                     <small class="text-muted fw-bold"><i class="far fa-calendar-alt me-1"></i> {% now "jS F" %}</small>
@@ -444,14 +2321,87 @@
                 
                 <form id="logout-form" action="{% url 'logout' %}" method="post" style="display: none;">
                     {% csrf_token %}
+                    <input type="hidden" name="next" id="logoutNextInput" value="">
                 </form>
                 
                 <button type="button" 
                         onclick="toggleLogoutModal(true)" 
-                        class="btn btn-link text-danger text-decoration-none p-0 fw-bold small">
+                        class="btn btn-link text-danger text-decoration-none p-0 fw-bold small"
+                        aria-label="Sign out">
                     <i class="fas fa-power-off"></i>
                 </button>
             </div>
+        </div>
+
+        <div class="nb-topbar-branch-row">
+            {% if license_info.is_corporate %}
+                {% if can_switch_branch and available_branches %}
+                <form method="post" action="{% url 'switch_branch' %}" class="m-0 d-flex align-items-center">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <div class="input-group input-group-sm shadow-sm w-100" style="border-radius: 12px; overflow: hidden;">
+                        <span class="input-group-text border-0 fw-bold"
+                              style="background: var(--brand-primary, #002147); color: var(--brand-secondary, #D4AF37); font-size: 0.72rem;"
+                              title="Switch Active Corporate Branch Account">
+                            <i class="fas fa-code-branch"></i>
+                        </span>
+                        <select name="branch_id"
+                                onchange="this.form.submit()"
+                                class="form-select form-select-sm fw-bold border-0"
+                                style="min-width: 170px; max-width: 230px; font-size: 0.76rem; cursor: pointer;"
+                                aria-label="Active Branch Workspace">
+                            <option value="all" {% if not active_branch %}selected{% endif %}>All Branches (Head Office)</option>
+                            {% for br in available_branches %}
+                            <option value="{{ br.id }}" {% if active_branch and active_branch.id == br.id %}selected{% endif %}>
+                                {{ br.name }} ({{ br.code }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </form>
+                {% elif active_branch %}
+                <span class="badge rounded-pill px-3 py-2 fw-bold preserve-colors"
+                      style="background: var(--brand-primary, #002147); color: #F3D478; border: 1px solid rgba(212, 175, 55, 0.55); font-size: 0.72rem;"
+                      title="Your account is strictly isolated to this Branch Account">
+                    <i class="fas fa-lock me-1"></i>{{ active_branch.name }} ({{ active_branch.code }})
+                </span>
+                {% endif %}
+            {% endif %}
+
+            {% if ai_copilot_meta %}
+            <button type="button"
+                    id="nbCopilotOpenBtn"
+                    data-nb-copilot-open="1"
+                    onclick="if (window.openNanaBillCopilot) { window.openNanaBillCopilot(); }"
+                    class="nb-topbar-ai-btn preserve-colors no-print"
+                    title="Ask AskNanaBill AI about {{ ai_copilot_meta.label }} (Ctrl + /)"
+                    aria-label="Open AskNanaBill AI Assistant for {{ ai_copilot_meta.label }}">
+                <img src="{% static 'AskNanaBill_AI.jpg' %}"
+                     alt="AskNanaBill AI"
+                     onerror="this.onerror=null;this.src='{% static 'NanaBill_fintech_logo.jpg' %}';"
+                     class="nb-topbar-ai-avatar">
+                <span>Ask AI</span>
+                <span class="nb-topbar-ai-dot" aria-hidden="true"></span>
+            </button>
+            {% endif %}
+        </div>
+    </header>
+
+    <div id="nbPwaBanner" class="nb-pwa-banner preserve-colors no-print" role="region" aria-label="Install application">
+        <div class="nb-pwa-banner-left">
+            <img src="{{ pwa_meta.icon_192_url|default:'/pwa/icon/192/any/' }}"
+                 alt="{{ pwa_meta.short_name|default:'NanaBill' }} icon"
+                 class="nb-pwa-banner-icon">
+            <div class="nb-pwa-banner-copy">
+                <div class="nb-pwa-banner-title">Install {{ pwa_meta.short_name|default:"NanaBill" }} App</div>
+                <div class="nb-pwa-banner-sub">One-tap access from your phone with your brand icon</div>
+            </div>
+        </div>
+        <div class="nb-pwa-banner-actions">
+            <button type="button" class="nb-pwa-banner-install" data-nb-pwa-install="1">
+                <i class="fas fa-download"></i> Install
+            </button>
+            <button type="button" class="nb-pwa-banner-dismiss" id="nbPwaBannerDismiss" aria-label="Dismiss install banner">&times;</button>
         </div>
     </div>
     
@@ -459,11 +2409,85 @@
         {% block content %}
         {% endblock %}
     </div>
+
+    <!-- Centered In-Flow Bottom-of-Page Clickable Trust Badge -->
+    <div class="wolvatarr-bottom-badge-wrapper preserve-colors no-print">
+        <a href="https://wolvatarr.com/active-intercept/"
+           target="_blank"
+           rel="noopener noreferrer"
+           data-no-loader="1"
+           class="wolvatarr-trust-badge"
+           title="Learn how Wolvatarr Active Intercept™ protects this platform"
+           aria-label="Protected by Wolvatarr Active Intercept — Click to learn more">
+            <span class="wolvatarr-badge-avatar">
+                <img src="{% static 'hacker.png' %}?v=2" alt="Wolvatarr Active Intercept" onerror="this.onerror=null;this.src='{% static 'NanaBill_fintech_logo.jpg' %}';">
+            </span>
+            <span class="wolvatarr-badge-text">
+                <span class="wolvatarr-text-prefix">Protected by</span>
+                <span class="wolvatarr-text-brand">Wolvatarr Active Intercept<sup class="wolvatarr-text-tm">™</sup></span>
+            </span>
+            <span class="wolvatarr-badge-cta">
+                Learn More <i class="fas fa-arrow-up-right-from-square"></i>
+            </span>
+        </a>
+    </div>
+
+    <footer class="portal-footer no-print">
+        <div class="d-flex flex-column flex-xl-row align-items-center justify-content-between gap-2 text-center text-xl-start">
+            <div class="d-flex align-items-center gap-2">
+                <img src="{% static 'NanaBill_fintech_logo.jpg' %}" alt="NanaBill Logo" style="width: 42px; height: 42px; object-fit: cover; border-radius: 50%; border: 2px solid #C59B27;">
+                <span><strong style="color: #C59B27;">NANABILL</strong> &bull; &copy; {% now "Y" %} All Rights Reserved.</span>
+            </div>
+            <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 gap-md-3">
+                <span>Engineered by <strong style="color: #C59B27;">Wolvatarr - The Digital Architects</strong></span>
+                <span>&bull;</span>
+                <a href="https://wa.me/233560708067" target="_blank" rel="noopener noreferrer" class="dev-credit-link" title="Chat with @Wolvatarr on WhatsApp">
+                    <i class="fab fa-whatsapp text-success me-1"></i>@Wolvatarr
+                </a>
+                <span>&bull;</span>
+                <a href="https://www.wolvatarr.com" target="_blank" rel="noopener noreferrer" class="dev-credit-link" title="Visit Wolvatarr">
+                    <i class="fas fa-globe me-1" style="color: #C59B27;"></i>www.wolvatarr.com
+                </a>
+            </div>
+        </div>
+    </footer>
 </div>
 
-<button type="button" id="btn-back-to-top" title="Back to top">
-    <i class="fas fa-arrow-up"></i>
+<button type="button" id="btn-back-to-top" title="Back to Top" aria-label="Back to Top">
+    <i class="fas fa-chevron-up cedi-top-arrow"></i>
+    <span class="cedi-top-symbol">₵</span>
 </button>
+
+<!-- FLOATING WHATSAPP SUPPORT HELPER (BOTTOM-LEFT) -->
+<a href="https://wa.me/233560708067?text=Hello%20Wolvatarr%20Support%2C%20I%20need%20help%20with%20my%20{{ config.institution_name|default:'NanaBill'|urlencode }}%20Financial%20Portal."
+   target="_blank"
+   rel="noopener noreferrer"
+   data-no-loader="1"
+   class="wa-help-dock preserve-colors no-print"
+   title="Need Help? Chat with @Wolvatarr on WhatsApp"
+   aria-label="WhatsApp Help Support">
+    <div class="wa-help-orb">
+        <span class="wa-help-pulse"></span>
+        <span class="wa-help-top-tag">HELP</span>
+        <svg class="wa-help-ring-svg" viewBox="0 0 100 100" aria-hidden="true">
+            <defs>
+                <path id="waHelpCirclePath" d="M 50, 50 m -38, 0 a 38,38 0 1,1 76,0 a 38,38 0 1,1 -76,0" />
+            </defs>
+            <text class="wa-help-ring-text">
+                <textPath href="#waHelpCirclePath" startOffset="0%">
+                    &bull; NEED HELP? &bull; LIVE SUPPORT
+                </textPath>
+            </text>
+        </svg>
+        <div class="wa-help-core">
+            <i class="fab fa-whatsapp"></i>
+        </div>
+    </div>
+    <div class="wa-help-pill">
+        <span class="wa-help-pill-title"><i class="fas fa-life-ring me-1"></i>Need Help?</span>
+        <span class="wa-help-pill-sub">Chat with @Wolvatarr</span>
+    </div>
+</a>
 
 <div id="logoutModal">
     <div class="modal-overlay" onclick="toggleLogoutModal(false)"></div>
@@ -508,64 +2532,628 @@
     </div>
 </div>
 
+<!-- 5-MINUTE INACTIVITY SECURITY WARNING MODAL -->
+<div id="inactivityModal" style="display: none; position: fixed; inset: 0; z-index: 10060; align-items: center; justify-content: center; padding: 1.5rem;">
+    <div class="modal-overlay" onclick="resetInactivityTimer()"></div>
+    <div class="modal-card" style="position: relative; z-index: 2;">
+        <div style="background: rgba(212, 175, 55, 0.14); width: 78px; height: 78px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; border: 1.5px solid rgba(212, 175, 55, 0.45);">
+            <i class="fas fa-shield-alt" style="font-size: 2rem; color: #D4AF37;"></i>
+        </div>
+        <h3 style="font-weight: 800; color: var(--ugc-navy); margin-bottom: 0.5rem;" class="adaptive-text-main">Session Timing Out</h3>
+        <p style="font-size: 0.9rem; color: #6b7280; margin-bottom: 1.25rem;">
+            You have been inactive. For your security, you will be automatically logged out in
+            <strong id="inactivityCountdown" style="color: #ef4444; font-size: 1.05rem;">30s</strong>.
+        </p>
+        <div class="d-flex flex-column gap-2">
+            <button type="button" onclick="resetInactivityTimer()" class="btn btn-navy py-3 fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 1px; border-radius: 12px;">
+                <i class="fas fa-lock-open me-2"></i>Stay Logged In
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- GLOBAL LIVE VAULT DISPATCH OVERLAY (AUTO-INVOICES & AUTO-PAYMENTS) -->
+<div id="globalDispatchOverlay" class="global-dispatch-overlay dispatch-overlay preserve-colors d-none no-print" aria-live="polite" role="status">
+    <div class="global-dispatch-card text-center">
+        <div class="global-dispatch-ring-wrapper mx-auto mb-3">
+            <svg class="global-dispatch-spinner-svg" viewBox="0 0 100 100">
+                <circle class="global-dispatch-ring-track" cx="50" cy="50" r="44"></circle>
+                <circle class="global-dispatch-ring-progress" cx="50" cy="50" r="44"></circle>
+            </svg>
+            <img src="{% if config.logo %}{{ config.logo.url }}{% else %}{% static 'NanaBill_fintech_logo.jpg' %}{% endif %}"
+                 alt="{{ config.institution_name|default:'NanaBill' }}"
+                 class="global-dispatch-logo-circle">
+        </div>
+
+        <div id="globalDispatchBadge" class="global-dispatch-badge mb-2">
+            <span class="global-dispatch-dot"></span> LIVE VAULT DISPATCH
+        </div>
+
+        <h5 id="globalDispatchTitle" class="fw-bold text-white mb-1">Dispatching Document</h5>
+        <p id="globalDispatchSubtitle" class="small mb-3" style="color: rgba(255,255,255,0.78);">
+            Generating stamped PDF &amp; emailing both client and business inbox...
+        </p>
+
+        <div class="global-dispatch-timer-box mx-auto mb-3">
+            <span class="global-dispatch-timer-label">ELAPSED TIME</span>
+            <span id="globalDispatchTimer" class="global-dispatch-timer-value">0.0s</span>
+        </div>
+
+        <div class="global-dispatch-shimmer-track">
+            <div id="globalDispatchBar" class="global-dispatch-shimmer-bar"></div>
+        </div>
+    </div>
+</div>
+
+<!-- GLOBAL INTERACTIVE FEATURE GUIDE MODAL (REUSABLE ACROSS ALL PORTAL FEATURES) -->
+<div id="nbFeatureGuideModal" class="preserve-colors no-print" role="dialog" aria-modal="true" aria-labelledby="nbGuideTitle">
+    <div class="nb-guide-dialog">
+        <div class="nb-guide-header">
+            <div class="d-flex align-items-center gap-3">
+                <div id="nbGuideIconBox"
+                     class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                     style="width: 44px; height: 44px; background: rgba(212, 175, 55, 0.16); border: 1.5px solid rgba(212, 175, 55, 0.5); color: #F7E29C; font-size: 1.15rem;">
+                    <i class="fas fa-bell"></i>
+                </div>
+                <div>
+                    <span id="nbGuideKicker"
+                          class="d-inline-block text-uppercase fw-bold mb-1"
+                          style="font-size: 0.62rem; letter-spacing: 1.6px; color: #F3D478;">
+                        Interactive Portal Guide
+                    </span>
+                    <h5 id="nbGuideTitle" class="fw-bold text-white mb-0" style="font-size: 1.08rem;">How It Works</h5>
+                </div>
+            </div>
+            <button type="button"
+                    id="nbGuideCloseBtn"
+                    onclick="closeFeatureGuide()"
+                    aria-label="Close guide"
+                    class="btn btn-sm rounded-3"
+                    style="background: rgba(255, 255, 255, 0.08); color: #F8FAFC; border: 1px solid rgba(255, 255, 255, 0.16); width: 36px; height: 36px;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <div id="nbGuideBody" class="nb-guide-body"></div>
+
+        <div class="nb-guide-footer">
+            <a id="nbGuideActionLink"
+               href="{% url 'settings_view' %}?tab=financial"
+               class="btn btn-sm rounded-pill px-3 fw-bold"
+               style="background: rgba(212, 175, 55, 0.14); color: #F7E29C; border: 1px solid rgba(212, 175, 55, 0.45); font-size: 0.76rem;">
+                <i class="fas fa-sliders-h me-1"></i> Customize Settings
+            </a>
+            <button type="button"
+                    onclick="closeFeatureGuide()"
+                    class="btn btn-sm rounded-pill px-4 fw-bold ms-auto"
+                    style="background: linear-gradient(135deg, #f3d478 0%, #D4AF37 100%); color: #00142c; border: none; font-size: 0.78rem; box-shadow: 0 8px 20px rgba(212, 175, 55, 0.35);">
+                <i class="fas fa-check-circle me-1"></i> Got It!
+            </button>
+        </div>
+    </div>
+</div>
+
+{% if wa_handoff_payload %}
+<!-- INSTANT ONE-TAP WHATSAPP HANDOFF MODAL (ZERO-SETUP TIER) -->
+<div id="nbWaHandoffModal" class="preserve-colors no-print" role="dialog" aria-modal="true" aria-labelledby="nbWaHandoffTitle">
+    <div class="nb-wa-handoff-dialog">
+        <div class="nb-wa-handoff-header">
+            <div class="d-flex align-items-start gap-3">
+                <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                     style="width: 44px; height: 44px; background: linear-gradient(135deg, #25D366 0%, #128C7E 100%); color: #FFFFFF; font-size: 1.35rem; box-shadow: 0 8px 20px rgba(37, 211, 102, 0.35);">
+                    <i class="fab fa-whatsapp"></i>
+                </div>
+                <div>
+                    <span id="nbWaHandoffBadge"
+                          class="badge rounded-pill px-2 py-1 fw-bold mb-1"
+                          style="background: rgba(37, 211, 102, 0.16); color: #4ADE80; border: 1px solid rgba(37, 211, 102, 0.42); font-size: 0.62rem; letter-spacing: 0.7px;">
+                        READY FOR WHATSAPP
+                    </span>
+                    <h5 id="nbWaHandoffTitle" class="fw-bold text-white mb-0" style="font-size: 1rem;"></h5>
+                    <p id="nbWaHandoffSubtitle" class="mb-0 mt-1" style="font-size: 0.74rem; color: #CBD5E1; line-height: 1.45;"></p>
+                </div>
+            </div>
+            <button type="button"
+                    id="nbWaHandoffCloseBtn"
+                    aria-label="Close WhatsApp prompt"
+                    class="btn btn-sm rounded-3 flex-shrink-0"
+                    style="background: rgba(255, 255, 255, 0.08); color: #F8FAFC; border: 1px solid rgba(255, 255, 255, 0.16); width: 34px; height: 34px;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <div class="nb-wa-handoff-body">
+            <!-- Client & Document Summary Strip -->
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 px-3 rounded-3 mb-3"
+                 style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1);">
+                <div class="small">
+                    <span class="fw-bold text-white" id="nbWaHandoffClientName"></span>
+                    <span class="ms-2 font-monospace" id="nbWaHandoffPhoneChip" style="font-size: 0.72rem; color: #4ADE80;"></span>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span id="nbWaHandoffAmountPill"
+                          class="badge rounded-pill px-2 py-1 font-monospace fw-bold"
+                          style="background: rgba(212, 175, 55, 0.16); color: #F7E29C; border: 1px solid rgba(212, 175, 55, 0.4); font-size: 0.67rem;"></span>
+                    <span id="nbWaHandoffPayPill"
+                          class="badge rounded-pill px-2 py-1 fw-bold"
+                          style="font-size: 0.64rem;"></span>
+                </div>
+            </div>
+
+            <!-- Missing Phone Fallback Alert -->
+            <div id="nbWaHandoffNoPhoneAlert"
+                 class="d-none p-2 px-3 rounded-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2"
+                 style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.45);">
+                <small style="color: #FDE68A; font-size: 0.73rem;">
+                    <i class="fas fa-exclamation-triangle me-1"></i>
+                    No valid WhatsApp number saved on this client yet. Copy the message below or add their phone number.
+                </small>
+                <a id="nbWaHandoffEditClientLink"
+                   href="#"
+                   class="btn btn-sm rounded-pill px-3 py-1 fw-bold"
+                   style="background: #F7E29C; color: #030A17; font-size: 0.68rem;">
+                    <i class="fas fa-user-edit me-1"></i>Add Phone
+                </a>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between mb-1">
+                <label for="nbWaHandoffTextarea" class="small fw-bold mb-0" style="color: #CBD5E1; font-size: 0.72rem;">
+                    <i class="fas fa-comment-dots me-1" style="color: #4ADE80;"></i>Message Preview (Editable Before Sending)
+                </label>
+                <button type="button"
+                        id="nbWaHandoffResetBtn"
+                        class="btn btn-link btn-sm p-0 text-decoration-none fw-bold"
+                        style="color: #F3D478; font-size: 0.69rem;">
+                    <i class="fas fa-undo me-1"></i>Reset Text
+                </button>
+            </div>
+            <textarea id="nbWaHandoffTextarea" class="nb-wa-handoff-textarea" spellcheck="true"></textarea>
+        </div>
+
+        <div class="nb-wa-handoff-footer">
+            <div class="d-flex align-items-center gap-2">
+                <button type="button"
+                        id="nbWaHandoffDismissBtn"
+                        class="btn btn-sm rounded-pill px-3 fw-bold"
+                        style="background: rgba(255, 255, 255, 0.07); color: #CBD5E1; border: 1px solid rgba(255, 255, 255, 0.16); font-size: 0.74rem;">
+                    Not Now
+                </button>
+                <button type="button"
+                        id="nbWaHandoffCopyBtn"
+                        class="btn btn-sm rounded-pill px-3 fw-bold"
+                        style="background: rgba(212, 175, 55, 0.14); color: #F7E29C; border: 1px solid rgba(212, 175, 55, 0.42); font-size: 0.74rem;">
+                    <i class="fas fa-copy me-1"></i>Copy Message
+                </button>
+            </div>
+            <button type="button" id="nbWaHandoffSendBtn" class="nb-wa-handoff-send-btn">
+                <i class="fab fa-whatsapp me-1"></i>Send on WhatsApp Now
+            </button>
+        </div>
+    </div>
+</div>
+{{ wa_handoff_payload|json_script:"nb-wa-handoff-data" }}
+<script>
+    (function() {
+        const dataEl = document.getElementById('nb-wa-handoff-data');
+        const modalEl = document.getElementById('nbWaHandoffModal');
+        if (!dataEl || !modalEl) return;
+
+        let payload = null;
+        try {
+            payload = JSON.parse(dataEl.textContent);
+        } catch (err) {
+            return;
+        }
+        if (!payload || !payload.message_text) return;
+
+        const badgeEl = document.getElementById('nbWaHandoffBadge');
+        const titleEl = document.getElementById('nbWaHandoffTitle');
+        const subEl = document.getElementById('nbWaHandoffSubtitle');
+        const clientEl = document.getElementById('nbWaHandoffClientName');
+        const phoneChipEl = document.getElementById('nbWaHandoffPhoneChip');
+        const amountEl = document.getElementById('nbWaHandoffAmountPill');
+        const payPillEl = document.getElementById('nbWaHandoffPayPill');
+        const noPhoneAlert = document.getElementById('nbWaHandoffNoPhoneAlert');
+        const editClientLink = document.getElementById('nbWaHandoffEditClientLink');
+        const textEl = document.getElementById('nbWaHandoffTextarea');
+        const sendBtn = document.getElementById('nbWaHandoffSendBtn');
+        const copyBtn = document.getElementById('nbWaHandoffCopyBtn');
+        const resetBtn = document.getElementById('nbWaHandoffResetBtn');
+        const closeBtn = document.getElementById('nbWaHandoffCloseBtn');
+        const dismissBtn = document.getElementById('nbWaHandoffDismissBtn');
+
+        if (badgeEl) badgeEl.textContent = payload.badge_label || 'READY FOR WHATSAPP';
+        if (titleEl) titleEl.textContent = payload.title || 'Send via WhatsApp';
+        if (subEl) subEl.textContent = payload.subtitle || '';
+        if (clientEl) clientEl.textContent = payload.client_name || 'Client';
+        if (amountEl) amountEl.textContent = payload.amount_summary || payload.doc_number || '';
+        if (textEl) textEl.value = payload.message_text;
+
+        if (payPillEl) {
+            if (payload.doc_type === 'RECEIPT') {
+                payPillEl.textContent = 'Stamped PAID Receipt PDF';
+                payPillEl.style.background = 'rgba(16, 185, 129, 0.16)';
+                payPillEl.style.color = '#34D399';
+                payPillEl.style.border = '1px solid rgba(52, 211, 153, 0.42)';
+            } else if (payload.doc_type === 'STAFF_ACCESS') {
+                payPillEl.textContent = 'Temp Login • Change Required';
+                payPillEl.style.background = 'rgba(245, 158, 11, 0.18)';
+                payPillEl.style.color = '#FCD34D';
+                payPillEl.style.border = '1px solid rgba(251, 191, 36, 0.48)';
+            } else if (payload.has_pay_link) {
+                payPillEl.textContent = 'Pay Online Link Included';
+                payPillEl.style.background = 'rgba(16, 185, 129, 0.16)';
+                payPillEl.style.color = '#34D399';
+                payPillEl.style.border = '1px solid rgba(52, 211, 153, 0.42)';
+            } else {
+                payPillEl.textContent = 'PDF Only (No Paystack Link)';
+                payPillEl.style.background = 'rgba(245, 158, 11, 0.16)';
+                payPillEl.style.color = '#FCD34D';
+                payPillEl.style.border = '1px solid rgba(245, 158, 11, 0.42)';
+            }
+        }
+
+        const safeDigits = /^[0-9]{10,15}$/.test(String(payload.wa_phone || '')) ? String(payload.wa_phone) : '';
+        if (safeDigits) {
+            if (phoneChipEl) phoneChipEl.textContent = payload.client_phone_display || ('+' + safeDigits);
+        } else {
+            if (phoneChipEl) phoneChipEl.textContent = 'No WhatsApp Phone';
+            if (phoneChipEl) phoneChipEl.style.color = '#FBBF24';
+            if (noPhoneAlert) noPhoneAlert.classList.remove('d-none');
+            if (editClientLink && payload.edit_client_url) editClientLink.setAttribute('href', payload.edit_client_url);
+            if (sendBtn) sendBtn.classList.add('d-none');
+        }
+
+        function closeWaHandoff() {
+            modalEl.classList.remove('is-open');
+            document.body.classList.remove('loading-active');
+        }
+
+        function openWaHandoff() {
+            if (modalEl.parentElement !== document.body) {
+                document.body.appendChild(modalEl);
+            }
+            modalEl.classList.add('is-open');
+            document.body.classList.add('loading-active');
+        }
+
+        closeBtn?.addEventListener('click', closeWaHandoff);
+        dismissBtn?.addEventListener('click', closeWaHandoff);
+        modalEl.addEventListener('click', function(e) {
+            if (e.target === modalEl) closeWaHandoff();
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && modalEl.classList.contains('is-open')) {
+                closeWaHandoff();
+            }
+        });
+
+        resetBtn?.addEventListener('click', function() {
+            if (textEl) textEl.value = payload.message_text;
+        });
+
+        copyBtn?.addEventListener('click', async function() {
+            const txt = (textEl?.value || payload.message_text || '').trim();
+            if (!txt) return;
+            try {
+                await navigator.clipboard.writeText(txt);
+                const orig = this.innerHTML;
+                this.innerHTML = '<i class="fas fa-check me-1"></i>Copied!';
+                setTimeout(() => { this.innerHTML = orig; }, 1600);
+            } catch (err) {
+                textEl?.select();
+            }
+        });
+
+        sendBtn?.addEventListener('click', function() {
+            if (!safeDigits) return;
+            const finalMsg = (textEl?.value || payload.message_text || '').trim();
+            if (!finalMsg) return;
+            window.isSuppressingRoyalLoader = true;
+            const waUrl = 'https://wa.me/' + safeDigits + '?text=' + encodeURIComponent(finalMsg);
+            window.open(waUrl, '_blank', 'noopener,noreferrer');
+            this.innerHTML = '<i class="fas fa-check-circle me-1"></i>WhatsApp Opened';
+            setTimeout(() => {
+                window.isSuppressingRoyalLoader = false;
+                closeWaHandoff();
+            }, 650);
+        });
+
+        // Open smoothly as soon as the Royal Loader finishes clearing
+        function scheduleOpen() {
+            const loader = document.getElementById('royal-loader');
+            if (!loader || loader.style.display === 'none') {
+                setTimeout(openWaHandoff, 120);
+                return;
+            }
+            let ticks = 0;
+            const poll = setInterval(() => {
+                ticks += 1;
+                if (loader.style.display === 'none' || ticks >= 30) {
+                    clearInterval(poll);
+                    setTimeout(openWaHandoff, 100);
+                }
+            }, 80);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', scheduleOpen);
+        } else {
+            scheduleOpen();
+        }
+    })();
+</script>
+{% endif %}
+
+{% if ai_copilot_meta %}
+    {% include 'invoices/partials/ai_copilot_drawer.html' %}
+{% endif %}
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
-    document.addEventListener("DOMContentLoaded", function() {
+    let isPreNavLoading = false;
+    window.isSuppressingRoyalLoader = false;
+
+    function showRoyalLoader(durationMs, callback) {
         const loader = document.getElementById('royal-loader');
         const progressBar = document.getElementById('loader-progress');
-        
-        setTimeout(() => {
-            if(progressBar) progressBar.style.width = '100%';
-        }, 100);
+        document.body.classList.add('loading-active');
 
+        if (loader) {
+            loader.style.display = 'flex';
+            loader.style.opacity = '1';
+        }
+
+        if (progressBar) {
+            progressBar.style.transition = 'none';
+            progressBar.style.width = '0%';
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    progressBar.style.transition = `width ${durationMs}ms linear`;
+                    progressBar.style.width = '100%';
+                });
+            });
+        }
+
+        if (typeof callback === 'function') {
+            setTimeout(callback, durationMs);
+        }
+    }
+
+    function hideRoyalLoader(instant = false) {
+        const loader = document.getElementById('royal-loader');
+        if (!loader) return;
+        if (instant) {
+            loader.style.display = 'none';
+            document.body.classList.remove('loading-active');
+            return;
+        }
+        loader.style.opacity = '0';
         setTimeout(() => {
-            if(loader) {
-                loader.style.opacity = '0';
-                setTimeout(() => {
-                    loader.style.display = 'none';
-                    document.body.classList.remove('loading-active');
-                }, 800);
-            }
-        }, 3000);
+            loader.style.display = 'none';
+            document.body.classList.remove('loading-active');
+        }, 350);
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const alreadyRan = sessionStorage.getItem('nb_loader_ran') === '1';
+        if (alreadyRan) {
+            sessionStorage.removeItem('nb_loader_ran');
+            hideRoyalLoader(true);
+        } else {
+            const progressBar = document.getElementById('loader-progress');
+            setTimeout(() => {
+                if (progressBar) progressBar.style.width = '100%';
+            }, 50);
+            setTimeout(() => hideRoyalLoader(false), 1150);
+        }
+
+        });
+
+    window.addEventListener('beforeunload', function() {
+        if (isPreNavLoading || window.isSuppressingRoyalLoader) return;
+        const loader = document.getElementById('royal-loader');
+        const progressBar = document.getElementById('loader-progress');
+        document.body.classList.add('loading-active');
+        if (loader) {
+            loader.style.display = 'flex';
+            loader.style.opacity = '1';
+        }
+        if (progressBar) {
+            progressBar.style.width = '65%';
+        }
     });
 
-    window.onbeforeunload = function() {
-        document.body.classList.add('loading-active');
-    };
+    window.addEventListener('pageshow', function(event) {
+        isPreNavLoading = false;
+        if (event.persisted) {
+            hideRoyalLoader(true);
+        }
+    });
+
+    /* --- NIGHTTIME FALLING CURRENCIES (₵, €, £, $) --- */
+    const portalRainContainer = document.getElementById('portal-currency-rain');
+    if (portalRainContainer) {
+        const currencies = ['₵', '€', '£', '$'];
+        for (let i = 0; i < 38; i++) {
+            const drop = document.createElement('span');
+            drop.className = 'portal-currency-drop';
+            drop.textContent = currencies[i % currencies.length];
+            drop.style.left = (Math.random() * 98) + '%';
+            drop.style.fontSize = (Math.random() * 11 + 13) + 'px';
+            drop.style.setProperty('--drop-opacity', (Math.random() * 0.22 + 0.14).toFixed(2));
+            drop.style.setProperty('--fall-duration', (Math.random() * 7 + 7) + 's');
+            drop.style.setProperty('--fall-delay', (-Math.random() * 12) + 's');
+            portalRainContainer.appendChild(drop);
+        }
+    }
 
     const switcher = document.getElementById('themeSwitcher');
     const htmlEl = document.documentElement;
     const backToTopBtn = document.getElementById("btn-back-to-top");
 
-    const savedTheme = localStorage.getItem('theme') || 'light';
-    htmlEl.setAttribute('data-bs-theme', savedTheme);
-    updateIcon(savedTheme);
+        /* --- LIVE RUNTIME CONTRAST GUARD --- */
+    function parseRgb(str) {
+        const m = (str || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+        if (!m) return null;
+        return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] };
+    }
 
-    switcher.addEventListener('click', () => {
+    function rgbLum(rgb) {
+        const vals = [rgb.r, rgb.g, rgb.b].map(v => {
+            const c = v / 255;
+            return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * vals[0] + 0.7152 * vals[1] + 0.0722 * vals[2];
+    }
+
+    function getEffectiveBg(el) {
+        let cur = el;
+        while (cur && cur !== document.documentElement) {
+            const bg = parseRgb(getComputedStyle(cur).backgroundColor);
+            if (bg && bg.a > 0.25) return bg;
+            cur = cur.parentElement;
+        }
+        const isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+        return isDark ? { r: 11, g: 17, b: 30, a: 1 } : { r: 244, g: 247, b: 250, a: 1 };
+    }
+
+    window.enforcePortalContrast = function() {
+        const roots = [document.getElementById('content'), ...document.querySelectorAll('.modal, .modal-card')].filter(Boolean);
+
+        document.querySelectorAll('[data-contrast-fixed="1"]').forEach(el => {
+            el.style.color = el.dataset.origColor || '';
+            delete el.dataset.contrastFixed;
+            delete el.dataset.origColor;
+        });
+
+        roots.forEach(root => {
+            root.querySelectorAll('*').forEach(el => {
+                if (
+                    el.closest('#royal-loader') ||
+                    el.closest('#sidebar') ||
+                    el.closest('#godmode-toast-stack') ||
+                    el.closest('.dispatch-overlay') ||
+                    el.closest('.report-export-overlay') ||
+                    el.closest('.pdf-download-overlay') ||
+                    el.closest('.preserve-colors') ||
+                    el.classList.contains('preserve-colors')
+                ) return;
+
+                const hasDirectText = Array.from(el.childNodes).some(
+                    n => n.nodeType === Node.TEXT_NODE && n.textContent.trim().length > 0
+                );
+                const isIcon = el.tagName === 'I' && /fa-/.test(el.className);
+                if (!hasDirectText && !isIcon) return;
+
+                const cs = getComputedStyle(el);
+                if (cs.display === 'none' || cs.visibility === 'hidden') return;
+
+                const fg = parseRgb(cs.color);
+                const fill = parseRgb(cs.webkitTextFillColor);
+                const bg = getEffectiveBg(el);
+                if (!fg || fg.a < 0.2 || (fill && fill.a < 0.2) || !bg) return;
+
+                const l1 = rgbLum(fg);
+                const l2 = rgbLum(bg);
+                const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+
+                if (ratio < 4.5) {
+                    el.dataset.origColor = el.style.color || '';
+                    el.dataset.contrastFixed = '1';
+                    const isMuted = el.classList.contains('text-muted') || el.tagName === 'SMALL';
+                    if (l2 <= 0.179) {
+                        el.style.setProperty('color', isMuted ? '#CBD5E1' : '#FFFFFF', 'important');
+                    } else {
+                        el.style.setProperty('color', isMuted ? '#475569' : '#0F172A', 'important');
+                    }
+                }
+            });
+        });
+    };
+
+    function syncThemeWithBrand(theme) {
+        htmlEl.setAttribute('data-bs-theme', theme);
+        updateIcon(theme);
+        if (typeof window.applyPortalBrandColors === 'function') {
+            const curP = getComputedStyle(htmlEl).getPropertyValue('--brand-primary').trim() || '#002147';
+            const curS = getComputedStyle(htmlEl).getPropertyValue('--brand-secondary').trim() || '#D4AF37';
+            window.applyPortalBrandColors(curP, curS);
+        }
+        requestAnimationFrame(() => window.enforcePortalContrast());
+    }
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    syncThemeWithBrand(savedTheme);
+
+    switcher?.addEventListener('click', () => {
         const currentTheme = htmlEl.getAttribute('data-bs-theme');
         const newTheme = currentTheme === 'light' ? 'dark' : 'light';
-        htmlEl.setAttribute('data-bs-theme', newTheme);
         localStorage.setItem('theme', newTheme);
-        updateIcon(newTheme);
+        syncThemeWithBrand(newTheme);
     });
 
     function updateIcon(theme) {
-        if(switcher) {
-            switcher.innerHTML = theme === 'light' ? '<i class="fas fa-moon" style="color: #002147;"></i>' : '<i class="fas fa-sun text-warning"></i>';
+        if (switcher) {
+            switcher.innerHTML = theme === 'light'
+                ? '<i class="fas fa-moon" style="color: var(--brand-primary-ink, #002147);"></i>'
+                : '<i class="fas fa-sun" style="color: var(--brand-secondary-dark-ink, #F3D478);"></i>';
         }
     }
 
-    document.getElementById('sidebarCollapse')?.addEventListener('click', function() {
+    (function() {
         const sidebar = document.getElementById('sidebar');
-        const icon = this.querySelector('i');
-        sidebar.classList.toggle('active');
-        if (sidebar.classList.contains('active')) {
-            icon.classList.replace('fa-bars', 'fa-times');
-        } else {
-            icon.classList.replace('fa-times', 'fa-bars');
+        const toggleBtn = document.getElementById('sidebarCollapse');
+        const closeBtn = document.getElementById('sidebarCloseBtn');
+        const contentEl = document.getElementById('content');
+
+        function clearStuckMobileBlur() {
+            document.documentElement.classList.remove('sidebar-open', 'lock-scroll', 'loading-active');
+            document.body.classList.remove('sidebar-open', 'mobile-sidebar-open', 'nav-open', 'lock-scroll', 'loading-active');
+            if (contentEl) {
+                contentEl.style.filter = '';
+                contentEl.style.pointerEvents = '';
+            }
+            document.querySelectorAll('#sidebarBackdrop, .sidebar-backdrop, .sidebar-overlay, [data-sidebar-backdrop]').forEach(function(el) {
+                el.classList.remove('active', 'show', 'is-open');
+                el.style.opacity = '0';
+                el.style.pointerEvents = 'none';
+                el.style.visibility = 'hidden';
+            });
         }
-    });
+
+        function setSidebarOpen(isOpen) {
+            if (!sidebar) return;
+            sidebar.classList.toggle('active', isOpen);
+            const icon = toggleBtn?.querySelector('i');
+            if (icon) {
+                icon.classList.toggle('fa-bars', !isOpen);
+                icon.classList.toggle('fa-times', isOpen);
+            }
+            if (!isOpen) {
+                clearStuckMobileBlur();
+                // Trigger a clean blur reset if another listener reacts on document click
+                requestAnimationFrame(clearStuckMobileBlur);
+            }
+        }
+
+        toggleBtn?.addEventListener('click', function() {
+            const willOpen = !sidebar.classList.contains('active');
+            setSidebarOpen(willOpen);
+        });
+
+        closeBtn?.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            setSidebarOpen(false);
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && sidebar?.classList.contains('active')) {
+                setSidebarOpen(false);
+            }
+        });
+    })();
 
     function toggleLogoutModal(show) {
         const modal = document.getElementById('logoutModal');
@@ -602,7 +3190,7 @@
         const indicator = document.getElementById("scrollIndicator");
         if(indicator) indicator.style.width = scrolled + "%";
         if (winScroll > 300) {
-            if(backToTopBtn) backToTopBtn.style.display = "block";
+            if(backToTopBtn) backToTopBtn.style.display = "flex";
         } else {
             if(backToTopBtn) backToTopBtn.style.display = "none";
         }
@@ -612,13 +3200,976 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
     });
 
+    /* --- CYCLE BACK-TO-TOP CURRENCY SYMBOL EVERY 5 SECONDS (₵ -> $ -> € -> £) --- */
+    (function() {
+        const symEl = document.querySelector('#btn-back-to-top .cedi-top-symbol');
+        if (!symEl) return;
+        const symbols = ['₵', '$', '€', '£'];
+        let idx = 0;
+        setInterval(() => {
+            idx = (idx + 1) % symbols.length;
+            symEl.classList.add('is-swapping');
+            setTimeout(() => {
+                symEl.textContent = symbols[idx];
+                symEl.classList.remove('is-swapping');
+            }, 220);
+        }, 5000);
+    })();
+
+    // Ensure every Bootstrap modal sits above .modal-backdrop across all pages
+    document.addEventListener('show.bs.modal', function(e) {
+        if (e.target && e.target.parentElement !== document.body) {
+            document.body.appendChild(e.target);
+        }
+    });
+
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             toggleLogoutModal(false);
             toggleDeleteModal(false);
         }
     });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        window.enforcePortalContrast();
+        let contrastTimer = null;
+        const obs = new MutationObserver(() => {
+            clearTimeout(contrastTimer);
+            contrastTimer = setTimeout(() => window.enforcePortalContrast(), 120);
+        });
+        obs.observe(document.body, { childList: true, subtree: true });
+    });
+
+    window.dismissGodModeToast = function(toastEl) {
+        if (!toastEl || toastEl.dataset.dismissed === '1') return;
+        toastEl.dataset.dismissed = '1';
+        toastEl.classList.add('gm-toast-exit');
+        setTimeout(() => {
+            toastEl.remove();
+            const stack = document.getElementById('godmode-toast-stack');
+            if (stack && !stack.children.length) stack.remove();
+        }, 320);
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('[data-gm-toast]').forEach((toast, idx) => {
+            let dismissTimer = setTimeout(() => window.dismissGodModeToast(toast), 5000 + idx * 350);
+
+            toast.addEventListener('mouseenter', () => clearTimeout(dismissTimer));
+            toast.addEventListener('mouseleave', () => {
+                dismissTimer = setTimeout(() => window.dismissGodModeToast(toast), 2000);
+            });
+
+            const bar = toast.querySelector('.gm-toast-bar');
+            if (bar) {
+                bar.addEventListener('animationend', () => window.dismissGodModeToast(toast));
+            }
+        });
+    });
+
+    /* --- 15-MINUTE INACTIVITY AUTO-LOGOUT ENGINE --- */
+    (function() {
+        const TOTAL_IDLE_MS = 15 * 60 * 1000;  // 15 minutes
+        const WARN_BEFORE_MS = 30 * 1000;      // Warn at 14m 30s
+        let warnTimer = null;
+        let logoutTimer = null;
+        let countdownInterval = null;
+        let isWarningOpen = false;
+
+        const modalEl = document.getElementById('inactivityModal');
+        const countdownEl = document.getElementById('inactivityCountdown');
+
+        async function executeInactivityLogout() {
+            clearInterval(countdownInterval);
+            sessionStorage.setItem('nb_inactivity_logout', '1');
+            window.isSuppressingRoyalLoader = true;
+
+            const logoutForm = document.getElementById('logout-form');
+            if (logoutForm) {
+                try {
+                    await fetch(logoutForm.action, {
+                        method: 'POST',
+                        body: new FormData(logoutForm),
+                        credentials: 'same-origin'
+                    });
+                } catch (err) {
+                    // Fallback to standard redirect if fetch fails
+                }
+            }
+            var isPwaStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+            var pwaToken = "{{ pwa_meta.brand_token|default:''|escapejs }}";
+            var timeoutUrl = "{% url 'login' %}?timeout=1";
+            if (isPwaStandalone) {
+                timeoutUrl += "&source=pwa";
+                if (pwaToken) {
+                    timeoutUrl += "&b=" + encodeURIComponent(pwaToken);
+                }
+            }
+            window.location.href = timeoutUrl;
+        }
+
+        function showInactivityWarning() {
+            isWarningOpen = true;
+            let secondsLeft = Math.round(WARN_BEFORE_MS / 1000);
+            if (countdownEl) countdownEl.textContent = `${secondsLeft}s`;
+            if (modalEl) modalEl.style.display = 'flex';
+
+            clearInterval(countdownInterval);
+            countdownInterval = setInterval(() => {
+                secondsLeft -= 1;
+                if (countdownEl) countdownEl.textContent = `${Math.max(0, secondsLeft)}s`;
+                if (secondsLeft <= 0) {
+                    clearInterval(countdownInterval);
+                }
+            }, 1000);
+        }
+
+        window.resetInactivityTimer = function() {
+            clearTimeout(warnTimer);
+            clearTimeout(logoutTimer);
+            clearInterval(countdownInterval);
+
+            if (isWarningOpen && modalEl) {
+                modalEl.style.display = 'none';
+                isWarningOpen = false;
+            }
+
+            warnTimer = setTimeout(showInactivityWarning, TOTAL_IDLE_MS - WARN_BEFORE_MS);
+            logoutTimer = setTimeout(executeInactivityLogout, TOTAL_IDLE_MS);
+        };
+
+        // Reset timer on any real user interaction (unless the warning modal is already up)
+        ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(evt => {
+            document.addEventListener(evt, () => {
+                if (!isWarningOpen) window.resetInactivityTimer();
+            }, { passive: true });
+        });
+
+        window.resetInactivityTimer();
+    })();
+
+    /* --- GLOBAL LIVE VAULT DISPATCH CONTROLLER (AFFECTS ALL AUTO-MAILING FORMS) --- */
+    (function() {
+        const CURRENT_URL_NAME = "{{ request.resolver_match.url_name|default:''|escapejs }}";
+        const AUTO_SEND_INVOICES = {{ config.auto_send_email_invoices|yesno:"true,false" }};
+        const AUTO_SEND_RECEIPTS = {{ config.auto_send_email_receipts|yesno:"true,false" }};
+
+        let globalDispatchTimer = null;
+        let globalDispatchStartMs = 0;
+
+        window.startGlobalDispatch = function(title, subtitle, badgeText = 'LIVE VAULT DISPATCH') {
+            const overlay = document.getElementById('globalDispatchOverlay');
+            const badgeEl = document.getElementById('globalDispatchBadge');
+            const titleEl = document.getElementById('globalDispatchTitle');
+            const subtitleEl = document.getElementById('globalDispatchSubtitle');
+            const timerEl = document.getElementById('globalDispatchTimer');
+            const barEl = document.getElementById('globalDispatchBar');
+            if (!overlay) return;
+
+            if (overlay.parentElement !== document.body) {
+                document.body.appendChild(overlay);
+            }
+
+            window.isSuppressingRoyalLoader = true;
+            if (badgeEl) {
+                badgeEl.innerHTML = '';
+                const dot = document.createElement('span');
+                dot.className = 'global-dispatch-dot';
+                badgeEl.appendChild(dot);
+                badgeEl.appendChild(document.createTextNode(' ' + (badgeText || 'LIVE VAULT DISPATCH')));
+            }
+            if (titleEl) titleEl.textContent = title || 'Live Vault Dispatch';
+            if (subtitleEl) subtitleEl.textContent = subtitle || 'Generating stamped PDF & dispatching emails...';
+            if (timerEl) {
+                timerEl.textContent = '0.0s';
+                timerEl.classList.remove('completed');
+            }
+            if (barEl) barEl.classList.remove('completed');
+
+            overlay.classList.remove('d-none');
+            document.body.classList.add('loading-active');
+
+            globalDispatchStartMs = performance.now();
+            clearInterval(globalDispatchTimer);
+            globalDispatchTimer = setInterval(() => {
+                if (timerEl) {
+                    timerEl.textContent = `${((performance.now() - globalDispatchStartMs) / 1000).toFixed(1)}s`;
+                }
+            }, 50);
+        };
+
+        window.hideGlobalDispatch = function() {
+            clearInterval(globalDispatchTimer);
+            globalDispatchTimer = null;
+            window.isSuppressingRoyalLoader = false;
+            const overlay = document.getElementById('globalDispatchOverlay');
+            const timerEl = document.getElementById('globalDispatchTimer');
+            const barEl = document.getElementById('globalDispatchBar');
+            if (overlay) overlay.classList.add('d-none');
+            if (timerEl) timerEl.classList.remove('completed');
+            if (barEl) barEl.classList.remove('completed');
+            document.body.classList.remove('loading-active');
+            document.querySelectorAll('form[data-nb-dispatching="1"]').forEach(f => {
+                delete f.dataset.nbDispatching;
+            });
+        };
+
+        window.downloadFileWithVaultModal = async function(downloadUrl, fallbackFilename, title, subtitle) {
+            if (!downloadUrl) return;
+
+            // Security: strictly enforce same-origin downloads only
+            let resolvedUrl;
+            try {
+                resolvedUrl = new URL(downloadUrl, window.location.origin);
+                if (resolvedUrl.origin !== window.location.origin) {
+                    throw new Error('Blocked cross-origin download request.');
+                }
+            } catch (err) {
+                return;
+            }
+
+            window.startGlobalDispatch(
+                title || 'Preparing File Export',
+                subtitle || 'Compiling your secure document from the vault...',
+                'LIVE VAULT EXPORT'
+            );
+
+            const titleEl = document.getElementById('globalDispatchTitle');
+            const subtitleEl = document.getElementById('globalDispatchSubtitle');
+            const timerEl = document.getElementById('globalDispatchTimer');
+            const barEl = document.getElementById('globalDispatchBar');
+
+            try {
+                const response = await fetch(resolvedUrl.href, { credentials: 'same-origin' });
+                if (!response.ok) {
+                    throw new Error(`Export failed (HTTP ${response.status})`);
+                }
+
+                // Extract & sanitize filename from Content-Disposition or fallback
+                let filename = fallbackFilename || 'NanaBill_Export';
+                const disp = response.headers.get('Content-Disposition') || '';
+                const match = disp.match(/filename="?([^";\r\n]+)"?/i);
+                if (match && match[1]) {
+                    const cleaned = match[1].replace(/[\\/:*?"<>|]+/g, '_').trim();
+                    if (cleaned) filename = cleaned;
+                }
+
+                const blob = await response.blob();
+                const blobUrl = window.URL.createObjectURL(blob);
+
+                const tempLink = document.createElement('a');
+                tempLink.href = blobUrl;
+                tempLink.download = filename;
+                document.body.appendChild(tempLink);
+                tempLink.click();
+                tempLink.remove();
+                setTimeout(() => window.URL.revokeObjectURL(blobUrl), 2500);
+
+                clearInterval(globalDispatchTimer);
+                globalDispatchTimer = null;
+                const finalTime = ((performance.now() - globalDispatchStartMs) / 1000).toFixed(1);
+
+                if (timerEl) {
+                    timerEl.textContent = `${finalTime}s`;
+                    timerEl.classList.add('completed');
+                }
+                if (barEl) barEl.classList.add('completed');
+                if (titleEl) {
+                    titleEl.innerHTML = '';
+                    const icon = document.createElement('i');
+                    icon.className = 'fas fa-check-circle me-2';
+                    icon.style.color = '#10b981';
+                    titleEl.appendChild(icon);
+                    titleEl.appendChild(document.createTextNode('File Downloaded'));
+                }
+                if (subtitleEl) {
+                    subtitleEl.textContent = `${filename} saved in ${finalTime}s`;
+                }
+
+                setTimeout(() => window.hideGlobalDispatch(), 700);
+            } catch (err) {
+                window.hideGlobalDispatch();
+                alert(err.message || 'Could not download the file. Please try again.');
+            }
+        };
+
+        // Safety net: prevent any direct [download] link across the portal from freezing #royal-loader
+        document.addEventListener('click', function(e) {
+            const dlLink = e.target.closest('a[download], a[data-no-loader="1"]');
+            if (!dlLink) return;
+            window.isSuppressingRoyalLoader = true;
+            setTimeout(() => {
+                window.isSuppressingRoyalLoader = false;
+            }, 1500);
+        });
+
+        document.addEventListener('submit', function(e) {
+            if (e.defaultPrevented) return;
+            const form = e.target;
+            if (!form || form.tagName !== 'FORM') return;
+            if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post') return;
+
+            // Never interfere with auth, settings, delete modals, Mailing Center, or AskNanaBill AI forms
+            const blockedIds = [
+                'logout-form', 'universalDeleteForm', 'settings-form', 'composeForm',
+                'runRemindersForm', 'nbCopForm', 'nbCopRenameForm', 'askNanaBillForm'
+            ];
+            if (blockedIds.includes(form.id) || form.closest('#mailing-center-wrapper') || form.closest('#nbCopilotDrawer')) return;
+
+            const actionLower = (form.getAttribute('action') || '').toLowerCase();
+            if (/delete|remove|clear|logout/.test(actionLower)) return;
+
+            // 1. CREATE INVOICE (fires ONLY when Auto-Send Invoices is ON — never on Edit Invoice)
+            const isCreateInvoiceForm = (CURRENT_URL_NAME === 'create_invoice' && form.id === 'invoice-form');
+            if (isCreateInvoiceForm && AUTO_SEND_INVOICES) {
+                if (form.dataset.nbDispatching === '1') {
+                    e.preventDefault();
+                    return;
+                }
+                form.dataset.nbDispatching = '1';
+
+                const studentSel = form.querySelector('select[name="student"]');
+                const clientName = (studentSel && studentSel.selectedOptions[0] && studentSel.value)
+                    ? studentSel.selectedOptions[0].textContent.trim()
+                    : 'client';
+                const invNum = (form.querySelector('input[name="invoice_number"]')?.value || '').trim();
+                const invLabel = invNum ? `Invoice #${invNum}` : 'Official Invoice';
+
+                window.startGlobalDispatch(
+                    'Creating & Dispatching Invoice',
+                    `Stamping ${invLabel} PDF & emailing ${clientName} and your business inbox...`
+                );
+                return;
+            }
+
+            // 2. RECORD PAYMENT (both Payment Detail page & Record Payment modal on Payments page)
+            const isPaymentForm = Boolean(
+                form.querySelector('[name="amount"]') && form.querySelector('[name="method"]')
+            );
+            if (isPaymentForm) {
+                const manualReceiptChecked = Boolean(form.querySelector('input[name="send_receipt_pdf"]:checked'));
+                if (AUTO_SEND_INVOICES || AUTO_SEND_RECEIPTS || manualReceiptChecked) {
+                    if (form.dataset.nbDispatching === '1') {
+                        e.preventDefault();
+                        return;
+                    }
+                    form.dataset.nbDispatching = '1';
+
+                    const openModal = form.closest('.modal');
+                    if (openModal && window.bootstrap?.Modal) {
+                        const inst = window.bootstrap.Modal.getInstance(openModal);
+                        if (inst) inst.hide();
+                    }
+
+                    window.startGlobalDispatch(
+                        'Recording Payment & Dispatching',
+                        'Updating balance, stamping official PDF & emailing both client and business inbox...'
+                    );
+                }
+            }
+        });
+
+        // Clean up overlay & double-submit lock if user navigates back via browser history
+        window.addEventListener('pageshow', function(event) {
+            if (event.persisted) {
+                window.hideGlobalDispatch();
+            }
+        });
+    })();
+
+    /* --- GLOBAL REUSABLE INTERACTIVE FEATURE GUIDE ENGINE --- */
+    (function() {
+        const SAVED_CONFIG = {
+            autoReminders: {{ config.auto_send_payment_reminders|yesno:"true,false" }},
+            intervalDays: {{ config.reminder_interval_days|default:3 }},
+            pauseAfter: {% if config.reminder_pause_after is not None %}{{ config.reminder_pause_after }}{% else %}8{% endif %},
+            pauseDays: {{ config.reminder_pause_days|default:2 }},
+            settingsFinancialUrl: "{% url 'settings_view' %}?tab=financial",
+            mailingUrl: "{% url 'mailing_center' %}"
+        };
+
+        function readLiveReminderConfig(triggerEl) {
+            const toggleEl = document.getElementById('toggleAutoReminders');
+            const intervalEl = document.getElementById('reminderIntervalSelect');
+            const pauseEl = document.getElementById('reminderPauseSelect');
+
+            const isEnabled = toggleEl ? toggleEl.checked : SAVED_CONFIG.autoReminders;
+            const intervalDays = intervalEl ? (parseInt(intervalEl.value, 10) || 3) : SAVED_CONFIG.intervalDays;
+            const pauseAfter = pauseEl ? parseInt(pauseEl.value, 10) : SAVED_CONFIG.pauseAfter;
+            const pauseDays = SAVED_CONFIG.pauseDays || 2;
+            const dueAttr = triggerEl?.dataset?.dueCount;
+            const dueCount = dueAttr !== undefined && dueAttr !== '' ? parseInt(dueAttr, 10) : null;
+            const sourcePage = triggerEl?.dataset?.guideSource || '';
+
+            return { isEnabled, intervalDays, pauseAfter, pauseDays, dueCount, sourcePage };
+        }
+
+        window.NanaBillGuides = window.NanaBillGuides || {};
+
+        window.NanaBillGuides.reminders = function(triggerEl) {
+            const cfg = readLiveReminderConfig(triggerEl);
+            const cooldownTotalDays = cfg.intervalDays + cfg.pauseDays;
+
+            const statusBadgeHtml = cfg.isEnabled
+                ? `<span class="badge rounded-pill px-3 py-1 fw-bold" style="background: rgba(16, 185, 129, 0.2); color: #34D399; border: 1px solid rgba(52, 211, 153, 0.5); font-size: 0.7rem;"><i class="fas fa-check-circle me-1"></i>ACTIVE &bull; EVERY ${cfg.intervalDays} DAYS</span>`
+                : `<span class="badge rounded-pill px-3 py-1 fw-bold" style="background: rgba(245, 158, 11, 0.2); color: #FCD34D; border: 1px solid rgba(252, 211, 77, 0.5); font-size: 0.7rem;"><i class="fas fa-pause-circle me-1"></i>PAUSED (MANUAL ONLY)</span>`;
+
+            const duePillHtml = cfg.dueCount !== null
+                ? `<span class="badge rounded-pill px-3 py-1 fw-bold" style="background: rgba(255, 255, 255, 0.08); color: #F7E29C; border: 1px solid rgba(212, 175, 55, 0.4); font-size: 0.7rem;">Due Now: ${cfg.dueCount}</span>`
+                : '';
+
+            const cooldownStepText = cfg.pauseAfter > 0
+                ? `After <strong>${cfg.pauseAfter} reminders</strong> in a row, NanaBill automatically adds an extra <strong>${cfg.pauseDays}-day breather</strong> (waiting <strong>${cooldownTotalDays} days</strong> before starting the next cycle) so clients are never spammed.`
+                : `Anti-flood cool-down pause is currently <strong>OFF</strong> — open invoices will continue on your regular <strong>Every ${cfg.intervalDays} Days</strong> schedule until paid.`;
+
+            const html = `
+                <div class="nb-guide-status-strip">
+                    <div>
+                        <div class="fw-bold text-white" style="font-size: 0.82rem;">Your Live Reminder Schedule</div>
+                        <div style="font-size: 0.72rem; color: #CBD5E1;">
+                            ${cfg.pauseAfter > 0 ? `Every ${cfg.intervalDays} days &bull; +${cfg.pauseDays}-day cool-down after ${cfg.pauseAfter} sent` : `Every ${cfg.intervalDays} days &bull; No cool-down pause`}
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        ${duePillHtml}
+                        ${statusBadgeHtml}
+                    </div>
+                </div>
+
+                <div class="nb-guide-step">
+                    <div class="nb-guide-step-num">1</div>
+                    <div>
+                        <div class="fw-bold text-white mb-1" style="font-size: 0.88rem;">
+                            Starts Automatically After ${cfg.intervalDays} Full Days (Never Sent Early)
+                        </div>
+                        <p class="mb-0" style="font-size: 0.78rem; color: #CBD5E1; line-height: 1.55;">
+                            NanaBill counts from the exact date &amp; time an invoice is created. A brand-new unpaid invoice will <strong>wait ${cfg.intervalDays} full days</strong> before Reminder #1 goes out — then follow up every <strong>${cfg.intervalDays} days</strong> after each reminder.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="nb-guide-step">
+                    <div class="nb-guide-step-num">2</div>
+                    <div>
+                        <div class="fw-bold text-white mb-1" style="font-size: 0.88rem;">
+                            Built-In Anti-Flood Cool-Down Protection
+                        </div>
+                        <p class="mb-0" style="font-size: 0.78rem; color: #CBD5E1; line-height: 1.55;">
+                            ${cooldownStepText} Switching between 3, 5, 7, or 14 days in Settings updates every open invoice automatically.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="nb-guide-step">
+                    <div class="nb-guide-step-num">3</div>
+                    <div>
+                        <div class="fw-bold text-white mb-1" style="font-size: 0.88rem;">
+                            Stops Permanently the Instant Balance Hits 0.00
+                        </div>
+                        <p class="mb-0" style="font-size: 0.78rem; color: #CBD5E1; line-height: 1.55;">
+                            Whether a client pays in full via your online payment link or you record the final installment manually, reminders stop <strong>immediately and permanently</strong>, and NanaBill unlocks the Official <strong>PAID</strong> Receipt.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="row g-2 mt-1">
+                    <div class="col-md-6">
+                        <div class="nb-guide-split-card">
+                            <div class="fw-bold mb-1" style="font-size: 0.78rem; color: #34D399;">
+                                <i class="fas fa-user-check me-1"></i> What Your Client Receives
+                            </div>
+                            <p class="mb-0" style="font-size: 0.74rem; color: #CBD5E1; line-height: 1.5;">
+                                A polite balance reminder under your business brand, a fresh stamped <strong>Invoice PDF</strong> with live balance, and their secure <strong>Pay Online</strong> link (when enabled).
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="nb-guide-split-card">
+                            <div class="fw-bold mb-1" style="font-size: 0.78rem; color: #F3D478;">
+                                <i class="fas fa-building me-1"></i> What You (Business Owner) Receive
+                            </div>
+                            <p class="mb-0" style="font-size: 0.74rem; color: #CBD5E1; line-height: 1.5;">
+                                A clean executive copy with <strong>no client payment links</strong>, so you stay informed — and hitting <strong>Reply</strong> routes straight to your client's inbox.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="nb-guide-callout">
+                    <div class="fw-bold mb-1" style="font-size: 0.79rem; color: #6EE7B7;">
+                        <i class="fas fa-shield-alt me-1"></i> What if "Due Reminders Now" is 0?
+                    </div>
+                    <p class="mb-0" style="font-size: 0.75rem; color: #E2E8F0; line-height: 1.5;">
+                        <strong>Zero emails will be sent.</strong> Even if Auto-Reminders are ON or you click <strong>Run Due Reminders Now</strong>, NanaBill only emails invoices that have genuinely crossed their ${cfg.intervalDays}-day mark — never early, never duplicates, and never paid bills.
+                    </p>
+                </div>
+            `;
+
+            const isFromSettings = cfg.sourcePage === 'settings';
+            return {
+                kicker: 'Autopilot Guide • Smart Reminders',
+                title: 'How Smart Payment Reminders Work',
+                iconClass: 'fas fa-bell',
+                bodyHtml: html,
+                actionHref: isFromSettings ? SAVED_CONFIG.mailingUrl : SAVED_CONFIG.settingsFinancialUrl,
+                actionLabel: isFromSettings
+                    ? '<i class="fas fa-envelope-open-text me-1"></i> Open Mailing Center'
+                    : '<i class="fas fa-sliders-h me-1"></i> Change Frequency in Settings'
+            };
+        };
+
+        window.openFeatureGuide = function(guideKey, triggerEl) {
+            const builder = window.NanaBillGuides && window.NanaBillGuides[guideKey];
+            const modal = document.getElementById('nbFeatureGuideModal');
+            if (!builder || !modal) return;
+
+            const data = builder(triggerEl);
+            const iconBox = document.getElementById('nbGuideIconBox');
+            const kickerEl = document.getElementById('nbGuideKicker');
+            const titleEl = document.getElementById('nbGuideTitle');
+            const bodyEl = document.getElementById('nbGuideBody');
+            const actionEl = document.getElementById('nbGuideActionLink');
+
+            if (iconBox) iconBox.innerHTML = `<i class="${data.iconClass || 'fas fa-lightbulb'}"></i>`;
+            if (kickerEl) kickerEl.textContent = data.kicker || 'Interactive Portal Guide';
+            if (titleEl) titleEl.textContent = data.title || 'How It Works';
+            if (bodyEl) bodyEl.innerHTML = data.bodyHtml || '';
+            if (actionEl) {
+                if (data.actionHref) {
+                    actionEl.href = data.actionHref;
+                    actionEl.innerHTML = data.actionLabel || 'Open Settings';
+                    actionEl.classList.remove('d-none');
+                } else {
+                    actionEl.classList.add('d-none');
+                }
+            }
+
+            modal.classList.add('is-open');
+            document.body.classList.add('loading-active');
+        };
+
+        window.closeFeatureGuide = function() {
+            const modal = document.getElementById('nbFeatureGuideModal');
+            if (!modal) return;
+            modal.classList.remove('is-open');
+            document.body.classList.remove('loading-active');
+        };
+
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('[data-nb-guide]');
+            if (btn) {
+                e.preventDefault();
+                window.openFeatureGuide(btn.dataset.nbGuide, btn);
+                return;
+            }
+            const modal = document.getElementById('nbFeatureGuideModal');
+            if (modal && modal.classList.contains('is-open') && e.target === modal) {
+                window.closeFeatureGuide();
+            }
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                window.closeFeatureGuide();
+            }
+        });
+    })();
 </script>
 
+<!-- ====================================================
+       Sovereign Anti-Tamper, Active Lockdown & DOM Poisoning Shield
+  ==================================================== -->
+  {% if request.wai_active %}
+  <!-- Pre-Emptively Mounted Wolvatarr Hacker Lockdown Overlay -->
+  <div id="wolvatarr-lockdown-shield" class="preserve-colors no-print" style="display: none; position: fixed; inset: 0; z-index: 2147483647; background: #030712; align-items: center; justify-content: center; padding: 1.25rem; overflow: hidden; pointer-events: all;">
+    <div style="position: absolute; inset: 0; background: radial-gradient(circle at 50% 28%, rgba(239, 68, 68, 0.28) 0%, #030712 85%); pointer-events: none;"></div>
+    
+    <div style="position: relative; z-index: 10; background: rgba(11, 25, 44, 0.98); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); border: 2.5px solid #EF4444; border-radius: 28px; padding: 2.25rem 2rem; max-width: 520px; width: 100%; text-align: center; box-shadow: 0 0 70px rgba(239, 68, 68, 0.55), 0 25px 60px rgba(0, 0, 0, 0.95);">
+      
+      <!-- Prominent Cyber Wolf Avatar Frame (210px x 210px) -->
+      <div style="width: 210px; height: 210px; margin: 0 auto 1.35rem; border-radius: 50%; padding: 4.5px; background: linear-gradient(135deg, #EF4444 0%, #DC2626 40%, #06B6D4 100%); box-shadow: 0 0 45px rgba(239, 68, 68, 0.8), 0 0 25px rgba(6, 182, 212, 0.55); overflow: hidden; display: flex; align-items: center; justify-content: center;">
+        <img 
+          src="{% static 'hacker.png' %}?v=2" 
+          alt="Wolvatarr Cyber Wolf" 
+          style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; filter: contrast(1.25) brightness(1.05); transform: scale(1.03);"
+          onerror="this.onerror=null; this.src='{% static 'NanaBill_fintech_logo.jpg' %}';"
+        >
+      </div>
+
+      <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(239, 68, 68, 0.22); border: 1.5px solid #EF4444; color: #FCA5A5; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.74rem; font-weight: 900; padding: 5px 16px; border-radius: 6px; text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 0.95rem;">
+        ⚡ WOLVATARR ACTIVE INTERCEPT ⚡
+      </div>
+
+      <h1 style="font-size: clamp(1.45rem, 4.2vw, 1.95rem); font-weight: 950; line-height: 1.22; letter-spacing: -0.5px; color: #ffffff; margin: 0 0 0.85rem; text-shadow: 0 0 30px rgba(239, 68, 68, 0.65);">
+        <span style="background: linear-gradient(135deg, #F87171 0%, #EF4444 60%, #DC2626 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Wolvatarr</span> is 100 times ahead of you, stop this now!!!
+      </h1>
+
+      <p style="font-size: 0.86rem; color: #94A3B8; line-height: 1.6; margin: 0 0 1.65rem;">
+        An unauthorized developer inspection tool was detected. To protect sovereign financial vaults and billing records, this session has been terminated and purged from browser memory.
+      </p>
+
+      <a id="btn-sovereign-exit" href="/" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; background: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%); color: #ffffff; text-decoration: none; font-weight: 900; font-size: 0.95rem; padding: 0.95rem; border-radius: 12px; box-shadow: 0 0 25px rgba(6, 182, 212, 0.4); border: 1px solid rgba(255, 255, 255, 0.2); pointer-events: all; cursor: pointer;">
+        Return to Sovereign Portal ➔
+      </a>
+    </div>
+  </div>
+
+  <script data-wai-inline="1">
+    (function () {
+      'use strict';
+
+      window.__WAI_SHIELD_MOUNTED__ = true;
+      let isLockdownActive = false;
+      const shield = document.getElementById('wolvatarr-lockdown-shield');
+      const isPoisoningEnabled = true;
+      const poisonDensity = 30;
+
+      function buildPoisonTree(densityCount) {
+        const hexChars = "0123456789ABCDEF";
+        const registers = ["RAX", "RBX", "RCX", "RDX", "RSI", "RDI", "RBP", "RSP", "RIP", "CR0", "CR3", "EFLAGS"];
+        let dump = '<system-fault-matrix id="0xDEADBEEF" status="CRITICAL_KERNEL_PANIC" error="MEMORY_CORRUPTION_0xC0000005">';
+        dump += '<forensic-audit-intercept statutory-act="ACT_1038_SEC_49" data-protection="ACT_843_ENFORCED" canary="CANARY_CORRUPTED">';
+        dump += '<client-fingerprint hash="' + Array.from({length: 64}, () => hexChars[Math.floor(Math.random() * 16)]).join('') + '" forensic-docket="GH-CERT-' + Date.now() + '" ip-lockout="ACTIVE"></client-fingerprint>';
+        dump += '<hardware-registers status="TRAPPED">';
+        registers.forEach(function (reg) {
+          dump += '<register-state name="' + reg + '" val="0x' + Array.from({length: 16}, () => hexChars[Math.floor(Math.random() * 16)]).join('') + '"></register-state>';
+        });
+        dump += '</hardware-registers>';
+
+        for (let i = 0; i < densityCount; i++) {
+          const sectorAddr = "0x" + (0x7FFF5F000000 + (i * 0x1000)).toString(16).toUpperCase();
+          let rawBytes = [];
+          for (let b = 0; b < 16; b++) {
+            rawBytes.push(hexChars[Math.floor(Math.random() * 16)] + hexChars[Math.floor(Math.random() * 16)]);
+          }
+          dump += '<memory-sector sector="' + sectorAddr + '" parity="CORRUPTED_HEAP_DUMP">';
+          dump += '<stack-frame rip="0x' + Array.from({length: 16}, () => hexChars[Math.floor(Math.random() * 16)]).join('') + '" payload="' + rawBytes.join(' ') + '">';
+          dump += '0x' + Array.from({length: 32}, () => hexChars[Math.floor(Math.random() * 16)]).join('');
+          dump += '</stack-frame>';
+          dump += '</memory-sector>';
+        }
+
+        dump += '</forensic-audit-intercept></system-fault-matrix>';
+        return dump;
+      }
+
+      function triggerSecurityLockdown(reason) {
+        if (isLockdownActive) return;
+        isLockdownActive = true;
+        window.isSuppressingRoyalLoader = true;
+
+        try { window.stop(); } catch (e) {}
+
+        ['click', 'mousedown', 'mouseup', 'pointerdown', 'touchstart', 'touchend', 'keydown', 'contextmenu'].forEach(function (evt) {
+          window.addEventListener(evt, function (e) {
+            if (e.target && e.target.closest && e.target.closest('#btn-sovereign-exit')) {
+              return;
+            }
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            return false;
+          }, true);
+        });
+
+        try {
+          sessionStorage.clear();
+          localStorage.clear();
+        } catch (e) {}
+
+        const autoLogoutForm = document.getElementById('logout-form');
+        if (autoLogoutForm) {
+          try {
+            fetch(autoLogoutForm.action, {
+              method: 'POST',
+              body: new FormData(autoLogoutForm),
+              credentials: 'same-origin',
+              keepalive: true
+            }).catch(function () {});
+          } catch (e) {}
+        }
+
+        document.title = "CRITICAL_MEMORY_CORRUPTION | 0xC0000005";
+
+        const cardMarkup = shield ? shield.outerHTML : '';
+        const poisonMarkup = isPoisoningEnabled ? buildPoisonTree(poisonDensity) : '';
+
+        document.documentElement.innerHTML = `
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>CRITICAL_MEMORY_CORRUPTION | 0xC0000005</title>
+            <style>
+              * { box-sizing: border-box; margin: 0; padding: 0; }
+              body { background: #030712; color: #FFFFFF; font-family: monospace; overflow: hidden; }
+              system-fault-matrix, forensic-audit-intercept, memory-sector, stack-frame, hardware-registers, register-state { display: none !important; }
+            </style>
+          </head>
+          <body>
+            ${cardMarkup}
+            ${poisonMarkup}
+          </body>
+        `;
+
+        const activeShield = document.getElementById('wolvatarr-lockdown-shield');
+        if (activeShield) {
+          activeShield.style.setProperty('display', 'flex', 'important');
+          activeShield.style.setProperty('pointer-events', 'all', 'important');
+        }
+
+        setInterval(function () {
+          (function () { return false; })['constructor']('debugger')();
+        }, 50);
+      }
+
+      let pageFullySettled = false;
+      window.addEventListener('load', function () {
+        setTimeout(function () {
+          pageFullySettled = true;
+        }, 1500);
+      });
+
+      function checkDevToolsGeometry() {
+        if (isLockdownActive || !pageFullySettled || document.hidden || !document.hasFocus()) return;
+        if (window.outerWidth === 0 || window.innerWidth === 0 || window.outerHeight === 0 || window.innerHeight === 0) return;
+      }
+
+      window.addEventListener('resize', checkDevToolsGeometry, { passive: true });
+      setInterval(checkDevToolsGeometry, 1200);
+
+      let consecutiveDelayCount = 0;
+      let lastExecutionTick = Date.now();
+
+      function executeDebuggerTrap() {
+        const now = Date.now();
+        const timeSinceLastTick = now - lastExecutionTick;
+        lastExecutionTick = now;
+
+        if (timeSinceLastTick > 2500) {
+          consecutiveDelayCount = 0;
+          return;
+        }
+
+        if (isLockdownActive || !pageFullySettled || document.hidden || !document.hasFocus()) {
+          consecutiveDelayCount = 0;
+          return;
+        }
+
+        const startTime = performance.now();
+        (function () { return false; })['constructor']('debugger')();
+        const delta = performance.now() - startTime;
+
+        if (delta > 500) {
+          consecutiveDelayCount++;
+          if (consecutiveDelayCount >= 2) {
+            triggerSecurityLockdown("Debugger Pause Detected");
+          }
+        } else {
+          consecutiveDelayCount = 0;
+        }
+      }
+
+      setInterval(executeDebuggerTrap, 1200);
+
+      const _nativeLog = (window.console && window.console.log) ? window.console.log.bind(window.console) : function () {};
+      const noop = function () {};
+      const methods = ['debug', 'info', 'warn', 'error', 'table', 'trace', 'dir', 'dirxml', 'group', 'groupCollapsed', 'groupEnd', 'time', 'timeEnd', 'profile', 'profileEnd', 'count'];
+      for (let i = 0; i < methods.length; i++) {
+        try { window.console[methods[i]] = noop; } catch (e) {}
+      }
+
+      document.addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        return false;
+      }, { capture: true });
+
+      window.addEventListener('keydown', function (e) {
+        const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+        const metaOrCtrl = isMac ? e.metaKey : e.ctrlKey;
+        const keyCode = e.keyCode || e.which;
+        const key = (e.key || '').toUpperCase();
+
+        if (keyCode === 123 || key === 'F12') {
+          e.preventDefault();
+          e.stopPropagation();
+          triggerSecurityLockdown("F12 Key");
+          return false;
+        }
+
+        if (metaOrCtrl && e.shiftKey && (
+          keyCode === 73 || key === 'I' ||
+          keyCode === 74 || key === 'J' ||
+          keyCode === 67 || key === 'C' ||
+          keyCode === 75 || key === 'K' ||
+          keyCode === 69 || key === 'E'
+        )) {
+          e.preventDefault();
+          e.stopPropagation();
+          triggerSecurityLockdown("DevTools Chord");
+          return false;
+        }
+
+        if ((metaOrCtrl && (keyCode === 85 || key === 'U')) || (isMac && e.altKey && metaOrCtrl && (keyCode === 85 || key === 'U'))) {
+          e.preventDefault();
+          e.stopPropagation();
+          triggerSecurityLockdown("View Source");
+          return false;
+        }
+
+        if (metaOrCtrl && (keyCode === 83 || key === 'S')) {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }
+      }, { capture: true });
+
+      const probeElement = new Image();
+      Object.defineProperty(probeElement, 'id', {
+        get: function () { triggerSecurityLockdown("Console Object Inspection"); }
+      });
+      setInterval(function () {
+        if (!isLockdownActive) _nativeLog(probeElement);
+      }, 250);
+    })();
+  </script>
+  {% endif %}
+
+  <div id="nbPwaIosModal" class="nb-pwa-ios-modal preserve-colors no-print" role="dialog" aria-modal="true" aria-labelledby="nbPwaIosTitle">
+    <div class="nb-pwa-ios-card">
+      <div class="nb-pwa-ios-head">
+        <div class="nb-pwa-ios-brand">
+          <img src="{{ pwa_meta.icon_192_url|default:'/pwa/icon/192/any/' }}" alt="{{ pwa_meta.short_name|default:'NanaBill' }} icon">
+          <div>
+            <h3 id="nbPwaIosTitle">Install {{ pwa_meta.short_name|default:"NanaBill" }}</h3>
+            <span>Add to your iPhone Home Screen</span>
+          </div>
+        </div>
+        <button type="button" class="nb-pwa-ios-close" id="nbPwaIosClose" aria-label="Close install guide">&times;</button>
+      </div>
+      <p id="nbPwaIosBrowserNote" class="nb-pwa-ios-note">
+        Open this page in <strong>Safari</strong> first to add the app to your Home Screen.
+      </p>
+      <ol class="nb-pwa-ios-steps">
+        <li><span class="nb-pwa-ios-num">1</span><span>Tap the <strong>Share</strong> icon in Safari's toolbar.</span></li>
+        <li><span class="nb-pwa-ios-num">2</span><span>Scroll down and tap <strong>Add to Home Screen</strong>.</span></li>
+        <li><span class="nb-pwa-ios-num">3</span><span>Tap <strong>Add</strong> in the top corner to install.</span></li>
+      </ol>
+      <button type="button" class="nb-pwa-ios-done" id="nbPwaIosDone">Got It</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      if ('serviceWorker' in navigator && window.isSecureContext) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+        });
+      }
+
+      var ua = navigator.userAgent || '';
+      var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+      var brandToken = "{{ pwa_meta.brand_token|default:''|escapejs }}";
+      var logoutNextInput = document.getElementById('logoutNextInput');
+
+      function syncLogoutNext() {
+        if (!logoutNextInput) return;
+        var standaloneNow = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+        if (standaloneNow) {
+          var nextUrl = "{% url 'login' %}?source=pwa";
+          if (brandToken) nextUrl += "&b=" + encodeURIComponent(brandToken);
+          logoutNextInput.value = nextUrl;
+        } else {
+          logoutNextInput.value = '';
+        }
+      }
+      syncLogoutNext();
+      if (window.matchMedia) {
+        var dmQuery = window.matchMedia('(display-mode: standalone)');
+        if (dmQuery.addEventListener) dmQuery.addEventListener('change', syncLogoutNext);
+      }
+
+      if (isStandalone) return;
+
+      var DISMISS_KEY = 'nb_pwa_banner_dismissed_until';
+      var isIos = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var isSafari = /safari/i.test(ua) && !/crios|fxios|edgios|opios/i.test(ua);
+      var banner = document.getElementById('nbPwaBanner');
+      var sidebarWrap = document.getElementById('nbPwaSidebarWrap');
+      var iosModal = document.getElementById('nbPwaIosModal');
+      var iosNote = document.getElementById('nbPwaIosBrowserNote');
+      var installBtns = document.querySelectorAll('[data-nb-pwa-install="1"]');
+      var deferredPrompt = null;
+
+      function isBannerSnoozed() {
+        try {
+          var until = parseInt(localStorage.getItem(DISMISS_KEY) || '0', 10);
+          return Number.isFinite(until) && Date.now() < until;
+        } catch (e) {
+          return false;
+        }
+      }
+      function showInstallUI() {
+        if (sidebarWrap) sidebarWrap.classList.add('is-visible');
+        if (banner && !isBannerSnoozed()) banner.classList.add('is-visible');
+      }
+      function hideInstallUI() {
+        if (sidebarWrap) sidebarWrap.classList.remove('is-visible');
+        if (banner) banner.classList.remove('is-visible');
+      }
+      function closeIosModal() {
+        if (iosModal) iosModal.classList.remove('is-open');
+        document.body.classList.remove('loading-active');
+      }
+
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        showInstallUI();
+      });
+
+      if (isIos) {
+        showInstallUI();
+        if (!isSafari && iosNote) iosNote.classList.add('is-visible');
+      }
+
+      installBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.then(function (choice) {
+              if (choice && choice.outcome === 'accepted') hideInstallUI();
+            }).catch(function () {}).finally(function () {
+              deferredPrompt = null;
+            });
+          } else if (isIos && iosModal) {
+            if (iosModal.parentElement !== document.body) document.body.appendChild(iosModal);
+            iosModal.classList.add('is-open');
+            document.body.classList.add('loading-active');
+          }
+        });
+      });
+
+      document.getElementById('nbPwaBannerDismiss')?.addEventListener('click', function () {
+        if (banner) banner.classList.remove('is-visible');
+        try {
+          localStorage.setItem(DISMISS_KEY, String(Date.now() + 7 * 24 * 60 * 60 * 1000));
+        } catch (e) {}
+      });
+
+      document.getElementById('nbPwaIosClose')?.addEventListener('click', closeIosModal);
+      document.getElementById('nbPwaIosDone')?.addEventListener('click', closeIosModal);
+      iosModal?.addEventListener('click', function (e) {
+        if (e.target === iosModal) closeIosModal();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && iosModal?.classList.contains('is-open')) closeIosModal();
+      });
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+        hideInstallUI();
+      });
+    })();
+  </script>
 </body>
 </html>

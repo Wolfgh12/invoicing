@@ -1,0 +1,3607 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="icon" type="image/jpeg" href="{% static 'NanaBill_fintech_logo.jpg' %}">
+    <title>Fast Invoice &amp; Receipt Generator (GH&#8373; {{ quick_price_ghs }}) | NanaBill</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-page: #f3f6fb;
+            --bg-card: #ffffff;
+            --bg-soft: #f8fafc;
+            --ink-main: #0f172a;
+            --ink-muted: #64748b;
+            --line: rgba(15, 23, 42, 0.1);
+            --navy: #002147;
+            --navy-deep: #001229;
+            --gold: #d4af37;
+            --gold-bright: #f7e29c;
+            --ok: #059669;
+            --warn: #b45309;
+            --danger: #dc2626;
+            --radius-lg: 20px;
+            --radius-md: 12px;
+            --shadow: 0 22px 50px -18px rgba(0, 21, 46, 0.14);
+        }
+
+        body.dark-mode {
+            --bg-page: #050a14;
+            --bg-card: #0c1528;
+            --bg-soft: #111d36;
+            --ink-main: #f8fafc;
+            --ink-muted: #94a3b8;
+            --line: rgba(212, 175, 55, 0.2);
+            --shadow: 0 28px 65px -16px rgba(0, 0, 0, 0.65);
+        }
+
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-page);
+            color: var(--ink-main);
+            overflow-x: hidden;
+            transition: background 0.25s ease, color 0.25s ease;
+        }
+
+        /* --- NIGHTTIME FALLING CURRENCY RAIN (₵, €, £, $) --- */
+        #currency-rain {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0;
+            overflow: hidden;
+            transition: opacity 0.8s ease;
+        }
+        body.dark-mode #currency-rain { opacity: 1; }
+        .currency-drop {
+            position: absolute;
+            top: -10%;
+            font-weight: 800;
+            color: #f3d478;
+            user-select: none;
+            animation: currencyFall var(--fall-duration) linear infinite;
+            animation-delay: var(--fall-delay);
+        }
+        @keyframes currencyFall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 0; }
+            12% { opacity: var(--drop-opacity); }
+            88% { opacity: var(--drop-opacity); }
+            100% { transform: translateY(112vh) rotate(20deg); opacity: 0; }
+        }
+
+        /* --- ADAPTIVE HOME-PAGE NAVBAR (ZERO BOOTSTRAP) --- */
+        .qg-nav {
+            position: sticky;
+            top: 0;
+            z-index: 60;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--line);
+            padding: 0.8rem 1.25rem;
+            transition: background 0.25s ease, border-color 0.25s ease;
+        }
+        body.dark-mode .qg-nav {
+            background: rgba(5, 10, 20, 0.92);
+            border-bottom-color: rgba(212, 175, 55, 0.22);
+        }
+        .qg-nav-inner {
+            max-width: 1240px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .qg-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 11px;
+            text-decoration: none;
+            color: var(--ink-main);
+            font-weight: 900;
+            font-size: 1.12rem;
+            letter-spacing: -0.02em;
+            flex-shrink: 0;
+        }
+        .qg-brand img {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2.5px solid var(--gold);
+        }
+        .qg-nav-links {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .qg-nav-anchor {
+            color: var(--ink-muted);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.85rem;
+            padding: 0.45rem 0.75rem;
+            border-radius: 8px;
+            white-space: nowrap;
+            transition: color 0.2s ease, background 0.2s ease;
+        }
+        .qg-nav-anchor:hover {
+            color: var(--gold);
+            background: rgba(212, 175, 55, 0.14);
+        }
+        .qg-nav-anchor.is-active {
+            color: var(--gold);
+            font-weight: 800;
+            background: rgba(212, 175, 55, 0.14);
+        }
+        .qg-nav-ai-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0.42rem 0.85rem;
+            border-radius: 999px;
+            background: linear-gradient(135deg, rgba(0, 33, 71, 0.96) 0%, #001229 100%);
+            color: #f7e29c;
+            border: 1.5px solid rgba(212, 175, 55, 0.65);
+            font-weight: 800;
+            font-size: 0.8rem;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: transform 0.2s ease;
+        }
+        .qg-nav-ai-pill:hover { transform: translateY(-2px); color: #ffffff; }
+        .qg-nav-ai-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #34d399;
+            box-shadow: 0 0 8px #34d399;
+        }
+        .qg-nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .qg-icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 1px solid var(--line);
+            background: var(--bg-card);
+            color: var(--ink-main);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: border-color 0.2s ease, color 0.2s ease;
+        }
+        .qg-icon-btn:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+        .qg-link-btn {
+            padding: 0.55rem 0.95rem;
+            border-radius: 11px;
+            border: 1px solid var(--line);
+            background: var(--bg-card);
+            color: var(--ink-main);
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 700;
+            white-space: nowrap;
+            transition: border-color 0.2s ease, color 0.2s ease;
+        }
+        .qg-link-btn:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+        .qg-nav-gold-btn {
+            padding: 0.58rem 1.05rem;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #ebc14d 0%, var(--gold) 100%);
+            color: #00152e;
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            box-shadow: 0 8px 20px rgba(212, 175, 55, 0.28);
+            transition: transform 0.2s ease;
+        }
+        .qg-nav-gold-btn:hover { transform: translateY(-2px); color: #00152e; }
+        .qg-hamburger {
+            display: none;
+            width: 42px;
+            height: 42px;
+            border-radius: 11px;
+            border: 1.5px solid rgba(212, 175, 55, 0.45);
+            background: var(--bg-card);
+            color: var(--ink-main);
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            cursor: pointer;
+        }
+
+        /* --- MOBILE SLIDE-OVER DRAWER --- */
+        .qg-drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 80;
+            background: rgba(0, 10, 24, 0.72);
+            backdrop-filter: blur(8px);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+        }
+        .qg-drawer-backdrop.is-open { opacity: 1; visibility: visible; }
+        .qg-drawer {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: min(320px, 86vw);
+            z-index: 85;
+            background: linear-gradient(165deg, #002147 0%, #001024 100%);
+            color: #ffffff;
+            border-left: 1.5px solid rgba(212, 175, 55, 0.45);
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transform: translateX(104%);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            overflow-y: auto;
+        }
+        .qg-drawer.is-open { transform: translateX(0); }
+        .qg-drawer-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 0.9rem;
+            margin-bottom: 0.9rem;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+        }
+        .qg-drawer-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.8rem 0.95rem;
+            border-radius: 12px;
+            color: rgba(255, 255, 255, 0.92);
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.9rem;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            margin-bottom: 0.5rem;
+        }
+        .qg-drawer-link.is-active,
+        .qg-drawer-link:hover {
+            background: rgba(212, 175, 55, 0.16);
+            border-color: rgba(212, 175, 55, 0.5);
+            color: #f7e29c;
+        }
+        .qg-drawer-foot {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        @media (max-width: 1080px) {
+            .qg-nav-links,
+            .qg-hide-mobile { display: none; }
+            .qg-hamburger { display: inline-flex; }
+        }
+
+        .qg-shell {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 2rem 1.25rem 4.5rem;
+        }
+        .qg-hero {
+            background: linear-gradient(135deg, #04132a 0%, #09244b 55%, #020b1a 100%);
+            border: 1.5px solid rgba(212, 175, 55, 0.45);
+            border-radius: 24px;
+            padding: 2rem 2rem;
+            color: #ffffff;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 24px 55px -16px rgba(0, 12, 30, 0.45);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.25rem;
+        }
+        .qg-kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: rgba(212, 175, 55, 0.16);
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            color: var(--gold-bright);
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 0.65rem;
+        }
+        .qg-hero h1 {
+            margin: 0 0 0.4rem;
+            font-size: clamp(1.45rem, 2.8vw, 2.1rem);
+            font-weight: 900;
+            letter-spacing: -0.025em;
+            line-height: 1.15;
+        }
+        .qg-hero p {
+            margin: 0;
+            max-width: 650px;
+            color: #cbd5e1;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        .qg-price-pill {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1.5px solid rgba(212, 175, 55, 0.55);
+            border-radius: 18px;
+            padding: 1rem 1.35rem;
+            text-align: center;
+            min-width: 195px;
+        }
+        .qg-price-pill small {
+            display: block;
+            font-size: 0.66rem;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--gold-bright);
+        }
+        .qg-price-pill strong {
+            display: block;
+            font-size: 2rem;
+            font-weight: 900;
+            line-height: 1.15;
+            margin: 2px 0;
+            color: #ffffff;
+        }
+        .qg-price-pill span {
+            font-size: 0.72rem;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        .qg-alert {
+            display: none;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 0.9rem 1.1rem;
+            border-radius: 14px;
+            margin-bottom: 1.25rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            line-height: 1.45;
+        }
+        .qg-alert.is-visible { display: flex; }
+        .qg-alert.is-error {
+            background: rgba(220, 38, 38, 0.12);
+            border: 1px solid rgba(220, 38, 38, 0.42);
+            color: #b91c1c;
+        }
+        body.dark-mode .qg-alert.is-error { color: #fca5a5; }
+        .qg-alert.is-info {
+            background: rgba(212, 175, 55, 0.14);
+            border: 1px solid rgba(212, 175, 55, 0.48);
+            color: #92400e;
+        }
+        body.dark-mode .qg-alert.is-info { color: var(--gold-bright); }
+
+        .qg-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.7fr) minmax(300px, 0.9fr);
+            gap: 1.4rem;
+            align-items: start;
+        }
+        .qg-card {
+            background: var(--bg-card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg);
+            padding: 1.4rem 1.5rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 1.25rem;
+        }
+        .qg-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 0.85rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--line);
+        }
+        .qg-card-head h2 {
+            margin: 0;
+            font-size: 0.96rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .qg-card-head h2 i { color: var(--gold); }
+        .qg-step {
+            font-size: 0.64rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: rgba(212, 175, 55, 0.15);
+            color: var(--navy);
+        }
+        body.dark-mode .qg-step { color: var(--gold-bright); }
+
+        .qg-mode-switch {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .qg-mode-btn {
+            padding: 0.9rem 1rem;
+            border-radius: 14px;
+            border: 1.5px solid var(--line);
+            background: var(--bg-soft);
+            color: var(--ink-main);
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s ease;
+        }
+        .qg-mode-btn strong {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            margin-bottom: 3px;
+        }
+        .qg-mode-btn span {
+            font-size: 0.74rem;
+            color: var(--ink-muted);
+        }
+        .qg-mode-btn.is-active {
+            background: linear-gradient(135deg, #002147 0%, #001229 100%);
+            border-color: var(--gold);
+            color: #ffffff;
+            box-shadow: 0 12px 26px rgba(0, 33, 71, 0.22);
+        }
+        .qg-mode-btn.is-active strong { color: var(--gold-bright); }
+        .qg-mode-btn.is-active span { color: #cbd5e1; }
+
+        .qg-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.9rem;
+        }
+        .qg-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.9rem;
+        }
+        .qg-span-2 { grid-column: span 2; }
+        .qg-field { display: flex; flex-direction: column; gap: 5px; }
+        .qg-label {
+            font-size: 0.7rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--ink-muted);
+        }
+        .qg-input, .qg-select, .qg-textarea {
+            width: 100%;
+            padding: 0.72rem 0.85rem;
+            border-radius: var(--radius-md);
+            border: 1.5px solid var(--line);
+            background: var(--bg-soft);
+            color: var(--ink-main);
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 600;
+            outline: none;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .qg-input:focus, .qg-select:focus, .qg-textarea:focus {
+            border-color: var(--gold);
+            background: var(--bg-card);
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.18);
+        }
+        .qg-color-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .qg-color-picker {
+            width: 46px;
+            height: 40px;
+            padding: 2px;
+            border-radius: 10px;
+            border: 1.5px solid var(--line);
+            background: var(--bg-soft);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .qg-items-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 0.9rem;
+        }
+        .qg-item-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1.9fr) 86px 130px 38px;
+            gap: 8px;
+            align-items: center;
+        }
+        .qg-rm-btn {
+            width: 38px;
+            height: 40px;
+            border-radius: 10px;
+            border: 1px solid rgba(220, 38, 38, 0.35);
+            background: rgba(220, 38, 38, 0.08);
+            color: #dc2626;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .qg-add-btn {
+            padding: 0.6rem 1rem;
+            border-radius: 10px;
+            border: 1.5px dashed rgba(212, 175, 55, 0.65);
+            background: rgba(212, 175, 55, 0.08);
+            color: var(--ink-main);
+            font-size: 0.8rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .qg-sig-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 0.7rem;
+            flex-wrap: wrap;
+        }
+        .qg-sig-tab {
+            padding: 0.45rem 0.9rem;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            background: var(--bg-soft);
+            color: var(--ink-main);
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .qg-sig-tab.is-active {
+            background: var(--navy);
+            color: var(--gold-bright);
+            border-color: var(--gold);
+        }
+        .qg-sig-pad-wrap {
+            border: 1.5px dashed rgba(212, 175, 55, 0.6);
+            border-radius: 14px;
+            background: #ffffff;
+            overflow: hidden;
+            position: relative;
+        }
+        #qgSigCanvas {
+            width: 100%;
+            height: 155px;
+            display: block;
+            touch-action: none;
+            cursor: crosshair;
+        }
+        .qg-sig-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+        .qg-small-btn {
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            background: var(--bg-soft);
+            color: var(--ink-main);
+            font-size: 0.73rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .qg-logo-preview {
+            margin-top: 8px;
+            height: 66px;
+            border-radius: 12px;
+            border: 1px dashed var(--line);
+            background: #ffffff;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+        }
+        .qg-logo-preview.is-visible { display: flex; }
+        .qg-logo-preview img { max-height: 52px; max-width: 100%; object-fit: contain; }
+
+        .qg-summary-sticky { position: sticky; top: 82px; }
+        .qg-sum-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.52rem 0;
+            font-size: 0.85rem;
+            border-bottom: 1px solid var(--line);
+        }
+        .qg-sum-row strong { font-variant-numeric: tabular-nums; }
+        .qg-sum-total {
+            background: linear-gradient(135deg, #002147 0%, #001229 100%);
+            color: #ffffff;
+            border-radius: 14px;
+            padding: 0.9rem 1rem;
+            margin: 0.85rem 0 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid rgba(212, 175, 55, 0.45);
+        }
+        .qg-sum-total strong {
+            font-size: 1.25rem;
+            color: var(--gold-bright);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .qg-btn-primary, .qg-btn-secondary {
+            width: 100%;
+            padding: 0.9rem 1.2rem;
+            border-radius: 13px;
+            font-family: inherit;
+            font-size: 0.86rem;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.16s ease, filter 0.16s ease;
+        }
+        .qg-btn-primary {
+            border: none;
+            background: linear-gradient(135deg, #f7e29c 0%, #d4af37 100%);
+            color: #030a17;
+            box-shadow: 0 12px 28px rgba(212, 175, 55, 0.32);
+            margin-top: 10px;
+        }
+        .qg-btn-secondary {
+            border: 1.5px solid var(--navy);
+            background: transparent;
+            color: var(--ink-main);
+        }
+        body.dark-mode .qg-btn-secondary { border-color: var(--gold); color: var(--gold-bright); }
+        .qg-btn-primary:hover:not(:disabled), .qg-btn-secondary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            filter: brightness(1.05);
+        }
+        .qg-btn-primary:disabled, .qg-btn-secondary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .qg-upsell-note {
+            margin-top: 1rem;
+            padding: 0.85rem 0.95rem;
+            border-radius: 13px;
+            background: rgba(16, 185, 129, 0.09);
+            border: 1px solid rgba(16, 185, 129, 0.32);
+            font-size: 0.76rem;
+            line-height: 1.5;
+            color: var(--ink-muted);
+        }
+        .qg-upsell-note strong { color: var(--ink-main); }
+        .qg-upsell-note a { color: var(--ok); font-weight: 800; text-decoration: none; }
+
+        .qg-hp {
+            position: absolute !important;
+            left: -9999px !important;
+            width: 1px !important;
+            height: 1px !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+        .is-hidden { display: none !important; }
+
+        .qg-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 90;
+            background: rgba(2, 8, 20, 0.86);
+            backdrop-filter: blur(12px);
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .qg-modal.is-open { display: flex; }
+        .qg-modal-card {
+            width: min(920px, 96vw);
+            height: 88vh;
+            background: #061428;
+            border: 1.5px solid rgba(212, 175, 55, 0.5);
+            border-radius: 22px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 32px 75px rgba(0, 0, 0, 0.75);
+        }
+        .qg-modal-head {
+            padding: 0.95rem 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+            color: #ffffff;
+        }
+        .qg-modal-head h3 { margin: 0; font-size: 0.95rem; font-weight: 800; }
+        .qg-modal-frame { flex: 1; width: 100%; border: 0; background: #0f172a; }
+        .qg-modal-foot {
+            padding: 0.85rem 1.25rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            border-top: 1px solid rgba(212, 175, 55, 0.25);
+            color: #cbd5e1;
+            font-size: 0.78rem;
+        }
+        .qg-modal-pay {
+            padding: 0.65rem 1.35rem;
+            border-radius: 11px;
+            border: none;
+            background: linear-gradient(135deg, #f7e29c 0%, #d4af37 100%);
+            color: #030a17;
+            font-weight: 900;
+            font-size: 0.82rem;
+            cursor: pointer;
+        }
+
+        .qg-footer {
+            margin-top: 2rem;
+            padding: 1.5rem 1.25rem 2.5rem;
+            text-align: center;
+            font-size: 0.78rem;
+            color: var(--ink-muted);
+            border-top: 1px solid var(--line);
+        }
+        .qg-footer strong { color: var(--gold); }
+
+        @media (max-width: 960px) {
+            .qg-layout { grid-template-columns: 1fr; }
+            .qg-summary-sticky { position: static; }
+        }
+        @media (max-width: 640px) {
+            .qg-grid-2, .qg-grid-3, .qg-mode-switch { grid-template-columns: 1fr; }
+            .qg-span-2 { grid-column: span 1; }
+            .qg-item-row { grid-template-columns: 1fr 78px 104px 36px; }
+            .qg-hero { padding: 1.4rem; }
+            .qg-card { padding: 1.15rem; }
+        }
+
+        /* --- ASK NANABILL AI MODAL (ZERO BOOTSTRAP • MOBILE-OPTIMIZED) --- */
+        .qg-nav-ai-pill { cursor: pointer; }
+        .qg-nav-ai-dot {
+            animation: qgAiPulseBeacon 1.8s ease-out infinite;
+        }
+        @keyframes qgAiPulseBeacon {
+            0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.85); }
+            70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+        }
+
+        .qg-ai-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 95;
+            background: rgba(2, 8, 20, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            overscroll-behavior: contain;
+        }
+        .qg-ai-modal.is-open { display: flex; }
+
+        .qg-ai-card {
+            width: min(1100px, 96vw);
+            height: min(680px, 90vh);
+            height: min(680px, var(--qg-ai-vvh, 90dvh));
+            border-radius: 26px;
+            overflow: hidden;
+            border: 1.5px solid rgba(212, 175, 55, 0.52);
+            background: var(--bg-card);
+            box-shadow: 0 34px 85px rgba(0, 0, 0, 0.78);
+            display: grid;
+            grid-template-columns: minmax(290px, 0.78fr) minmax(0, 1.22fr);
+            animation: qgAiModalIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes qgAiModalIn {
+            from { opacity: 0; transform: translateY(14px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Left Stage: Executive Medallion & Acoustic Core */
+        .qg-ai-stage {
+            position: relative;
+            background: radial-gradient(circle at 50% 34%, #082654 0%, #020c1d 76%, #010610 100%);
+            color: #ffffff;
+            padding: 2rem 1.65rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            overflow: hidden;
+            perspective: 1000px;
+        }
+        .qg-ai-grid-bg {
+            position: absolute;
+            inset: 0;
+            background-image:
+                radial-gradient(rgba(214, 163, 41, 0.14) 1px, transparent 1px),
+                linear-gradient(rgba(214, 163, 41, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(214, 163, 41, 0.04) 1px, transparent 1px);
+            background-size: 24px 24px, 48px 48px, 48px 48px;
+            mask-image: radial-gradient(circle at 50% 45%, #000 28%, transparent 80%);
+            -webkit-mask-image: radial-gradient(circle at 50% 45%, #000 28%, transparent 80%);
+            pointer-events: none;
+        }
+        .qg-ai-status-chip {
+            position: relative;
+            z-index: 3;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0.38rem 0.9rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(243, 212, 120, 0.35);
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #f7e29c;
+        }
+        .qg-ai-rig {
+            position: relative;
+            z-index: 3;
+            width: 240px;
+            height: 256px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transform-style: preserve-3d;
+            animation: qgAiLevitate 5.2s ease-in-out infinite;
+        }
+        @keyframes qgAiLevitate {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .qg-ai-orbit {
+            position: absolute;
+            width: 226px;
+            height: 226px;
+            border-radius: 50%;
+            border: 1.5px solid rgba(243, 212, 120, 0.28);
+            box-shadow: 0 0 36px rgba(214, 163, 41, 0.14), inset 0 0 24px rgba(214, 163, 41, 0.08);
+            animation: qgAiOrbitRotate 18s linear infinite;
+            pointer-events: none;
+        }
+        .qg-ai-orbit::before {
+            content: "";
+            position: absolute;
+            inset: 12px;
+            border-radius: 50%;
+            border: 1px dashed rgba(52, 211, 153, 0.38);
+            animation: qgAiOrbitCounter 12s linear infinite;
+        }
+        .qg-ai-orbit::after {
+            content: "";
+            position: absolute;
+            top: -5px;
+            left: 50%;
+            width: 10px;
+            height: 10px;
+            margin-left: -5px;
+            border-radius: 50%;
+            background: #f7e29c;
+            box-shadow: 0 0 14px #d4af37, 0 0 26px #f7e29c;
+        }
+        .qg-ai-stage.state-thinking .qg-ai-orbit {
+            animation-duration: 2.6s;
+            border-color: rgba(52, 211, 153, 0.78);
+        }
+        .qg-ai-stage.state-speaking .qg-ai-orbit {
+            animation-duration: 6s;
+            border-color: rgba(247, 226, 156, 0.85);
+        }
+        @keyframes qgAiOrbitRotate { to { transform: rotate(360deg); } }
+        @keyframes qgAiOrbitCounter { to { transform: rotate(-360deg); } }
+
+        .qg-ai-head-orb {
+            position: relative;
+            width: 174px;
+            height: 174px;
+            border-radius: 50%;
+            background: conic-gradient(from 210deg, #8a5e10, #f7e29c, #d4af37, #0d2b59, #f7e29c, #8a5e10);
+            padding: 3px;
+            box-shadow: 0 24px 50px rgba(0, 0, 0, 0.72), 0 0 42px rgba(214, 163, 41, 0.28);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            will-change: transform;
+            transition: box-shadow 0.3s ease;
+        }
+        .qg-ai-stage.state-listening .qg-ai-head-orb {
+            box-shadow: 0 26px 54px rgba(0, 0, 0, 0.75), 0 0 48px rgba(247, 226, 156, 0.45);
+        }
+        .qg-ai-stage.state-thinking .qg-ai-head-orb {
+            box-shadow: 0 26px 54px rgba(0, 0, 0, 0.75), 0 0 52px rgba(52, 211, 153, 0.5);
+        }
+        .qg-ai-medallion-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 25%, #0d2c5c 0%, #041229 68%, #020814 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 14px;
+        }
+        .qg-ai-core-emblem {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            padding: 2.5px;
+            background: linear-gradient(135deg, #f7e29c 0%, #d4af37 55%, #10b981 100%);
+            box-shadow: 0 0 26px rgba(212, 175, 55, 0.48);
+            will-change: transform;
+            overflow: hidden;
+        }
+        .qg-ai-core-emblem img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            display: block;
+            background: #020817;
+        }
+        .qg-ai-voice-bars {
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 4px;
+            height: 16px;
+            margin-top: 10px;
+        }
+        .qg-ai-voice-bars span {
+            width: 3.5px;
+            height: 4px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #fef08a, #d4af37);
+            opacity: 0.6;
+            transition: height 0.16s ease, opacity 0.2s ease;
+        }
+        .qg-ai-stage.state-listening .qg-ai-voice-bars span,
+        .qg-ai-stage.state-speaking .qg-ai-voice-bars span {
+            opacity: 1;
+            animation: qgAiWaveEq 0.65s ease-in-out infinite alternate;
+        }
+        .qg-ai-stage.state-thinking .qg-ai-voice-bars span {
+            background: #34d399;
+            opacity: 1;
+            animation: qgAiWaveEq 0.4s ease-in-out infinite alternate;
+        }
+        .qg-ai-voice-bars span:nth-child(2) { animation-delay: 0.12s; }
+        .qg-ai-voice-bars span:nth-child(3) { animation-delay: 0.24s; }
+        .qg-ai-voice-bars span:nth-child(4) { animation-delay: 0.1s; }
+        .qg-ai-voice-bars span:nth-child(5) { animation-delay: 0.2s; }
+        @keyframes qgAiWaveEq {
+            0% { height: 4px; }
+            100% { height: 15px; }
+        }
+        .qg-ai-base-glow {
+            width: 124px;
+            height: 14px;
+            margin-top: 14px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(212, 175, 55, 0.45) 0%, transparent 72%);
+            filter: blur(5px);
+        }
+        .qg-ai-stage-foot {
+            position: relative;
+            z-index: 3;
+            text-align: center;
+        }
+        .qg-ai-stage-title {
+            font-size: 1rem;
+            font-weight: 900;
+            color: #ffffff;
+            margin-bottom: 0.35rem;
+        }
+        .qg-ai-stage-desc {
+            font-size: 0.78rem;
+            color: rgba(255, 255, 255, 0.78);
+            line-height: 1.5;
+            max-width: 290px;
+            margin: 0 auto 0.75rem;
+        }
+        .qg-ai-stage-tags {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+        }
+        .qg-ai-stage-tag {
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.65rem;
+            font-weight: 800;
+        }
+
+        /* Right Panel: Chat Interface */
+        .qg-ai-panel {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            min-width: 0;
+            height: 100%;
+            background: var(--bg-card);
+        }
+        .qg-ai-panel.is-dragover {
+            outline: 2.5px dashed var(--gold);
+            outline-offset: -6px;
+        }
+        .qg-ai-chat-head {
+            padding: 0.9rem 1.15rem;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+            background: var(--bg-card);
+        }
+        .qg-ai-head-id {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .qg-ai-head-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--gold);
+            flex-shrink: 0;
+        }
+        .qg-ai-head-meta {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .qg-ai-head-name {
+            font-size: 0.92rem;
+            font-weight: 900;
+            color: var(--ink-main);
+        }
+        .qg-ai-head-sub {
+            display: block;
+            font-size: 0.7rem;
+            color: var(--ink-muted);
+        }
+        .qg-ai-mode-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.12);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            font-size: 0.62rem;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        .qg-ai-head-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .qg-ai-voice-toggle {
+            display: inline-flex;
+            align-items: center;
+            background: var(--bg-soft);
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            padding: 2px;
+            gap: 2px;
+        }
+        .qg-ai-voice-opt {
+            border: none;
+            background: transparent;
+            color: var(--ink-muted);
+            font-family: inherit;
+            font-size: 0.67rem;
+            font-weight: 800;
+            padding: 4px 8px;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        .qg-ai-voice-opt.active {
+            background: linear-gradient(135deg, #002147 0%, #001229 100%);
+            color: #f7e29c;
+        }
+        .qg-ai-reset-btn {
+            border: 1px solid var(--line);
+            background: var(--bg-soft);
+            color: var(--ink-main);
+            font-family: inherit;
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 5px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .qg-ai-reset-btn:hover { border-color: var(--gold); color: var(--gold); }
+        .qg-ai-close-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid var(--line);
+            background: var(--bg-soft);
+            color: var(--ink-main);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .qg-ai-close-btn:hover {
+            background: #dc2626;
+            border-color: #dc2626;
+            color: #ffffff;
+        }
+
+        .qg-ai-stream {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 1.1rem 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+        .qg-ai-msg-row {
+            display: flex;
+            flex-direction: column;
+            max-width: 90%;
+        }
+        .qg-ai-msg-row.is-user { align-self: flex-end; align-items: flex-end; }
+        .qg-ai-msg-row.is-bot { align-self: flex-start; align-items: flex-start; }
+        .qg-ai-msg-bubble {
+            padding: 0.8rem 1rem;
+            border-radius: 16px;
+            font-size: 0.88rem;
+            line-height: 1.58;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .qg-ai-msg-row.is-user .qg-ai-msg-bubble {
+            background: linear-gradient(135deg, #002147 0%, #001229 100%);
+            color: #ffffff;
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            border-bottom-right-radius: 4px;
+        }
+        .qg-ai-msg-row.is-bot .qg-ai-msg-bubble {
+            background: var(--bg-soft);
+            color: var(--ink-main);
+            border: 1px solid var(--line);
+            border-bottom-left-radius: 4px;
+        }
+        .qg-ai-msg-bubble strong { font-weight: 800; color: var(--ink-main); }
+        .qg-ai-msg-row.is-user .qg-ai-msg-bubble strong { color: #f7e29c; }
+
+        .qg-ai-inline-link {
+            display: inline-flex;
+            align-items: center;
+            color: #002147;
+            background: rgba(214, 163, 41, 0.22);
+            border-bottom: 1.5px solid #d6a329;
+            padding: 0 5px;
+            border-radius: 5px;
+            font-weight: 800;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        body.dark-mode .qg-ai-inline-link { color: #fef08a; background: rgba(214, 163, 41, 0.2); }
+        .qg-ai-inline-link:hover { background: #d6a329; color: #00152e; }
+
+        .qg-ai-disclaimer {
+            display: flex;
+            align-items: flex-start;
+            gap: 7px;
+            margin-top: 7px;
+            padding: 0.5rem 0.72rem;
+            border-radius: 10px;
+            background: rgba(245, 158, 11, 0.11);
+            border: 1px solid rgba(217, 119, 6, 0.34);
+            border-left: 3px solid #d97706;
+            color: var(--ink-muted);
+            font-size: 0.69rem;
+            line-height: 1.45;
+        }
+        .qg-ai-disclaimer i { color: #d97706; margin-top: 2px; flex-shrink: 0; }
+        .qg-ai-disclaimer strong { color: var(--ink-main); }
+        body.dark-mode .qg-ai-disclaimer { color: #cbd5e1; }
+        body.dark-mode .qg-ai-disclaimer strong,
+        body.dark-mode .qg-ai-disclaimer i { color: #fef08a; }
+
+        .qg-ai-starters, .qg-ai-followups {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .qg-ai-chip {
+            background: var(--bg-soft);
+            color: var(--ink-main);
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            padding: 0.42rem 0.82rem;
+            font-family: inherit;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: left;
+            transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+        }
+        .qg-ai-chip:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+            background: rgba(212, 175, 55, 0.12);
+        }
+        .qg-ai-msg-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .qg-ai-mini-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: var(--bg-card);
+            color: var(--ink-muted);
+            border: 1px solid var(--line);
+            font-family: inherit;
+            font-size: 0.67rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .qg-ai-mini-btn:hover { border-color: var(--gold); color: var(--gold); }
+        .qg-ai-sources {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 5px;
+            margin-top: 7px;
+            font-size: 0.68rem;
+        }
+        .qg-ai-cta-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 8px;
+            padding: 0.52rem 1rem;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #ebc14d 0%, var(--gold) 100%);
+            color: #00152e;
+            font-size: 0.76rem;
+            font-weight: 900;
+            text-decoration: none;
+        }
+
+        .qg-ai-user-thumb {
+            max-width: 170px;
+            max-height: 115px;
+            border-radius: 10px;
+            border: 1px solid rgba(247, 226, 156, 0.45);
+            margin-bottom: 6px;
+            display: block;
+            object-fit: cover;
+        }
+        .qg-ai-user-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0.35rem 0.6rem;
+            margin-bottom: 6px;
+            border-radius: 9px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(247, 226, 156, 0.4);
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: #f7e29c;
+        }
+
+        .qg-ai-input-bar {
+            padding: 0.8rem 1rem;
+            padding-bottom: max(0.8rem, env(safe-area-inset-bottom));
+            border-top: 1px solid var(--line);
+            background: var(--bg-card);
+            flex-shrink: 0;
+        }
+        .qg-ai-live-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 0.45rem 0.8rem;
+            margin-bottom: 0.5rem;
+            border-radius: 11px;
+            background: linear-gradient(135deg, rgba(0, 33, 71, 0.96) 0%, #001229 100%);
+            border: 1px solid rgba(212, 175, 55, 0.55);
+            color: #f7e29c;
+            font-size: 0.73rem;
+            font-weight: 700;
+        }
+        .qg-ai-live-bar.is-visible { display: flex; }
+        .qg-ai-attach-prev {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 0.42rem 0.65rem;
+            margin-bottom: 0.5rem;
+            border-radius: 11px;
+            background: var(--bg-soft);
+            border: 1.5px solid rgba(212, 175, 55, 0.5);
+        }
+        .qg-ai-attach-prev.is-visible { display: flex; }
+        .qg-ai-attach-thumb {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+        .qg-ai-attach-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #002147 0%, #001229 100%);
+            color: #f7e29c;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+        .qg-ai-input-wrap {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--bg-soft);
+            border: 1.5px solid var(--line);
+            border-radius: 14px;
+            padding: 0.35rem 0.4rem 0.35rem 0.55rem;
+        }
+        .qg-ai-input-wrap:focus-within {
+            border-color: var(--gold);
+            background: var(--bg-card);
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16);
+        }
+        .qg-ai-upload-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+            border: 1px solid var(--line);
+            background: var(--bg-card);
+            color: var(--ink-muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .qg-ai-upload-btn:hover { border-color: var(--gold); color: var(--gold); }
+        .qg-ai-input {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            background: transparent;
+            color: var(--ink-main);
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 600;
+            outline: none;
+            padding: 0.25rem 0.3rem;
+        }
+        .qg-ai-mic-btn {
+            height: 38px;
+            padding: 0 11px;
+            border-radius: 10px;
+            border: 1.5px solid rgba(212, 175, 55, 0.5);
+            background: rgba(0, 33, 71, 0.08);
+            color: var(--ink-main);
+            font-family: inherit;
+            font-size: 0.75rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        body.dark-mode .qg-ai-mic-btn { background: rgba(255, 255, 255, 0.07); color: #f7e29c; }
+        .qg-ai-mic-btn.is-live {
+            background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+            border-color: #fca5a5;
+            color: #ffffff;
+            animation: qgAiMicPulse 1.4s ease-out infinite;
+        }
+        @keyframes qgAiMicPulse {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 9px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .qg-ai-send-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(135deg, #ebc14d 0%, var(--gold) 100%);
+            color: #00152e;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .qg-ai-send-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .qg-ai-composer-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            margin-top: 0.45rem;
+            font-size: 0.66rem;
+            line-height: 1.38;
+            color: var(--ink-muted);
+        }
+        .qg-ai-composer-note i { color: var(--gold); margin-top: 2px; flex-shrink: 0; }
+        .qg-ai-cursor {
+            display: inline-block;
+            width: 7px;
+            height: 14px;
+            margin-left: 3px;
+            vertical-align: -2px;
+            border-radius: 2px;
+            background: var(--gold);
+            animation: qgAiBlink 0.65s steps(2, start) infinite;
+        }
+        @keyframes qgAiBlink { to { opacity: 0; } }
+
+        @media (max-width: 900px) {
+            .qg-ai-modal { padding: 0; }
+            .qg-ai-card {
+                width: 100%;
+                height: 100vh;
+                height: var(--qg-ai-vvh, 100dvh);
+                max-height: none;
+                border-radius: 0;
+                border: none;
+                grid-template-columns: 1fr;
+            }
+            .qg-ai-stage { display: none; }
+            .qg-ai-chat-head {
+                padding: 0.7rem 0.85rem;
+                padding-top: max(0.7rem, env(safe-area-inset-top));
+            }
+            .qg-ai-head-sub { display: none; }
+            .qg-ai-voice-toggle { display: none; }
+            .qg-ai-stream { padding: 0.85rem 0.9rem; }
+            .qg-ai-msg-row { max-width: 94%; }
+            .qg-ai-input { font-size: 16px; }
+            .qg-ai-mic-label { display: none; }
+            .qg-ai-mic-btn { width: 38px; padding: 0; justify-content: center; }
+            .qg-ai-composer-note { font-size: 0.62rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .qg-ai-rig, .qg-ai-orbit, .qg-ai-orbit::before, .qg-nav-ai-dot, .qg-ai-card {
+                animation: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="currency-rain" aria-hidden="true"></div>
+
+<header class="qg-nav">
+    <div class="qg-nav-inner">
+        <a href="{% url 'landing' %}" class="qg-brand">
+            <img src="{% static 'NanaBill_fintech_logo.jpg' %}" alt="NanaBill Logo">
+            <span>NANA<span style="color: var(--gold);">BILL</span></span>
+        </a>
+
+        <nav class="qg-nav-links" aria-label="Main Navigation">
+            <a href="{% url 'landing' %}#headaches" class="qg-nav-anchor">Why Switch</a>
+            <a href="{% url 'landing' %}#suite" class="qg-nav-anchor">Everything Inside</a>
+            <a href="{% url 'quick_generator' %}" class="qg-nav-anchor is-active">
+                <i class="fas fa-bolt" style="margin-right: 4px;"></i>GH&#8373; 20 Fast Bill
+            </a>
+            <a href="{% url 'landing' %}#ask-ai-section" class="qg-nav-ai-pill" data-open-qg-ai="1" role="button" aria-haspopup="dialog">
+                <span class="qg-nav-ai-dot"></span>
+                <span>Ask AI</span>
+            </a>
+            <a href="{% url 'landing' %}#pricing" class="qg-nav-anchor">Pricing</a>
+            <a href="{% url 'landing' %}#trial-setup" class="qg-nav-anchor">Annual Setup</a>
+            <a href="{% url 'landing' %}#faq" class="qg-nav-anchor">FAQ</a>
+        </nav>
+
+        <div class="qg-nav-actions">
+            <button type="button" class="qg-icon-btn" id="qgThemeToggle" title="Switch Day / Night Mode" aria-label="Switch Day / Night Mode">
+                <i class="fas fa-moon" id="qgThemeIcon"></i>
+            </button>
+            <a href="{% url 'login' %}" class="qg-link-btn qg-hide-mobile">Sign In</a>
+            <a href="{% url 'landing' %}#trial-setup" class="qg-nav-gold-btn qg-hide-mobile">
+                Get Annual License <i class="fas fa-arrow-right"></i>
+            </a>
+            <button type="button" class="qg-hamburger" id="qgMobileMenuBtn" aria-label="Open Navigation Menu" aria-expanded="false">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </div>
+</header>
+
+<div class="qg-drawer-backdrop" id="qgDrawerBackdrop" aria-hidden="true"></div>
+<aside class="qg-drawer" id="qgMobileDrawer" aria-label="Mobile Navigation">
+    <div>
+        <div class="qg-drawer-head">
+            <a href="{% url 'landing' %}" class="qg-brand" style="color: #ffffff;">
+                <img src="{% static 'NanaBill_fintech_logo.jpg' %}" alt="NanaBill" style="width: 38px; height: 38px;">
+                <span>NANA<span style="color: #f3d478;">BILL</span></span>
+            </a>
+            <button type="button" class="qg-icon-btn" id="qgCloseDrawerBtn" aria-label="Close Navigation Menu"
+                    style="background: rgba(255,255,255,0.09); border-color: rgba(212,175,55,0.4); color: #f7e29c;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <a href="{% url 'landing' %}" class="qg-drawer-link"><span><i class="fas fa-home" style="color: #f3d478; margin-right: 8px;"></i>Home</span><i class="fas fa-chevron-right" style="font-size: 0.72rem; opacity: 0.6;"></i></a>
+        <a href="{% url 'landing' %}#headaches" class="qg-drawer-link"><span><i class="fas fa-bolt" style="color: #f3d478; margin-right: 8px;"></i>Why Switch</span><i class="fas fa-chevron-right" style="font-size: 0.72rem; opacity: 0.6;"></i></a>
+        <a href="{% url 'landing' %}#suite" class="qg-drawer-link"><span><i class="fas fa-layer-group" style="color: #f3d478; margin-right: 8px;"></i>Everything Inside</span><i class="fas fa-chevron-right" style="font-size: 0.72rem; opacity: 0.6;"></i></a>
+        <a href="{% url 'quick_generator' %}" class="qg-drawer-link is-active"><span><i class="fas fa-file-invoice-dollar" style="color: #f3d478; margin-right: 8px;"></i>GH&#8373; 20 Fast Bill</span><i class="fas fa-chevron-right" style="font-size: 0.72rem; color: #f3d478;"></i></a>
+        <a href="{% url 'landing' %}#ask-ai-section" class="qg-drawer-link" data-open-qg-ai="1" role="button" aria-haspopup="dialog" style="border-color: rgba(212, 175, 55, 0.5); background: rgba(212, 175, 55, 0.14);"><span><i class="fas fa-robot" style="color: #34d399; margin-right: 8px;"></i>Ask NanaBill AI (Live)</span><i class="fas fa-chevron-right" style="font-size: 0.72rem; color: #f7e29c;"></i></a>
+        <a href="{% url 'landing' %}#pricing" class="qg-drawer-link"><span><i class="fas fa-tags" style="color: #f3d478; margin-right: 8px;"></i>Pricing (₵2k / ₵3k)</span><i class="fas fa-chevron-right" style="font-size: 0.72rem; opacity: 0.6;"></i></a>
+        <a href="{% url 'landing' %}#trial-setup" class="qg-drawer-link"><span><i class="fas fa-rocket" style="color: #f3d478; margin-right: 8px;"></i>Annual Setup</span><i class="fas fa-chevron-right" style="font-size: 0.72rem; opacity: 0.6;"></i></a>
+        <a href="{% url 'landing' %}#faq" class="qg-drawer-link"><span><i class="fas fa-circle-question" style="color: #f3d478; margin-right: 8px;"></i>FAQ</span><i class="fas fa-chevron-right" style="font-size: 0.72rem; opacity: 0.6;"></i></a>
+    </div>
+    <div class="qg-drawer-foot">
+        <a href="{% url 'landing' %}#trial-setup" class="qg-nav-gold-btn" style="justify-content: center; padding: 0.85rem;">
+            Get Annual License <i class="fas fa-arrow-right"></i>
+        </a>
+        <a href="{% url 'login' %}" class="qg-link-btn" style="text-align: center; background: transparent; color: #ffffff; border-color: rgba(255,255,255,0.28); padding: 0.75rem;">
+            <i class="fas fa-sign-in-alt" style="color: #f3d478; margin-right: 6px;"></i>Sign In to Portal
+        </a>
+    </div>
+</aside>
+
+<main class="qg-shell">
+    <section class="qg-hero">
+        <div>
+            <span class="qg-kicker"><i class="fas fa-bolt"></i> No Account Required &bull; Instant Stamped PDF</span>
+            <h1>Fast Branded Invoice &amp; Receipt Generator</h1>
+            <p>
+                Get the exact same executive A4 Invoice or A5 PAID Receipt used by subscribed NanaBill portals—with your logo, brand colors, tilted rubber stamp, and ink signature. Preview free with a sample watermark, then pay once to download the clean PDF.
+            </p>
+        </div>
+        <div class="qg-price-pill">
+            <small>One-Time Unlock</small>
+            <strong>GH&#8373; {{ quick_price_ghs }}</strong>
+            <span>Up to {{ max_downloads }} clean downloads ({{ window_minutes }} min window)</span>
+        </div>
+    </section>
+
+    <div id="qgAlert" class="qg-alert" role="alert"></div>
+
+    {% if not platform_paystack_ready %}
+    <div class="qg-alert is-visible is-info" role="note">
+        <i class="fas fa-info-circle" style="margin-top: 2px;"></i>
+        <span>Preview mode is live. Configure <code>PLATFORM_PAYSTACK_PUBLIC_KEY</code> and <code>PLATFORM_PAYSTACK_SECRET_KEY</code> in <code>.env</code> to activate GH&#8373; {{ quick_price_ghs }} checkout.</span>
+    </div>
+    {% endif %}
+
+    <form id="qgForm" enctype="multipart/form-data" novalidate
+          data-preview-url="{% url 'quick_preview_pdf' %}"
+          data-checkout-url="{% url 'quick_checkout' %}">
+        {% csrf_token %}
+        <div class="qg-hp" aria-hidden="true">
+            <input type="text" name="website_url" tabindex="-1" autocomplete="off">
+        </div>
+        <input type="hidden" name="doc_type" id="qgDocType" value="INVOICE">
+        <input type="hidden" name="signature_data_url" id="qgSigDataUrl" value="">
+        <input type="hidden" name="sig_scale" id="qgSigScaleHidden" value="1.00">
+        <input type="hidden" name="sig_offset_x" id="qgSigOffXHidden" value="0">
+        <input type="hidden" name="sig_offset_y" id="qgSigOffYHidden" value="0">
+
+        <div class="qg-layout">
+            <div>
+                <!-- STEP 1: DOCUMENT TYPE -->
+                <section class="qg-card">
+                    <div class="qg-card-head">
+                        <h2><i class="fas fa-file-invoice"></i> Document Type</h2>
+                        <span class="qg-step">Step 1</span>
+                    </div>
+                    <div class="qg-mode-switch">
+                        <button type="button" class="qg-mode-btn is-active" data-doc-type="INVOICE">
+                            <strong><i class="fas fa-file-invoice-dollar"></i> Official Invoice (A4)</strong>
+                            <span>Includes itemized table, balance due &amp; ISSUED / PARTIAL / OVERDUE stamp</span>
+                        </button>
+                        <button type="button" class="qg-mode-btn" data-doc-type="RECEIPT">
+                            <strong><i class="fas fa-receipt"></i> Payment Receipt (A5)</strong>
+                            <span>Compact proof of payment with official PAID rubber stamp &amp; signature</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- STEP 2: YOUR BUSINESS BRANDING -->
+                <section class="qg-card">
+                    <div class="qg-card-head">
+                        <h2><i class="fas fa-building"></i> Your Business Branding</h2>
+                        <span class="qg-step">Step 2</span>
+                    </div>
+                    <p style="margin: -0.35rem 0 1rem; font-size: 0.78rem; color: var(--ink-muted); line-height: 1.5;">
+                        The minute you upload your logo, NanaBill <strong style="color: var(--ink-main);">automatically and immediately extracts its colors</strong> to theme your invoice or receipt so it matches your brand and looks like an established, reputable company.
+                    </p>
+                    <div class="qg-grid-2">
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgBizName">Business Name *</label>
+                            <input class="qg-input" id="qgBizName" name="business_name" type="text" placeholder="e.g. Apex Supplies Ltd" maxlength="120" required>
+                        </div>
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgBizEmail">Business Email</label>
+                            <input class="qg-input" id="qgBizEmail" name="business_email" type="email" placeholder="billing@yourbusiness.com" maxlength="254">
+                        </div>
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgBizAddr">Business Address &amp; Phone</label>
+                            <input class="qg-input" id="qgBizAddr" name="business_address" type="text" placeholder="East Legon, Accra • 024 000 0000" maxlength="240">
+                        </div>
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgTin">GRA TIN (Optional)</label>
+                            <input class="qg-input" id="qgTin" name="tax_id_number" type="text" placeholder="e.g. C0012345678" maxlength="50">
+                        </div>
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgPrimaryPicker">Primary Brand Color</label>
+                            <div class="qg-color-row">
+                                <input type="color" class="qg-color-picker" id="qgPrimaryPicker" value="#002147">
+                                <input class="qg-input" id="qgPrimaryHex" name="primary_color" type="text" value="#002147" maxlength="7">
+                            </div>
+                        </div>
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgAccentPicker">Accent Color</label>
+                            <div class="qg-color-row">
+                                <input type="color" class="qg-color-picker" id="qgAccentPicker" value="#D4AF37">
+                                <input class="qg-input" id="qgAccentHex" name="secondary_color" type="text" value="#D4AF37" maxlength="7">
+                            </div>
+                        </div>
+                        <div class="qg-field qg-span-2">
+                            <label class="qg-label" for="qgLogoFile">Upload Business Logo (PNG/JPG/WEBP, max 2 MB — Auto-Extracts Colors)</label>
+                            <input class="qg-input" id="qgLogoFile" name="logo" type="file" accept="image/png,image/jpeg,image/webp">
+                            <div id="qgColorExtractBadge" class="is-hidden" style="margin-top: 6px; font-size: 0.73rem; font-weight: 700; color: var(--ok);">
+                                <i class="fas fa-wand-magic-sparkles"></i> Colors extracted from your logo and applied to your brand palette below.
+                            </div>
+                            <div class="qg-logo-preview" id="qgLogoPreview">
+                                <img id="qgLogoPreviewImg" alt="Logo Preview">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- STEP 3: CLIENT & DOCUMENT DETAILS -->
+                <section class="qg-card">
+                    <div class="qg-card-head">
+                        <h2><i class="fas fa-user"></i> Client &amp; Document Info</h2>
+                        <span class="qg-step">Step 3</span>
+                    </div>
+                    <div class="qg-grid-2">
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgClientName">Client / Customer Name *</label>
+                            <input class="qg-input" id="qgClientName" name="client_name" type="text" placeholder="e.g. Ama Mensah" maxlength="140" required>
+                        </div>
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgClientEmail">Client Email (Optional)</label>
+                            <input class="qg-input" id="qgClientEmail" name="client_email" type="email" placeholder="client@example.com" maxlength="254">
+                        </div>
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgClientLoc">Client Location (Optional)</label>
+                            <input class="qg-input" id="qgClientLoc" name="client_location" type="text" placeholder="Osu, Accra" maxlength="160">
+                        </div>
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgDocTitle">Document Subtitle / Purpose</label>
+                            <input class="qg-input" id="qgDocTitle" name="doc_title" type="text" value="Statement of Account" maxlength="80">
+                        </div>
+                    </div>
+                    <div class="qg-grid-3" style="margin-top: 0.9rem;">
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgDocNumber">Reference No. (Optional)</label>
+                            <input class="qg-input" id="qgDocNumber" name="doc_number" type="text" placeholder="Auto-generated" maxlength="36">
+                        </div>
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgCurrency">Currency</label>
+                            <select class="qg-select" id="qgCurrency" name="currency">
+                                <option value="GHS">GHS (GH&#8373;)</option>
+                                <option value="USD">USD ($)</option>
+                                <option value="EUR">EUR (&euro;)</option>
+                                <option value="GBP">GBP (&pound;)</option>
+                            </select>
+                        </div>
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgIssueDate">Issue / Payment Date</label>
+                            <input class="qg-input" id="qgIssueDate" name="issue_date" type="date" value="{{ today_iso }}">
+                        </div>
+                        <div class="qg-field" id="qgDueDateWrap">
+                            <label class="qg-label" for="qgDueDate">Due Date</label>
+                            <input class="qg-input" id="qgDueDate" name="due_date" type="date" value="{{ due_iso }}">
+                        </div>
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgPayMethod">Payment Method</label>
+                            <select class="qg-select" id="qgPayMethod" name="payment_method">
+                                <option value="Mobile Money (MoMo)">Mobile Money (MoMo)</option>
+                                <option value="Bank Transfer">Bank Transfer</option>
+                                <option value="Cash">Cash</option>
+                                <option value="Card (Visa / Mastercard)">Card (Visa / Mastercard)</option>
+                            </select>
+                        </div>
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgIssuedBy">Issued By</label>
+                            <input class="qg-input" id="qgIssuedBy" name="issued_by" type="text" placeholder="Your Name" maxlength="80">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- STEP 4: LINE ITEMS & OPTIONAL TAX -->
+                <section class="qg-card">
+                    <div class="qg-card-head">
+                        <h2><i class="fas fa-list-check"></i> Line Items &amp; Tax</h2>
+                        <span class="qg-step">Step 4</span>
+                    </div>
+                    <div class="qg-items-list" id="qgItemsList">
+                        <div class="qg-item-row">
+                            <input class="qg-input" name="item_description[]" type="text" placeholder="Description (e.g. Website Design)" maxlength="180" required>
+                            <input class="qg-input qg-calc" name="item_qty[]" type="number" min="1" value="1" aria-label="Quantity">
+                            <input class="qg-input qg-calc" name="item_rate[]" type="number" min="0" step="0.01" placeholder="Rate" aria-label="Unit rate">
+                            <button type="button" class="qg-rm-btn" title="Remove row" onclick="qgRemoveItem(this)"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <button type="button" class="qg-add-btn" id="qgAddItemBtn">
+                        <i class="fas fa-plus"></i> Add Line Item
+                    </button>
+
+                    <div class="qg-grid-3" style="margin-top: 1.1rem;">
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgTaxScheme">Tax Regime</label>
+                            <select class="qg-select qg-calc" id="qgTaxScheme" name="tax_scheme">
+                                <option value="EXEMPT">Non-VAT / Exempt (0%)</option>
+                                <option value="GH_VAT_2026">Ghana VAT 2026 (20%)</option>
+                                <option value="CUSTOM">Custom Tax / Levy</option>
+                            </select>
+                        </div>
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgTaxMode">Tax Mode</label>
+                            <select class="qg-select qg-calc" id="qgTaxMode" name="tax_mode">
+                                <option value="EXCLUSIVE">Exclusive (+ Tax)</option>
+                                <option value="INCLUSIVE">Inclusive (Included)</option>
+                            </select>
+                        </div>
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgAmountPaid">Amount Paid (Optional)</label>
+                            <input class="qg-input qg-calc" id="qgAmountPaid" name="amount_paid" type="number" min="0" step="0.01" value="0.00">
+                        </div>
+                    </div>
+
+                    <div class="qg-grid-2 is-hidden" id="qgCustomTaxWrap" style="margin-top: 0.9rem;">
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgCustomTaxLabel">Custom Tax Label</label>
+                            <input class="qg-input" id="qgCustomTaxLabel" name="custom_tax_label" type="text" value="VAT / Levy" maxlength="40">
+                        </div>
+                        <div class="qg-field">
+                            <label class="qg-label" for="qgCustomTaxRate">Custom Tax Rate (%)</label>
+                            <input class="qg-input qg-calc" id="qgCustomTaxRate" name="custom_tax_rate" type="number" min="0" max="50" step="0.01" value="5.00">
+                        </div>
+                    </div>
+
+                    <div class="qg-field" id="qgPayInstrWrap" style="margin-top: 0.9rem;">
+                        <label class="qg-label" for="qgPayInstr">Manual Payment Instructions (MoMo / Bank Details)</label>
+                        <textarea class="qg-textarea" id="qgPayInstr" name="payment_instructions" rows="2" placeholder="e.g. MTN MoMo: 024 XXX XXXX (Account Name) • Bank: ..." maxlength="360"></textarea>
+                    </div>
+                </section>
+
+                <!-- STEP 5: SIGNATURE -->
+                <section class="qg-card">
+                    <div class="qg-card-head">
+                        <h2><i class="fas fa-signature"></i> Authorized Signature (Optional)</h2>
+                        <span class="qg-step">Step 5</span>
+                    </div>
+                    <div class="qg-sig-tabs">
+                        <button type="button" class="qg-sig-tab is-active" data-sig-mode="draw"><i class="fas fa-pen-nib"></i> Sign On-Screen</button>
+                        <button type="button" class="qg-sig-tab" data-sig-mode="upload"><i class="fas fa-upload"></i> Upload Signature Image</button>
+                    </div>
+
+                    <div id="qgSigDrawPane">
+                        <div class="qg-sig-pad-wrap">
+                            <canvas id="qgSigCanvas"></canvas>
+                        </div>
+                        <div class="qg-sig-bar">
+                            <span style="font-size: 0.72rem; color: var(--ink-muted);">Draw cleanly inside the white box above.</span>
+                            <button type="button" class="qg-small-btn" id="qgClearSigBtn"><i class="fas fa-eraser"></i> Clear Signature</button>
+                        </div>
+                    </div>
+
+                    <div id="qgSigUploadPane" class="is-hidden">
+                        <input class="qg-input" id="qgSigFile" name="signature_file" type="file" accept="image/png,image/jpeg,image/webp">
+                        <p style="margin: 6px 0 0; font-size: 0.72rem; color: var(--ink-muted);">
+                            PNG with transparent background looks sharpest. Automatically enhanced on the stamp block.
+                        </p>
+                    </div>
+
+                    <!-- Live PDF Stamp Signature Zoom & Drag Positioner (Works for BOTH Drawn & Uploaded Signatures) -->
+                    <div id="qgSigPosWrap" class="is-hidden" style="margin-top: 1rem; padding-top: 0.9rem; border-top: 1px dashed var(--line);">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+                            <span style="font-size: 0.74rem; font-weight: 800; color: var(--ink-main);">
+                                <i class="fas fa-up-down-left-right" style="color: var(--gold);"></i> Position &amp; Resize Signature on PDF Stamp
+                            </span>
+                            <button type="button" class="qg-small-btn" id="qgSigPosResetBtn">Center &amp; Reset</button>
+                        </div>
+                        <div style="border-radius: 12px; background: #ffffff; border: 1.5px solid rgba(212, 175, 55, 0.6); padding: 6px;">
+                            <canvas id="qgSigLiveStage" width="1200" height="430" style="width: 100%; height: auto; display: block; border-radius: 6px; touch-action: none; cursor: move;"></canvas>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap;">
+                            <label for="qgSigZoomRange" style="font-size: 0.72rem; font-weight: 700; color: var(--ink-muted);">Zoom:</label>
+                            <input type="range" id="qgSigZoomRange" min="0.50" max="3.50" step="0.05" value="1.00" style="flex: 1; min-width: 150px; accent-color: #D4AF37;">
+                            <span id="qgSigZoomVal" style="font-size: 0.72rem; font-weight: 800; min-width: 40px;">100%</span>
+                            <span id="qgSigCoordVal" style="font-size: 0.7rem; color: var(--ink-muted);">X: 0 • Y: 0</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: SUMMARY & CHECKOUT -->
+            <aside class="qg-summary-sticky">
+                <div class="qg-card">
+                    <div class="qg-card-head">
+                        <h2><i class="fas fa-calculator"></i> Live Summary</h2>
+                    </div>
+
+                    <div class="qg-sum-row"><span>Subtotal (Excl. Tax)</span><strong id="qgSumSub">GHS 0.00</strong></div>
+                    <div class="qg-sum-row"><span>Tax / Levies</span><strong id="qgSumTax">GHS 0.00</strong></div>
+                    <div class="qg-sum-row"><span>Paid to Date</span><strong id="qgSumPaid" style="color: var(--ok);">GHS 0.00</strong></div>
+                    <div class="qg-sum-total">
+                        <span id="qgSumTotalLabel">Balance Due</span>
+                        <strong id="qgSumBal">GHS 0.00</strong>
+                    </div>
+
+                    <div class="qg-field" style="margin-bottom: 0.85rem;">
+                        <label class="qg-label" for="qgPayerEmail">Your Email (For Paystack Receipt) *</label>
+                        <input class="qg-input" id="qgPayerEmail" name="payer_email" type="email" placeholder="you@example.com" maxlength="254" required>
+                    </div>
+
+                    <button type="button" class="qg-btn-secondary" id="qgPreviewBtn">
+                        <i class="fas fa-eye"></i> Preview Watermarked PDF (Free)
+                    </button>
+
+                    <button type="button" class="qg-btn-primary" id="qgPayBtn" {% if not platform_paystack_ready %}disabled{% endif %}>
+                        <i class="fas fa-lock"></i> Pay GH&#8373; {{ quick_price_ghs }} &amp; Download Clean PDF
+                    </button>
+
+                    <div class="qg-upsell-note">
+                        <strong>Want automation &amp; payable links?</strong> Annual NanaBill portals (GH&#8373; 2,000 Individual / GH&#8373; 3,000 Corporate) unlock MoMo/Card payment links, automated WhatsApp &amp; email delivery, smart reminders, inventory, and payroll. Optional one-time Guided Setup is GH&#8373; 500 (or GH&#8373; 1,500 with a Business Launchpad Website).
+                        <br><a href="{% url 'landing' %}#pricing">Compare Annual Plans &rarr;</a>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </form>
+</main>
+
+<div class="qg-modal" id="qgPreviewModal" role="dialog" aria-modal="true" aria-labelledby="qgPreviewTitle">
+    <div class="qg-modal-card">
+        <div class="qg-modal-head">
+            <h3 id="qgPreviewTitle"><i class="fas fa-file-pdf" style="color: var(--gold); margin-right: 6px;"></i> Watermarked Sample Preview</h3>
+            <button type="button" class="qg-icon-btn" id="qgCloseModalBtn" aria-label="Close preview"><i class="fas fa-times"></i></button>
+        </div>
+        <iframe id="qgPreviewFrame" class="qg-modal-frame" title="Sample PDF Preview"></iframe>
+        <div class="qg-modal-foot">
+            <span>Love how it looks? Pay once to strip the sample watermark and unlock the clean PDF.</span>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <a href="{% url 'landing' %}" class="qg-link-btn" style="background: rgba(255,255,255,0.08);">
+                    <i class="fas fa-home"></i> Back to Home
+                </a>
+                <button type="button" class="qg-modal-pay" id="qgModalPayBtn" {% if not platform_paystack_ready %}disabled{% endif %}>
+                    <i class="fas fa-lock"></i> Pay GH&#8373; {{ quick_price_ghs }} &amp; Unlock Clean PDF
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CLOSABLE ASK NANABILL AI MODAL -->
+<div class="qg-ai-modal" id="qgAiModal" role="dialog" aria-modal="true" aria-labelledby="qgAiModalTitle"
+     data-landing-url="{% url 'landing' %}">
+    <div class="qg-ai-card">
+        <!-- Left Stage: Executive Medallion (Desktop) -->
+        <div class="qg-ai-stage" id="qgAiBotStage">
+            <div class="qg-ai-grid-bg" aria-hidden="true"></div>
+
+            <div class="qg-ai-status-chip">
+                <span class="qg-nav-ai-dot"></span>
+                <span id="qgAiStatusText">AI Core Online &bull; Ready</span>
+            </div>
+
+            <div class="qg-ai-rig" aria-hidden="true">
+                <div class="qg-ai-orbit"></div>
+                <div class="qg-ai-head-orb" id="qgAiHeadOrb">
+                    <div class="qg-ai-medallion-inner">
+                        <div class="qg-ai-core-emblem" id="qgAiCoreEmblem">
+                            <img src="{% static 'AskNanaBill_AI.jpg' %}"
+                                 alt="AskNanaBill Executive AI"
+                                 onerror="this.onerror=null;this.src='{% static 'NanaBill_fintech_logo.jpg' %}';">
+                        </div>
+                        <div class="qg-ai-voice-bars" id="qgAiVisorBars">
+                            <span></span><span></span><span></span><span></span><span></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="qg-ai-base-glow"></div>
+            </div>
+
+            <div class="qg-ai-stage-foot">
+                <div class="qg-ai-stage-title">AskNanaBill <span style="color: #f3d478;">Organization AI</span></div>
+                <p class="qg-ai-stage-desc">
+                    Engineered by Wolvatarr to answer questions on the GH&#8373; 20 Fast Generator, annual licensing, Ghana 2026 VAT &amp; payroll, inventory, and business strategy.
+                </p>
+                <div class="qg-ai-stage-tags">
+                    <span class="qg-ai-stage-tag" style="background: rgba(214, 163, 41, 0.16); color: #f7e29c; border: 1px solid rgba(214, 163, 41, 0.4);">NanaBill Suite</span>
+                    <span class="qg-ai-stage-tag" style="background: rgba(52, 211, 153, 0.14); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.35);">Wolvatarr Web</span>
+                    <span class="qg-ai-stage-tag" style="background: rgba(255, 255, 255, 0.08); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.18);">Business Strategy</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Interactive Chat -->
+        <div class="qg-ai-panel" id="qgAiChatPanel">
+            <div class="qg-ai-chat-head">
+                <div class="qg-ai-head-id">
+                    <img src="{% static 'AskNanaBill_AI.jpg' %}"
+                         alt="AskNanaBill AI"
+                         onerror="this.onerror=null;this.src='{% static 'NanaBill_fintech_logo.jpg' %}';"
+                         class="qg-ai-head-avatar">
+                    <div style="min-width: 0;">
+                        <div class="qg-ai-head-meta">
+                            <span class="qg-ai-head-name" id="qgAiModalTitle">AskNanaBill AI</span>
+                            <span class="qg-ai-mode-pill" id="qgAiModePill"><i class="fas fa-bolt"></i> Wolvatarr Core &bull; Live</span>
+                        </div>
+                        <span class="qg-ai-head-sub">Executive strategist &bull; NanaBill, Wolvatarr &amp; Business Q&amp;A</span>
+                    </div>
+                </div>
+
+                <div class="qg-ai-head-controls">
+                    <button type="button" id="qgAiAutoVoiceBtn" class="qg-ai-voice-opt active"
+                            style="border: 1px solid var(--line); padding: 4px 9px;"
+                            title="Toggle Automatic Studio Voice Replies">
+                        <i class="fas fa-volume-high" id="qgAiAutoVoiceIcon"></i>
+                        <span id="qgAiAutoVoiceLabel">Voice On</span>
+                    </button>
+                    <div class="qg-ai-voice-toggle" id="qgAiVoiceToggle" role="group" aria-label="Choose AI Studio Voice">
+                        <button type="button" class="qg-ai-voice-opt active" data-voice="male" title="Calm Executive Male Voice">
+                            <i class="fas fa-user-tie"></i><span>Male</span>
+                        </button>
+                        <button type="button" class="qg-ai-voice-opt" data-voice="female" title="Warm Executive Female Voice">
+                            <i class="fas fa-user"></i><span>Female</span>
+                        </button>
+                    </div>
+                    <button type="button" id="qgAiResetBtn" class="qg-ai-reset-btn" title="Start New Chat">
+                        <i class="fas fa-rotate-right"></i><span>New</span>
+                    </button>
+                    <button type="button" id="qgAiCloseBtn" class="qg-ai-close-btn" aria-label="Close AskNanaBill AI">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="qg-ai-stream" id="qgAiStream" role="log" aria-live="polite">
+                <div class="qg-ai-msg-row is-bot">
+                    <div class="qg-ai-msg-bubble">Hello! I'm AskNanaBill AI. Ask me about the GH&#8373; {{ quick_price_ghs }} Fast Invoice &amp; Receipt Generator, how to compare our GH&#8373; 2,000 / GH&#8373; 3,000 annual licenses, Guided Setup (GH&#8373; 500) &amp; the Business Launchpad Website (GH&#8373; 1,000 add-on), Ghana 2026 VAT, or PAYE &amp; SSNIT payroll.</div>
+                    <div class="qg-ai-disclaimer" role="note">
+                        <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                        <span><strong>AI Notice — Can Hallucinate:</strong> AskNanaBill AI is artificial intelligence and can make mistakes. Always verify important pricing, accounting, tax, or legal details independently; neither NanaBill nor Wolvatarr is liable for decisions made from AI outputs.</span>
+                    </div>
+                </div>
+
+                <div class="qg-ai-starters" id="qgAiStarters">
+                    <button type="button" class="qg-ai-chip" data-q="What is included in the GH₵ 20 Fast Invoice & Receipt Generator versus an annual plan?">GH&#8373; 20 Fast Bill vs Annual?</button>
+                    <button type="button" class="qg-ai-chip" data-q="How much is Guided Setup and the Business Launchpad Website, and what happens if I stop paying?">Setup &amp; Website Fees?</button>
+                    <button type="button" class="qg-ai-chip" data-q="Can clients pay in installments via MTN MoMo?">MoMo Installments?</button>
+                    <button type="button" class="qg-ai-chip" data-q="How does NanaBill handle Ghana 2026 VAT Act 1151 and PAYE/SSNIT payroll?">2026 VAT &amp; Payroll?</button>
+                </div>
+            </div>
+
+            <div class="qg-ai-input-bar">
+                <div class="qg-ai-live-bar" id="qgAiLiveVoiceBar">
+                    <span style="display: inline-flex; align-items: center; gap: 8px; min-width: 0;">
+                        <span class="qg-nav-ai-dot" style="background: #ef4444; box-shadow: 0 0 8px #ef4444; flex-shrink: 0;"></span>
+                        <span id="qgAiLiveVoiceLabel" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Live Voice Call Active — Speak now...</span>
+                    </span>
+                    <button type="button" id="qgAiStopVoiceBarBtn"
+                            style="background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.5); border-radius: 999px; padding: 2px 10px; font-size: 0.68rem; font-weight: 800; cursor: pointer; flex-shrink: 0;">
+                        End Call
+                    </button>
+                </div>
+
+                <div class="qg-ai-attach-prev" id="qgAiAttachPreview" aria-live="polite">
+                    <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                        <img id="qgAiAttachThumb" class="qg-ai-attach-thumb is-hidden" alt="Selected image preview">
+                        <span id="qgAiAttachIcon" class="qg-ai-attach-icon"><i class="fas fa-file-alt"></i></span>
+                        <div style="min-width: 0;">
+                            <div id="qgAiAttachName" style="font-size: 0.76rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></div>
+                            <div id="qgAiAttachMeta" style="font-size: 0.65rem; color: var(--ink-muted);"></div>
+                        </div>
+                    </div>
+                    <button type="button" id="qgAiAttachRemoveBtn" class="qg-ai-close-btn" style="width: 28px; height: 28px; font-size: 0.75rem;" aria-label="Remove attachment">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <form id="qgAiForm"
+                      data-endpoint="{% url 'public_ask_ai' %}"
+                      data-tts-endpoint="{% url 'public_tts' %}"
+                      data-stt-endpoint="{% url 'public_stt' %}"
+                      enctype="multipart/form-data"
+                      autocomplete="off">
+                    {% csrf_token %}
+                    <div class="qg-hp" aria-hidden="true">
+                        <input type="text" id="qgAiHpFax" name="company_fax" tabindex="-1" autocomplete="off">
+                    </div>
+                    <input type="file"
+                           id="qgAiFileInput"
+                           name="attachment"
+                           class="is-hidden"
+                           accept=".jpg,.jpeg,.png,.webp,.pdf,.docx,.xlsx,.csv,.txt,.md,.json,image/jpeg,image/png,image/webp,application/pdf">
+                    <div class="qg-ai-input-wrap">
+                        <button type="button" id="qgAiUploadBtn" class="qg-ai-upload-btn"
+                                title="Upload Image or Document (JPG, PNG, PDF, DOCX, XLSX, CSV, TXT — max 2 MB)"
+                                aria-label="Upload image or document">
+                            <i class="fas fa-paperclip"></i>
+                        </button>
+                        <input type="text"
+                               id="qgAiInput"
+                               class="qg-ai-input"
+                               placeholder="Ask anything, upload a file, or tap Talk Live..."
+                               maxlength="600">
+                        <button type="button" id="qgAiVoiceCallBtn" class="qg-ai-mic-btn"
+                                title="Start Two-Way Hands-Free Voice Chat"
+                                aria-label="Start Voice Chat">
+                            <i class="fas fa-microphone" id="qgAiVoiceCallIcon"></i>
+                            <span class="qg-ai-mic-label" id="qgAiVoiceCallText">Talk Live</span>
+                        </button>
+                        <button type="submit" id="qgAiSendBtn" class="qg-ai-send-btn" aria-label="Send message">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </form>
+
+                <div class="qg-ai-composer-note">
+                    <i class="fas fa-shield-alt" aria-hidden="true"></i>
+                    <span><strong>AI Disclosure:</strong> AskNanaBill AI can hallucinate or make mistakes. Informational support only — verify critical financial, tax, or legal calls independently.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="qg-footer">
+    Powered by <strong>Wolvatarr</strong> &bull; www.wolvatarr.com &bull; Official PDF footer matches subscribed NanaBill portals.
+</footer>
+
+<script>
+(function() {
+    const form = document.getElementById('qgForm');
+    const alertBox = document.getElementById('qgAlert');
+    const docTypeInput = document.getElementById('qgDocType');
+    const dueDateWrap = document.getElementById('qgDueDateWrap');
+    const payInstrWrap = document.getElementById('qgPayInstrWrap');
+    const customTaxWrap = document.getElementById('qgCustomTaxWrap');
+    const previewModal = document.getElementById('qgPreviewModal');
+    const previewFrame = document.getElementById('qgPreviewFrame');
+    let previewBlobUrl = null;
+
+    // Theme toggle (Day / Night — synced with landing.html)
+    const themeBtn = document.getElementById('qgThemeToggle');
+    const themeIcon = document.getElementById('qgThemeIcon');
+    if (localStorage.getItem('landingTheme') === 'dark') {
+        document.body.classList.add('dark-mode');
+        themeIcon?.classList.replace('fa-moon', 'fa-sun');
+    }
+    themeBtn?.addEventListener('click', () => {
+        document.body.classList.toggle('dark-mode');
+        const dark = document.body.classList.contains('dark-mode');
+        localStorage.setItem('landingTheme', dark ? 'dark' : 'light');
+        themeIcon?.classList.replace(dark ? 'fa-moon' : 'fa-sun', dark ? 'fa-sun' : 'fa-moon');
+    });
+
+    // Nighttime falling currency rain (matches landing.html)
+    const rainContainer = document.getElementById('currency-rain');
+    if (rainContainer) {
+        const currencies = ['₵', '€', '£', '$'];
+        for (let i = 0; i < 36; i++) {
+            const drop = document.createElement('span');
+            drop.className = 'currency-drop';
+            drop.textContent = currencies[i % currencies.length];
+            drop.style.left = (Math.random() * 98) + '%';
+            drop.style.fontSize = (Math.random() * 12 + 13) + 'px';
+            drop.style.setProperty('--drop-opacity', (Math.random() * 0.22 + 0.14).toFixed(2));
+            drop.style.setProperty('--fall-duration', (Math.random() * 7 + 7) + 's');
+            drop.style.setProperty('--fall-delay', (-Math.random() * 12) + 's');
+            rainContainer.appendChild(drop);
+        }
+    }
+
+    // Mobile slide-over navigation drawer
+    const openMenuBtn = document.getElementById('qgMobileMenuBtn');
+    const closeMenuBtn = document.getElementById('qgCloseDrawerBtn');
+    const mobileDrawer = document.getElementById('qgMobileDrawer');
+    const drawerBackdrop = document.getElementById('qgDrawerBackdrop');
+    function setQgMenu(open) {
+        mobileDrawer?.classList.toggle('is-open', open);
+        drawerBackdrop?.classList.toggle('is-open', open);
+        openMenuBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        document.body.style.overflow = open ? 'hidden' : '';
+    }
+    openMenuBtn?.addEventListener('click', () => setQgMenu(true));
+    closeMenuBtn?.addEventListener('click', () => setQgMenu(false));
+    drawerBackdrop?.addEventListener('click', () => setQgMenu(false));
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && mobileDrawer?.classList.contains('is-open')) setQgMenu(false);
+    });
+
+    function showAlert(msg, kind = 'error') {
+        alertBox.textContent = '';
+        const ico = document.createElement('i');
+        ico.className = kind === 'error' ? 'fas fa-exclamation-triangle' : 'fas fa-info-circle';
+        ico.style.marginTop = '2px';
+        const span = document.createElement('span');
+        span.textContent = msg;
+        alertBox.appendChild(ico);
+        alertBox.appendChild(span);
+        alertBox.className = `qg-alert is-visible is-${kind}`;
+        alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function clearAlert() {
+        alertBox.classList.remove('is-visible');
+    }
+
+    // Surface redirect error codes cleanly
+    const params = new URLSearchParams(window.location.search);
+    const errCode = params.get('error');
+    if (errCode === 'cancelled') showAlert('Payment was cancelled before completion. No charge was made.', 'info');
+    else if (errCode === 'unpaid') showAlert('Payment could not be verified. Please try again if you were not charged.');
+    else if (errCode === 'not_found') showAlert('Could not locate that document session. Please generate again.');
+    else if (errCode === 'unavailable') showAlert('Fast generator checkout is temporarily unavailable.');
+
+    // Sync color pickers
+    function wireColor(pickerId, hexId) {
+        const p = document.getElementById(pickerId);
+        const h = document.getElementById(hexId);
+        p?.addEventListener('input', () => { h.value = p.value.toUpperCase(); });
+        h?.addEventListener('change', () => {
+            if (/^#[0-9A-Fa-f]{6}$/.test(h.value.trim())) p.value = h.value.trim();
+        });
+    }
+    wireColor('qgPrimaryPicker', 'qgPrimaryHex');
+    wireColor('qgAccentPicker', 'qgAccentHex');
+
+    // Logo preview + Auto-Extract Primary & Accent Brand Colors
+    const logoFile = document.getElementById('qgLogoFile');
+    const logoPrev = document.getElementById('qgLogoPreview');
+    const logoPrevImg = document.getElementById('qgLogoPreviewImg');
+
+    function autoExtractQuickLogoColors(imgEl) {
+        try {
+            const c = document.createElement('canvas');
+            const ctx = c.getContext('2d');
+            c.width = 90; c.height = 90;
+            ctx.drawImage(imgEl, 0, 0, 90, 90);
+            const data = ctx.getImageData(0, 0, 90, 90).data;
+            const buckets = {};
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+                if (a < 140 || (r > 240 && g > 240 && b > 240)) continue;
+                const key = `${Math.round(r/24)*24},${Math.round(g/24)*24},${Math.round(b/24)*24}`;
+                if (!buckets[key]) buckets[key] = { count: 0, r: 0, g: 0, b: 0 };
+                buckets[key].count++; buckets[key].r += r; buckets[key].g += g; buckets[key].b += b;
+            }
+            const sorted = Object.values(buckets).sort((x, y) => y.count - x.count)
+                .map(b => [Math.round(b.r/b.count), Math.round(b.g/b.count), Math.round(b.b/b.count)]);
+            if (!sorted.length) return;
+            const toHex = (rgb) => '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+            const pHex = toHex(sorted[0]);
+            const accent = sorted.find(rgb => Math.hypot(rgb[0]-sorted[0][0], rgb[1]-sorted[0][1], rgb[2]-sorted[0][2]) > 48);
+            document.getElementById('qgPrimaryPicker').value = pHex;
+            document.getElementById('qgPrimaryHex').value = pHex;
+            if (accent) {
+                const sHex = toHex(accent);
+                document.getElementById('qgAccentPicker').value = sHex;
+                document.getElementById('qgAccentHex').value = sHex;
+            }
+            const extractBadge = document.getElementById('qgColorExtractBadge');
+            if (extractBadge) extractBadge.classList.remove('is-hidden');
+            if (typeof renderQuickSigStage === 'function') renderQuickSigStage();
+        } catch (err) {}
+    }
+
+    logoFile?.addEventListener('change', () => {
+        const f = logoFile.files?.[0];
+        if (!f) { logoPrev.classList.remove('is-visible'); return; }
+        const r = new FileReader();
+        r.onload = (e) => {
+            logoPrevImg.onload = () => autoExtractQuickLogoColors(logoPrevImg);
+            logoPrevImg.src = e.target.result;
+            logoPrev.classList.add('is-visible');
+        };
+        r.readAsDataURL(f);
+    });
+
+    // Document type switch
+    document.querySelectorAll('.qg-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.qg-mode-btn').forEach(b => b.classList.remove('is-active'));
+            btn.classList.add('is-active');
+            const dt = btn.dataset.docType;
+            docTypeInput.value = dt;
+            const isReceipt = dt === 'RECEIPT';
+            dueDateWrap.classList.toggle('is-hidden', isReceipt);
+            payInstrWrap.classList.toggle('is-hidden', isReceipt);
+            const titleInp = document.getElementById('qgDocTitle');
+            if (isReceipt && titleInp.value === 'Statement of Account') titleInp.value = 'Payment Settlement';
+            if (!isReceipt && titleInp.value === 'Payment Settlement') titleInp.value = 'Statement of Account';
+            recalcTotals();
+        });
+    });
+
+    // Dynamic line items
+    const itemsList = document.getElementById('qgItemsList');
+    document.getElementById('qgAddItemBtn')?.addEventListener('click', () => {
+        if (itemsList.children.length >= 25) return;
+        const row = document.createElement('div');
+        row.className = 'qg-item-row';
+        row.innerHTML = `
+            <input class="qg-input" name="item_description[]" type="text" placeholder="Item description" maxlength="180" required>
+            <input class="qg-input qg-calc" name="item_qty[]" type="number" min="1" value="1" aria-label="Quantity">
+            <input class="qg-input qg-calc" name="item_rate[]" type="number" min="0" step="0.01" placeholder="Rate" aria-label="Unit rate">
+            <button type="button" class="qg-rm-btn" title="Remove row" onclick="qgRemoveItem(this)"><i class="fas fa-trash"></i></button>
+        `;
+        itemsList.appendChild(row);
+    });
+
+    window.qgRemoveItem = function(btn) {
+        if (itemsList.children.length <= 1) return;
+        btn.closest('.qg-item-row')?.remove();
+        recalcTotals();
+    };
+
+    function recalcTotals() {
+        const curr = document.getElementById('qgCurrency').value || 'GHS';
+        const scheme = document.getElementById('qgTaxScheme').value || 'EXEMPT';
+        const mode = document.getElementById('qgTaxMode').value || 'EXCLUSIVE';
+        customTaxWrap.classList.toggle('is-hidden', scheme !== 'CUSTOM');
+
+        let rawSub = 0;
+        itemsList.querySelectorAll('.qg-item-row').forEach(row => {
+            const q = Math.max(1, parseInt(row.querySelector('[name="item_qty[]"]')?.value || '1', 10) || 1);
+            const r = Math.max(0, parseFloat(row.querySelector('[name="item_rate[]"]')?.value || '0') || 0);
+            rawSub += q * r;
+        });
+
+        let sub = rawSub, tax = 0, grand = rawSub;
+        if (scheme === 'GH_VAT_2026' && rawSub > 0) {
+            if (mode === 'INCLUSIVE') { sub = rawSub / 1.20; tax = rawSub - sub; grand = rawSub; }
+            else { sub = rawSub; tax = rawSub * 0.20; grand = sub + tax; }
+        } else if (scheme === 'CUSTOM' && rawSub > 0) {
+            const rate = Math.max(0, Math.min(50, parseFloat(document.getElementById('qgCustomTaxRate')?.value || '0') || 0)) / 100;
+            if (mode === 'INCLUSIVE') { sub = rawSub / (1 + rate); tax = rawSub - sub; grand = rawSub; }
+            else { sub = rawSub; tax = rawSub * rate; grand = sub + tax; }
+        }
+
+        const isReceipt = docTypeInput.value === 'RECEIPT';
+        let paid = Math.max(0, parseFloat(document.getElementById('qgAmountPaid')?.value || '0') || 0);
+        if (isReceipt && paid <= 0) paid = grand;
+        paid = Math.min(paid, grand);
+        const bal = Math.max(0, grand - paid);
+
+        const fmt = (n) => `${curr} ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        document.getElementById('qgSumSub').textContent = fmt(sub);
+        document.getElementById('qgSumTax').textContent = fmt(tax);
+        document.getElementById('qgSumPaid').textContent = fmt(paid);
+        document.getElementById('qgSumTotalLabel').textContent = isReceipt ? 'Total Paid' : 'Balance Due';
+        document.getElementById('qgSumBal').textContent = fmt(isReceipt ? paid : bal);
+    }
+
+    document.addEventListener('input', (e) => {
+        if (e.target.classList?.contains('qg-calc')) recalcTotals();
+    });
+    document.addEventListener('change', (e) => {
+        if (e.target.classList?.contains('qg-calc') || e.target.id === 'qgCurrency') recalcTotals();
+    });
+    recalcTotals();
+
+    // On-screen signature pad
+    const sigCanvas = document.getElementById('qgSigCanvas');
+    const sigCtx = sigCanvas.getContext('2d');
+    const sigHidden = document.getElementById('qgSigDataUrl');
+    let drawing = false, hasStroke = false, lastPt = null;
+
+    function sizeSigCanvas() {
+        const rect = sigCanvas.getBoundingClientRect();
+        if (!rect.width) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        sigCanvas.width = Math.round(rect.width * dpr);
+        sigCanvas.height = Math.round(155 * dpr);
+        sigCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        sigCtx.lineCap = 'round';
+        sigCtx.lineJoin = 'round';
+        sigCtx.lineWidth = 2.6;
+        sigCtx.strokeStyle = '#0F2B6B';
+    }
+    sizeSigCanvas();
+    window.addEventListener('resize', () => { if (!hasStroke) sizeSigCanvas(); });
+
+    function getPt(ev) {
+        const r = sigCanvas.getBoundingClientRect();
+        return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+    }
+    sigCanvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sigCanvas.setPointerCapture(e.pointerId);
+        drawing = true;
+        hasStroke = true;
+        lastPt = getPt(e);
+    });
+    sigCanvas.addEventListener('pointermove', (e) => {
+        if (!drawing || !lastPt) return;
+        const pt = getPt(e);
+        sigCtx.beginPath();
+        sigCtx.moveTo(lastPt.x, lastPt.y);
+        sigCtx.lineTo(pt.x, pt.y);
+        sigCtx.stroke();
+        lastPt = pt;
+    });
+    const qgSigPosWrap = document.getElementById('qgSigPosWrap');
+    const qgSigStage = document.getElementById('qgSigLiveStage');
+    const qgSigStageCtx = qgSigStage ? qgSigStage.getContext('2d') : null;
+    const qgSigZoomRange = document.getElementById('qgSigZoomRange');
+    const qgSigZoomVal = document.getElementById('qgSigZoomVal');
+    const qgSigCoordVal = document.getElementById('qgSigCoordVal');
+    const qgSigScaleHidden = document.getElementById('qgSigScaleHidden');
+    const qgSigOffXHidden = document.getElementById('qgSigOffXHidden');
+    const qgSigOffYHidden = document.getElementById('qgSigOffYHidden');
+
+    let qgSigImg = null, qgScale = 1.0, qgOffX = 0, qgOffY = 0, qgDragging = false, qgDragStart = null;
+
+    function syncQuickSigReadout() {
+        qgSigScaleHidden.value = qgScale.toFixed(2);
+        qgSigOffXHidden.value = String(qgOffX);
+        qgSigOffYHidden.value = String(qgOffY);
+        qgSigZoomRange.value = qgScale.toFixed(2);
+        qgSigZoomVal.textContent = `${Math.round(qgScale * 100)}%`;
+        qgSigCoordVal.textContent = `X: ${qgOffX} • Y: ${qgOffY}`;
+    }
+
+    function renderQuickSigStage() {
+        if (!qgSigStageCtx) return;
+        const cw = 1200, ch = 430;
+        qgSigStageCtx.fillStyle = '#FFFFFF';
+        qgSigStageCtx.fillRect(0, 0, cw, ch);
+        const pHex = document.getElementById('qgPrimaryHex')?.value || '#002147';
+        const sHex = document.getElementById('qgAccentHex')?.value || '#D4AF37';
+        const biz = (document.getElementById('qgBizName')?.value || 'YOUR BUSINESS').trim().toUpperCase();
+
+        qgSigStageCtx.save();
+        qgSigStageCtx.translate(290, 255);
+        qgSigStageCtx.rotate(-6.5 * Math.PI / 180);
+        qgSigStageCtx.strokeStyle = pHex; qgSigStageCtx.lineWidth = 6; qgSigStageCtx.strokeRect(-245, -102, 490, 204);
+        qgSigStageCtx.strokeStyle = sHex; qgSigStageCtx.lineWidth = 2.5; qgSigStageCtx.strokeRect(-233, -90, 466, 180);
+        qgSigStageCtx.fillStyle = pHex; qgSigStageCtx.font = '800 20px Inter, sans-serif'; qgSigStageCtx.textAlign = 'center';
+        qgSigStageCtx.fillText(biz.slice(0, 28), 0, -56);
+        qgSigStageCtx.font = '900 42px Inter, sans-serif'; qgSigStageCtx.fillText('STAMP', 0, 12);
+        qgSigStageCtx.restore();
+
+        const lineY = 344, sigCenterX = 855;
+        qgSigStageCtx.strokeStyle = pHex; qgSigStageCtx.lineWidth = 3;
+        qgSigStageCtx.beginPath(); qgSigStageCtx.moveTo(530, lineY); qgSigStageCtx.lineTo(1180, lineY); qgSigStageCtx.stroke();
+        qgSigStageCtx.fillStyle = pHex; qgSigStageCtx.font = '800 22px Inter, sans-serif'; qgSigStageCtx.textAlign = 'center';
+        qgSigStageCtx.fillText('AUTHORIZED SIGNATURE', sigCenterX, lineY + 34);
+
+    
+        if (qgSigImg && qgSigImg.naturalWidth) {
+            const base = Math.min(620 / qgSigImg.naturalWidth, 290 / qgSigImg.naturalHeight);
+            const nw = Math.max(1, Math.min(cw - 16, Math.round(qgSigImg.naturalWidth * base * qgScale)));
+            const nh = Math.max(1, Math.min(ch - 10, Math.round(qgSigImg.naturalHeight * base * qgScale)));
+            const sx = Math.max(0, Math.min(cw - nw, sigCenterX - Math.floor(nw / 2) + qgOffX));
+            const sy = Math.max(0, Math.min(ch - nh, (lineY + 14) - nh + qgOffY));
+            qgSigStageCtx.drawImage(qgSigImg, sx, sy, nw, nh);
+            qgSigStageCtx.strokeStyle = '#D4AF37'; qgSigStageCtx.lineWidth = 2.5; qgSigStageCtx.setLineDash([8, 6]);
+            qgSigStageCtx.strokeRect(sx - 4, sy - 4, nw + 8, nh + 8); qgSigStageCtx.setLineDash([]);
+        }
+    }
+
+    function loadSigIntoQuickStage(dataUrl) {
+        if (!dataUrl) { qgSigImg = null; qgSigPosWrap.classList.add('is-hidden'); return; }
+        const img = new Image();
+        img.onload = () => { qgSigImg = img; qgSigPosWrap.classList.remove('is-hidden'); syncQuickSigReadout(); renderQuickSigStage(); };
+        img.src = dataUrl;
+    }
+
+    function endStroke() {
+        if (!drawing) return;
+        drawing = false;
+        lastPt = null;
+        if (hasStroke) {
+            const url = sigCanvas.toDataURL('image/png');
+            sigHidden.value = url;
+            loadSigIntoQuickStage(url);
+        }
+    }
+    sigCanvas.addEventListener('pointerup', endStroke);
+    sigCanvas.addEventListener('pointercancel', endStroke);
+
+    document.getElementById('qgSigFile')?.addEventListener('change', (ev) => {
+        const f = ev.target.files?.[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = (e) => loadSigIntoQuickStage(e.target.result);
+        r.readAsDataURL(f);
+    });
+
+    document.getElementById('qgClearSigBtn')?.addEventListener('click', () => {
+        sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+        hasStroke = false;
+        sigHidden.value = '';
+        qgSigImg = null;
+        qgSigPosWrap.classList.add('is-hidden');
+    });
+
+    qgSigZoomRange?.addEventListener('input', () => {
+        qgScale = Math.max(0.50, Math.min(3.50, parseFloat(qgSigZoomRange.value) || 1.00));
+        syncQuickSigReadout();
+        renderQuickSigStage();
+    });
+    document.getElementById('qgSigPosResetBtn')?.addEventListener('click', () => {
+        qgScale = 1.00; qgOffX = 0; qgOffY = 0;
+        syncQuickSigReadout(); renderQuickSigStage();
+    });
+    qgSigStage?.addEventListener('pointerdown', (ev) => {
+        if (!qgSigImg) return;
+        qgSigStage.setPointerCapture(ev.pointerId);
+        qgDragging = true;
+        qgDragStart = { x: ev.clientX, y: ev.clientY, ox: qgOffX, oy: qgOffY };
+    });
+    qgSigStage?.addEventListener('pointermove', (ev) => {
+        if (!qgDragging || !qgDragStart) return;
+        const rect = qgSigStage.getBoundingClientRect();
+        qgOffX = Math.max(-250, Math.min(250, qgDragStart.ox + Math.round((ev.clientX - qgDragStart.x) * (1200 / Math.max(1, rect.width)))));
+        qgOffY = Math.max(-180, Math.min(180, qgDragStart.oy + Math.round((ev.clientY - qgDragStart.y) * (430 / Math.max(1, rect.height)))));
+        syncQuickSigReadout(); renderQuickSigStage();
+    });
+    qgSigStage?.addEventListener('pointerup', () => { qgDragging = false; });
+    qgSigStage?.addEventListener('pointercancel', () => { qgDragging = false; });
+
+    document.querySelectorAll('.qg-sig-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.qg-sig-tab').forEach(t => t.classList.remove('is-active'));
+            tab.classList.add('is-active');
+            const mode = tab.dataset.sigMode;
+            document.getElementById('qgSigDrawPane').classList.toggle('is-hidden', mode !== 'draw');
+            document.getElementById('qgSigUploadPane').classList.toggle('is-hidden', mode !== 'upload');
+            if (mode === 'draw' && !hasStroke) sizeSigCanvas();
+        });
+    });
+
+    // Free watermarked PDF preview
+    const previewBtn = document.getElementById('qgPreviewBtn');
+    const payBtn = document.getElementById('qgPayBtn');
+    const modalPayBtn = document.getElementById('qgModalPayBtn');
+
+    previewBtn?.addEventListener('click', async () => {
+        clearAlert();
+        const orig = previewBtn.innerHTML;
+        previewBtn.disabled = true;
+        previewBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Rendering Sample Preview...';
+        try {
+            const fd = new FormData(form);
+            const res = await fetch(form.dataset.previewUrl, { method: 'POST', body: fd, credentials: 'same-origin' });
+            if (!res.ok) {
+                const msg = await res.text();
+                showAlert(msg || 'Could not generate preview.');
+                return;
+            }
+            const blob = await res.blob();
+            if (previewBlobUrl) URL.revokeObjectURL(previewBlobUrl);
+            previewBlobUrl = URL.createObjectURL(blob);
+            previewFrame.src = previewBlobUrl + '#toolbar=0&navpanes=0';
+            previewModal.classList.add('is-open');
+        } catch (err) {
+            showAlert('Network error while generating preview.');
+        } finally {
+            previewBtn.disabled = false;
+            previewBtn.innerHTML = orig;
+        }
+    });
+
+    function closePreview() {
+        previewModal.classList.remove('is-open');
+        previewFrame.src = '';
+    }
+    document.getElementById('qgCloseModalBtn')?.addEventListener('click', closePreview);
+    previewModal?.addEventListener('click', (e) => { if (e.target === previewModal) closePreview(); });
+
+    async function startCheckout() {
+        clearAlert();
+        const orig = payBtn.innerHTML;
+        payBtn.disabled = true;
+        if (modalPayBtn) modalPayBtn.disabled = true;
+        payBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Redirecting to Paystack...';
+        try {
+            const fd = new FormData(form);
+            const res = await fetch(form.dataset.checkoutUrl, { method: 'POST', body: fd, credentials: 'same-origin' });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.ok && data.authorization_url) {
+                closePreview();
+                window.location.href = data.authorization_url;
+                return;
+            }
+            closePreview();
+            showAlert(data.message || 'Could not initialize Paystack checkout.');
+        } catch (err) {
+            closePreview();
+            showAlert('Network error while starting checkout.');
+        } finally {
+            payBtn.disabled = false;
+            if (modalPayBtn) modalPayBtn.disabled = false;
+            payBtn.innerHTML = orig;
+        }
+    }
+
+    payBtn?.addEventListener('click', startCheckout);
+    modalPayBtn?.addEventListener('click', startCheckout);
+
+    /* --- ASK NANABILL AI MODAL ENGINE (SYNCED WITH LANDING.HTML) --- */
+    (function() {
+        const modal = document.getElementById('qgAiModal');
+        const stage = document.getElementById('qgAiBotStage');
+        const headOrb = document.getElementById('qgAiHeadOrb');
+        const coreEmblem = document.getElementById('qgAiCoreEmblem');
+        const statusText = document.getElementById('qgAiStatusText');
+        const chatPanel = document.getElementById('qgAiChatPanel');
+        const aiForm = document.getElementById('qgAiForm');
+        const input = document.getElementById('qgAiInput');
+        const sendBtn = document.getElementById('qgAiSendBtn');
+        const stream = document.getElementById('qgAiStream');
+        const startersWrap = document.getElementById('qgAiStarters');
+        const resetBtn = document.getElementById('qgAiResetBtn');
+        const closeBtn = document.getElementById('qgAiCloseBtn');
+        const modePill = document.getElementById('qgAiModePill');
+        const voiceToggleWrap = document.getElementById('qgAiVoiceToggle');
+        const autoVoiceBtn = document.getElementById('qgAiAutoVoiceBtn');
+        const autoVoiceIcon = document.getElementById('qgAiAutoVoiceIcon');
+        const autoVoiceLabel = document.getElementById('qgAiAutoVoiceLabel');
+        const voiceCallBtn = document.getElementById('qgAiVoiceCallBtn');
+        const voiceCallIcon = document.getElementById('qgAiVoiceCallIcon');
+        const voiceCallText = document.getElementById('qgAiVoiceCallText');
+        const liveVoiceBar = document.getElementById('qgAiLiveVoiceBar');
+        const liveVoiceLabel = document.getElementById('qgAiLiveVoiceLabel');
+        const stopVoiceBarBtn = document.getElementById('qgAiStopVoiceBarBtn');
+        const visorBars = document.querySelectorAll('#qgAiVisorBars span');
+        if (!modal || !aiForm || !input || !stream) return;
+
+        const landingUrl = (modal.dataset.landingUrl || '/').replace(/\/?$/, '/');
+        const aiLoadedAt = Date.now();
+        let chatHistory = [];
+        let isBusy = false;
+        let typingIdleTimer = null;
+        let userScrolledUpStream = false;
+
+        let selectedVoice = localStorage.getItem('nb_ai_voice') === 'female' ? 'female' : 'male';
+        let autoVoiceEnabled = localStorage.getItem('nb_landing_auto_voice') !== '0';
+        const ttsCache = new Map();
+        const ttsInFlight = new Map();
+        let audioSessionId = 0;
+        let activeAudio = null;
+        let activeSpeakBtn = null;
+        let voiceCallActive = false;
+        let activeRecognition = null;
+        let activeRecorder = null;
+        let activeMediaStream = null;
+        let activeTypeTimer = null;
+        let activeVisorRaf = null;
+        let audioCtx = null;
+
+        // Keep full-screen mobile modal above iOS/Android virtual keyboard
+        let vvRaf = 0;
+        function syncModalViewportHeight() {
+            if (!modal.classList.contains('is-open')) return;
+            cancelAnimationFrame(vvRaf);
+            vvRaf = requestAnimationFrame(() => {
+                const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+                modal.style.setProperty('--qg-ai-vvh', `${Math.round(h)}px`);
+            });
+        }
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', syncModalViewportHeight, { passive: true });
+            window.visualViewport.addEventListener('scroll', syncModalViewportHeight, { passive: true });
+        }
+        window.addEventListener('resize', syncModalViewportHeight, { passive: true });
+
+        function openAiModal() {
+            if (typeof setQgMenu === 'function') setQgMenu(false);
+            modal.classList.add('is-open');
+            document.body.style.overflow = 'hidden';
+            syncModalViewportHeight();
+            setTimeout(() => {
+                if (window.innerWidth > 900) input.focus({ preventScroll: true });
+            }, 120);
+        }
+
+        function closeAiModal() {
+            if (!modal.classList.contains('is-open')) return;
+            endLiveVoiceCall();
+            stopAllAudio();
+            clearTimeout(activeTypeTimer);
+            modal.classList.remove('is-open');
+            if (!mobileDrawer?.classList.contains('is-open')) {
+                document.body.style.overflow = '';
+            }
+        }
+
+        document.querySelectorAll('[data-open-qg-ai="1"]').forEach(el => {
+            el.addEventListener('click', (e) => {
+                e.preventDefault();
+                openAiModal();
+            });
+        });
+        closeBtn?.addEventListener('click', closeAiModal);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeAiModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modal.classList.contains('is-open')) {
+                closeAiModal();
+            }
+        });
+
+        stream.addEventListener('scroll', () => {
+            userScrolledUpStream = (stream.scrollHeight - stream.scrollTop - stream.clientHeight) > 95;
+        }, { passive: true });
+
+        function setBotState(state, label) {
+            if (stage) {
+                stage.classList.remove('state-listening', 'state-thinking', 'state-speaking');
+                if (state === 'listening' || state === 'thinking' || state === 'speaking') {
+                    stage.classList.add(`state-${state}`);
+                }
+            }
+            if (statusText && label) statusText.textContent = label;
+        }
+
+        // Smooth 3D medallion tracking (runs only while modal is open on desktop pointers)
+        if (window.matchMedia('(pointer: fine)').matches && headOrb && stage) {
+            let targetX = 0, targetY = 0, curX = 0, curY = 0;
+            window.addEventListener('pointermove', (e) => {
+                if (!modal.classList.contains('is-open')) return;
+                const rect = stage.getBoundingClientRect();
+                if (!rect.width) return;
+                const cx = rect.left + rect.width / 2;
+                const cy = rect.top + rect.height / 2;
+                targetX = Math.max(-1, Math.min(1, (e.clientX - cx) / Math.max(window.innerWidth * 0.45, 260)));
+                targetY = Math.max(-1, Math.min(1, (e.clientY - cy) / Math.max(window.innerHeight * 0.45, 260)));
+            }, { passive: true });
+
+            function animatePose() {
+                if (modal.classList.contains('is-open')) {
+                    curX += (targetX - curX) * 0.1;
+                    curY += (targetY - curY) * 0.1;
+                    headOrb.style.transform = `rotateX(${(-curY * 11).toFixed(2)}deg) rotateY(${(curX * 14).toFixed(2)}deg)`;
+                    if (coreEmblem) coreEmblem.style.transform = `translate3d(${(curX * 6).toFixed(2)}px, ${(curY * 5).toFixed(2)}px, 0)`;
+                }
+                requestAnimationFrame(animatePose);
+            }
+            requestAnimationFrame(animatePose);
+        }
+
+        input.addEventListener('input', () => {
+            if (isBusy) return;
+            if (input.value.trim().length > 0) {
+                setBotState('listening', 'Listening as You Type...');
+                clearTimeout(typingIdleTimer);
+                typingIdleTimer = setTimeout(() => {
+                    if (!isBusy) setBotState('idle', 'AI Core Online • Ready');
+                }, 1800);
+            } else {
+                setBotState('idle', 'AI Core Online • Ready');
+            }
+        });
+
+        function syncAutoVoiceUI() {
+            autoVoiceBtn?.classList.toggle('active', autoVoiceEnabled);
+            if (autoVoiceIcon) autoVoiceIcon.className = autoVoiceEnabled ? 'fas fa-volume-high' : 'fas fa-volume-mute';
+            if (autoVoiceLabel) autoVoiceLabel.textContent = autoVoiceEnabled ? 'Voice On' : 'Muted';
+        }
+        syncAutoVoiceUI();
+
+        autoVoiceBtn?.addEventListener('click', () => {
+            autoVoiceEnabled = !autoVoiceEnabled;
+            localStorage.setItem('nb_landing_auto_voice', autoVoiceEnabled ? '1' : '0');
+            syncAutoVoiceUI();
+            if (!autoVoiceEnabled) {
+                stopAllAudio();
+                if (!isBusy) setBotState('idle', 'AI Core Online • Ready');
+            }
+        });
+
+        function syncVoiceToggleUI() {
+            voiceToggleWrap?.querySelectorAll('.qg-ai-voice-opt').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.voice === selectedVoice);
+            });
+        }
+        syncVoiceToggleUI();
+
+        voiceToggleWrap?.querySelectorAll('.qg-ai-voice-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectedVoice = btn.dataset.voice === 'female' ? 'female' : 'male';
+                localStorage.setItem('nb_ai_voice', selectedVoice);
+                syncVoiceToggleUI();
+            });
+        });
+
+        // Attachments (click, drag-drop, Ctrl+V paste — max 2 MB, allowlisted extensions)
+        const uploadBtn = document.getElementById('qgAiUploadBtn');
+        const fileInput = document.getElementById('qgAiFileInput');
+        const attachPreview = document.getElementById('qgAiAttachPreview');
+        const attachThumb = document.getElementById('qgAiAttachThumb');
+        const attachIcon = document.getElementById('qgAiAttachIcon');
+        const attachNameEl = document.getElementById('qgAiAttachName');
+        const attachMetaEl = document.getElementById('qgAiAttachMeta');
+        const attachRemoveBtn = document.getElementById('qgAiAttachRemoveBtn');
+        const ALLOWED_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.pdf', '.docx', '.xlsx', '.csv', '.txt', '.md', '.json']);
+        const MAX_BYTES = 2 * 1024 * 1024;
+        let pendingFile = null;
+        let pendingThumbUrl = null;
+
+        function fmtBytes(bytes) {
+            if (bytes < 1024) return `${bytes} B`;
+            if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+            return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+        }
+
+        function clearAttachment(revoke = true) {
+            pendingFile = null;
+            if (fileInput) fileInput.value = '';
+            if (revoke && pendingThumbUrl) {
+                try { URL.revokeObjectURL(pendingThumbUrl); } catch (e) {}
+            }
+            pendingThumbUrl = null;
+            attachPreview?.classList.remove('is-visible');
+            attachThumb?.classList.add('is-hidden');
+            attachIcon?.classList.remove('is-hidden');
+        }
+
+        function setAttachment(file) {
+            if (!file) return;
+            const dot = file.name.lastIndexOf('.');
+            const ext = dot >= 0 ? file.name.slice(dot).toLowerCase() : '';
+            if (!ALLOWED_EXTS.has(ext)) {
+                appendBubble('bot', 'Unsupported file type. Allowed: **JPG, PNG, WEBP, PDF, DOCX, XLSX, CSV, TXT, MD, or JSON** (max 2 MB).');
+                return;
+            }
+            if (file.size <= 0 || file.size > MAX_BYTES) {
+                appendBubble('bot', 'File is too large — keep uploads under **2 MB**.');
+                return;
+            }
+            clearAttachment(true);
+            pendingFile = file;
+            const isImg = ['.jpg', '.jpeg', '.png', '.webp'].includes(ext);
+            if (attachNameEl) attachNameEl.textContent = file.name;
+            if (attachMetaEl) attachMetaEl.textContent = `${ext.replace('.', '').toUpperCase()} • ${fmtBytes(file.size)}`;
+            if (isImg && attachThumb && attachIcon) {
+                pendingThumbUrl = URL.createObjectURL(file);
+                attachThumb.src = pendingThumbUrl;
+                attachThumb.classList.remove('is-hidden');
+                attachIcon.classList.add('is-hidden');
+            } else if (attachIcon && attachThumb) {
+                attachThumb.classList.add('is-hidden');
+                attachIcon.classList.remove('is-hidden');
+                const cls = ext === '.pdf' ? 'fa-file-pdf'
+                    : (ext === '.xlsx' || ext === '.csv') ? 'fa-file-excel'
+                    : ext === '.docx' ? 'fa-file-word'
+                    : 'fa-file-lines';
+                attachIcon.innerHTML = `<i class="fas ${cls}"></i>`;
+            }
+            attachPreview?.classList.add('is-visible');
+            setBotState('listening', 'File Attached • Ready');
+        }
+
+        uploadBtn?.addEventListener('click', () => fileInput?.click());
+        fileInput?.addEventListener('change', () => {
+            if (fileInput.files?.[0]) setAttachment(fileInput.files[0]);
+        });
+        attachRemoveBtn?.addEventListener('click', () => {
+            clearAttachment(true);
+            if (!isBusy) setBotState('idle', 'AI Core Online • Ready');
+        });
+
+        if (chatPanel) {
+            ['dragenter', 'dragover'].forEach(evt => {
+                chatPanel.addEventListener(evt, (e) => { e.preventDefault(); chatPanel.classList.add('is-dragover'); });
+            });
+            ['dragleave', 'drop'].forEach(evt => {
+                chatPanel.addEventListener(evt, (e) => { e.preventDefault(); chatPanel.classList.remove('is-dragover'); });
+            });
+            chatPanel.addEventListener('drop', (e) => {
+                const f = e.dataTransfer?.files?.[0];
+                if (f) setAttachment(f);
+            });
+        }
+
+        input.addEventListener('paste', (e) => {
+            for (const item of (e.clipboardData?.items || [])) {
+                if (item.kind === 'file') {
+                    const f = item.getAsFile();
+                    if (f) {
+                        const named = f.name && f.name.includes('.') ? f : new File([f], `screenshot_${Date.now()}.png`, { type: f.type || 'image/png' });
+                        setAttachment(named);
+                        e.preventDefault();
+                        break;
+                    }
+                }
+            }
+        });
+
+        // Safe DOM renderer (zero innerHTML for AI/user text; strict allowlisted links)
+        const WA_URL = 'https://wa.me/233560708067?text=' + encodeURIComponent(
+            "Hello Wolvatarr Team, I'd like help setting up NanaBill and choosing an annual license."
+        );
+
+        function appendClickableSegment(targetEl, rawSegment) {
+            const tokenRe = /(\+233\s*56\s*070\s*8067|056\s*070\s*8067|@Wolvatarr|https?:\/\/(?:www\.)?wolvatarr\.com(?:\/active-intercept\/?)?|(?:www\.)?wolvatarr\.com|Wolvatarr Active Intercept|Wolvatarr\s*-\s*The Digital Architects|Corporate Multi-Branch License|Corporate License|Individual License|GH₵\s*3,000|GH₵\s*2,000|GH₵\s*20|Fast Invoice|Fast Generator|\bWhatsApp\b)/g;
+            let last = 0, m;
+            while ((m = tokenRe.exec(rawSegment)) !== null) {
+                if (m.index > last) targetEl.appendChild(document.createTextNode(rawSegment.slice(last, m.index)));
+                const tok = m[0];
+                const low = tok.toLowerCase();
+                const a = document.createElement('a');
+                a.className = 'qg-ai-inline-link';
+                a.textContent = tok;
+
+                if (/gh₵\s*20|fast invoice|fast generator/.test(low)) {
+                    a.href = '#';
+                    a.addEventListener('click', (e) => { e.preventDefault(); closeAiModal(); });
+                } else if (/individual license|corporate.*license|gh₵\s*2,000|gh₵\s*3,000/.test(low)) {
+                    a.href = `${landingUrl}#trial-setup`;
+                    a.addEventListener('click', () => endLiveVoiceCall());
+                } else {
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    if (low.includes('active intercept')) a.href = 'https://wolvatarr.com/active-intercept/';
+                    else if (low.includes('wolvatarr.com') || low.includes('digital architects')) a.href = 'https://www.wolvatarr.com';
+                    else a.href = WA_URL;
+                }
+                targetEl.appendChild(a);
+                last = m.index + tok.length;
+            }
+            if (last < rawSegment.length) targetEl.appendChild(document.createTextNode(rawSegment.slice(last)));
+        }
+
+        function renderSafeRichText(container, rawText, showCursor = false) {
+            container.textContent = '';
+            const lines = String(rawText || '').replace(/<\s*br\s*\/?\s*>/gi, '\n').split('\n');
+            const mdOrBoldRe = /(\[[^\]]+\]\((?:https:\/\/[^)\s]+|\/quick-invoice\/?|#[a-z0-9_-]+)\)|\*\*[^*]+\*\*)/gi;
+
+            lines.forEach((line, idx) => {
+                if (idx > 0) container.appendChild(document.createElement('br'));
+                let safeLine = line;
+                if (showCursor && ((safeLine.match(/\*\*/g) || []).length % 2 === 1)) safeLine += '**';
+                safeLine.split(mdOrBoldRe).forEach(part => {
+                    if (!part) return;
+                    const md = part.match(/^\[([^\]]+)\]\((https:\/\/[^)\s]+|\/quick-invoice\/?|#[a-z0-9_-]+)\)$/i);
+                    if (md) {
+                        const href = md[2];
+                        const a = document.createElement('a');
+                        a.className = 'qg-ai-inline-link';
+                        a.textContent = md[1];
+                        if (href.startsWith('https://')) {
+                            a.href = href;
+                            a.target = '_blank';
+                            a.rel = 'noopener noreferrer';
+                        } else if (href.startsWith('/quick-invoice')) {
+                            a.href = '#';
+                            a.addEventListener('click', (e) => { e.preventDefault(); closeAiModal(); });
+                        } else {
+                            a.href = `${landingUrl}${href}`;
+                            a.addEventListener('click', () => endLiveVoiceCall());
+                        }
+                        container.appendChild(a);
+                        return;
+                    }
+                    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+                        const strong = document.createElement('strong');
+                        appendClickableSegment(strong, part.slice(2, -2));
+                        container.appendChild(strong);
+                    } else {
+                        appendClickableSegment(container, part);
+                    }
+                });
+            });
+            if (showCursor) {
+                const c = document.createElement('span');
+                c.className = 'qg-ai-cursor';
+                c.setAttribute('aria-hidden', 'true');
+                container.appendChild(c);
+            }
+        }
+
+        // Studio TTS & Audio Visualizer
+        function resetVisorBars() {
+            if (activeVisorRaf) { cancelAnimationFrame(activeVisorRaf); activeVisorRaf = null; }
+            visorBars.forEach(b => { b.style.height = ''; });
+        }
+
+        function attachVisualizer(audioEl) {
+            if (!visorBars.length || !audioEl) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!audioCtx) audioCtx = new AudioCtx();
+                if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+                const src = audioCtx.createMediaElementSource(audioEl);
+                const analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 64;
+                analyser.smoothingTimeConstant = 0.72;
+                src.connect(analyser);
+                analyser.connect(audioCtx.destination);
+                const bins = new Uint8Array(analyser.frequencyBinCount);
+                const bands = [2, 5, 9, 13, 18];
+                function tick() {
+                    if (!activeAudio || activeAudio !== audioEl || audioEl.paused || audioEl.ended) {
+                        resetVisorBars();
+                        return;
+                    }
+                    analyser.getByteFrequencyData(bins);
+                    bands.forEach((bi, i) => {
+                        const energy = (bins[bi] || 0) / 255;
+                        if (visorBars[i]) visorBars[i].style.height = `${Math.round(4 + Math.pow(energy, 0.85) * 12)}px`;
+                    });
+                    activeVisorRaf = requestAnimationFrame(tick);
+                }
+                tick();
+            } catch (e) {}
+        }
+
+        function resetSpeakBtn(btn) {
+            if (btn) btn.innerHTML = '<i class="fas fa-volume-up"></i><span>Listen</span>';
+        }
+
+        function stopAllAudio() {
+            audioSessionId += 1;
+            resetVisorBars();
+            if (activeAudio) {
+                try {
+                    activeAudio.onended = null;
+                    activeAudio.onerror = null;
+                    activeAudio.pause();
+                    activeAudio.currentTime = 0;
+                } catch (e) {}
+                activeAudio = null;
+            }
+            if (activeSpeakBtn) { resetSpeakBtn(activeSpeakBtn); activeSpeakBtn = null; }
+            try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+        }
+
+        function cleanSpoken(raw) {
+            return String(raw || '')
+                .replace(/\[([^\]]+)\]\((?:https?:\/\/[^)\s]+|[/#][^)\s]*)\)/g, '$1')
+                .replace(/<\s*br\s*\/?\s*>/gi, '. ')
+                .replace(/\*\*/g, '')
+                .replace(/https?:\/\/\S+/gi, '')
+                .replace(/[•|]/g, '. ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function buildSpeechSegments(rawText) {
+            const full = String(rawText || '').slice(0, 4500);
+            if (!full.trim()) return [];
+            const units = full.match(/[^.!?\n]+(?:[.!?]+["'”)\]]*|\n+|$)/g) || [full];
+            const segs = [];
+            let cur = '';
+            for (const u of units) {
+                if (!u) continue;
+                const limit = segs.length === 0 ? 115 : 165;
+                if (!cur) cur = u;
+                else if (cleanSpoken(cur).length + 1 + cleanSpoken(u).length <= limit) cur += u;
+                else {
+                    const sp = cleanSpoken(cur);
+                    if (sp.length >= 2) segs.push({ raw: cur, spoken: sp });
+                    else if (segs.length) segs[segs.length - 1].raw += cur;
+                    cur = u;
+                }
+            }
+            if (cur) {
+                const sp = cleanSpoken(cur);
+                if (sp.length >= 55 || !segs.length) {
+                    if (sp.length >= 2) segs.push({ raw: cur, spoken: sp });
+                } else {
+                    segs[segs.length - 1].raw += cur;
+                    segs[segs.length - 1].spoken = cleanSpoken(segs[segs.length - 1].spoken + ' ' + sp);
+                }
+            }
+            return segs.slice(0, 32);
+        }
+
+        async function fetchTtsUrl(chunk, voice, retries = 1) {
+            const url = (aiForm.dataset.ttsEndpoint || '').trim();
+            if (!url || !chunk) return null;
+            const key = `${voice}:${chunk}`;
+            if (ttsCache.has(key)) return ttsCache.get(key);
+            if (ttsInFlight.has(key)) return ttsInFlight.get(key);
+            const csrf = aiForm.querySelector('input[name="csrfmiddlewaretoken"]')?.value || '';
+            const p = fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+                body: new URLSearchParams({ text: chunk, voice }).toString(),
+                credentials: 'same-origin',
+            }).then(async (res) => {
+                if (res.ok && (res.headers.get('Content-Type') || '').startsWith('audio/')) {
+                    const blob = await res.blob();
+                    const objUrl = URL.createObjectURL(blob);
+                    ttsCache.set(key, objUrl);
+                    return objUrl;
+                }
+                return null;
+            }).catch(() => null).finally(() => ttsInFlight.delete(key));
+            ttsInFlight.set(key, p);
+            const res = await p;
+            if (!res && retries > 0) {
+                await new Promise(r => setTimeout(r, 250));
+                return fetchTtsUrl(chunk, voice, retries - 1);
+            }
+            return res;
+        }
+
+        async function playStudioVoice(rawText, btnEl = null, cbs = {}) {
+            const { onFinished = null, onFirstPlay = null } = cbs;
+            const toggling = btnEl && activeSpeakBtn === btnEl && activeAudio && !activeAudio.paused;
+            stopAllAudio();
+            if (toggling) {
+                if (!isBusy) setBotState('idle', 'AI Core Online • Ready');
+                return;
+            }
+            const mySession = audioSessionId;
+            const voice = selectedVoice;
+            const segs = buildSpeechSegments(rawText);
+            if (!segs.length) {
+                if (onFirstPlay) onFirstPlay();
+                if (onFinished) onFinished();
+                return;
+            }
+            activeSpeakBtn = btnEl;
+            if (btnEl) btnEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Voice...</span>';
+            setBotState('speaking', 'Preparing Voice...');
+
+            const promises = new Array(segs.length).fill(null);
+            promises[0] = fetchTtsUrl(segs[0].spoken, voice);
+            let fired = false;
+
+            for (let i = 0; i < segs.length; i++) {
+                if (mySession !== audioSessionId || !modal.classList.contains('is-open')) return;
+                const audioUrl = await (promises[i] || fetchTtsUrl(segs[i].spoken, voice));
+                if (mySession !== audioSessionId || !modal.classList.contains('is-open')) return;
+                if (!audioUrl) continue;
+                if (i + 1 < segs.length && !promises[i + 1]) promises[i + 1] = fetchTtsUrl(segs[i + 1].spoken, voice);
+
+                const ok = await new Promise((resolve) => {
+                    const audio = new Audio(audioUrl);
+                    activeAudio = audio;
+                    audio.onplay = () => {
+                        if (mySession !== audioSessionId) return;
+                        setBotState('speaking', voice === 'female' ? 'Speaking (Female)...' : 'Speaking (Male)...');
+                        if (liveVoiceLabel && voiceCallActive) liveVoiceLabel.textContent = 'NanaBill AI is speaking...';
+                        if (activeSpeakBtn) activeSpeakBtn.innerHTML = '<i class="fas fa-stop" style="color:#ef4444;"></i><span>Stop</span>';
+                        if (!fired) { fired = true; if (onFirstPlay) onFirstPlay(); }
+                        attachVisualizer(audio);
+                    };
+                    audio.onended = () => resolve(true);
+                    audio.onerror = () => resolve(false);
+                    audio.play().catch(() => resolve(false));
+                });
+                if (mySession !== audioSessionId) return;
+                if (!ok) break;
+            }
+
+            resetVisorBars();
+            activeAudio = null;
+            if (activeSpeakBtn) resetSpeakBtn(activeSpeakBtn);
+            activeSpeakBtn = null;
+            if (!fired && onFirstPlay) onFirstPlay();
+            if (!isBusy) setBotState('idle', 'AI Core Online • Ready');
+            if (onFinished) onFinished();
+        }
+
+        // Two-way voice input
+        function stopMic() {
+            if (activeRecognition) { try { activeRecognition.onend = null; activeRecognition.stop(); } catch (e) {} activeRecognition = null; }
+            if (activeRecorder && activeRecorder.state !== 'inactive') { try { activeRecorder.stop(); } catch (e) {} }
+            activeRecorder = null;
+            if (activeMediaStream) { try { activeMediaStream.getTracks().forEach(t => t.stop()); } catch (e) {} activeMediaStream = null; }
+        }
+
+        function setLiveUI(active, msg) {
+            voiceCallBtn?.classList.toggle('is-live', active);
+            if (voiceCallIcon) voiceCallIcon.className = active ? 'fas fa-phone-slash' : 'fas fa-microphone';
+            if (voiceCallText) voiceCallText.textContent = active ? 'End Voice' : 'Talk Live';
+            liveVoiceBar?.classList.toggle('is-visible', active);
+            if (liveVoiceLabel && msg) liveVoiceLabel.textContent = msg;
+        }
+
+        function endLiveVoiceCall() {
+            voiceCallActive = false;
+            stopMic();
+            stopAllAudio();
+            setLiveUI(false);
+            if (!isBusy) setBotState('idle', 'AI Core Online • Ready');
+        }
+
+        async function startRecorderTurn() {
+            if (!voiceCallActive || isBusy || !modal.classList.contains('is-open')) return;
+            if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+                appendBubble('bot', 'Voice chat requires microphone permission in a modern browser.');
+                endLiveVoiceCall();
+                return;
+            }
+            try {
+                activeMediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const chunks = [];
+                const rec = new MediaRecorder(activeMediaStream);
+                activeRecorder = rec;
+                setBotState('listening', 'Recording Voice...');
+                setLiveUI(true, 'Listening... pause (max 10s) to send');
+                rec.ondataavailable = (ev) => { if (ev.data?.size > 0) chunks.push(ev.data); };
+                rec.onstop = async () => {
+                    const mime = rec.mimeType || 'audio/webm';
+                    activeMediaStream?.getTracks().forEach(t => t.stop());
+                    activeMediaStream = null;
+                    if (!chunks.length) return;
+                    const blob = new Blob(chunks, { type: mime });
+                    if (blob.size < 600) return;
+                    setBotState('thinking', 'Transcribing...');
+                    setLiveUI(true, 'Transcribing your voice...');
+                    try {
+                        const csrf = aiForm.querySelector('input[name="csrfmiddlewaretoken"]')?.value || '';
+                        const fd = new FormData();
+                        fd.append('audio', blob, 'voice.webm');
+                        const res = await fetch(aiForm.dataset.sttEndpoint, {
+                            method: 'POST',
+                            headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+                            body: fd,
+                            credentials: 'same-origin',
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok && data.ok && data.transcript) sendQuestion(data.transcript, { fromVoice: true });
+                        else if (voiceCallActive) setLiveUI(true, data.message || 'Could not catch that — try again.');
+                    } catch (e) { if (voiceCallActive) endLiveVoiceCall(); }
+                };
+                rec.start();
+                setTimeout(() => { if (activeRecorder === rec && rec.state === 'recording') rec.stop(); }, 10000);
+            } catch (e) {
+                appendBubble('bot', 'Microphone access was blocked. Allow microphone permission to use Talk Live.');
+                endLiveVoiceCall();
+            }
+        }
+
+        function startListenTurn() {
+            if (!voiceCallActive || isBusy || !modal.classList.contains('is-open')) return;
+            stopMic();
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) { startRecorderTurn(); return; }
+            const rec = new SpeechRec();
+            activeRecognition = rec;
+            rec.lang = 'en-US';
+            rec.interimResults = true;
+            rec.continuous = false;
+            let finalText = '';
+            rec.onstart = () => {
+                setBotState('listening', 'Listening Live...');
+                setLiveUI(true, 'Listening... speak naturally, pause to send');
+            };
+            rec.onresult = (ev) => {
+                let interim = '';
+                for (let i = ev.resultIndex; i < ev.results.length; i++) {
+                    if (ev.results[i].isFinal) finalText += ev.results[i][0].transcript + ' ';
+                    else interim += ev.results[i][0].transcript;
+                }
+                const live = (finalText + interim).trim();
+                if (live) {
+                    input.value = live;
+                    if (liveVoiceLabel) liveVoiceLabel.textContent = `Heard: "${live.slice(0, 65)}"`;
+                }
+            };
+            rec.onerror = (ev) => {
+                if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+                    appendBubble('bot', 'Microphone permission was blocked. Allow microphone access to use Talk Live.');
+                    endLiveVoiceCall();
+                } else if (ev.error === 'no-speech' && voiceCallActive && !isBusy) {
+                    setTimeout(startListenTurn, 400);
+                } else if (voiceCallActive && !isBusy) {
+                    startRecorderTurn();
+                }
+            };
+            rec.onend = () => {
+                activeRecognition = null;
+                const spoken = (finalText || input.value || '').trim();
+                if (spoken && voiceCallActive && !isBusy) sendQuestion(spoken, { fromVoice: true });
+                else if (voiceCallActive && !isBusy) setTimeout(startListenTurn, 450);
+            };
+            try { rec.start(); } catch (e) { startRecorderTurn(); }
+        }
+
+        voiceCallBtn?.addEventListener('click', () => {
+            if (voiceCallActive) endLiveVoiceCall();
+            else {
+                stopAllAudio();
+                voiceCallActive = true;
+                setLiveUI(true, 'Connecting microphone...');
+                startListenTurn();
+            }
+        });
+        stopVoiceBarBtn?.addEventListener('click', endLiveVoiceCall);
+
+        const DEFAULT_DISC = 'AskNanaBill AI is artificial intelligence and can make mistakes or hallucinate. Verify critical figures, terms, and decisions independently; neither NanaBill nor Wolvatarr is liable for actions taken from AI outputs.';
+
+        function attachExtras(row, text, opts) {
+            const disc = document.createElement('div');
+            disc.className = 'qg-ai-disclaimer';
+            disc.setAttribute('role', 'note');
+            const ico = document.createElement('i');
+            ico.className = 'fas fa-triangle-exclamation';
+            ico.setAttribute('aria-hidden', 'true');
+            const span = document.createElement('span');
+            const lead = document.createElement('strong');
+            lead.textContent = 'AI Warning — Can Hallucinate: ';
+            const rawD = String(opts.disclaimer || DEFAULT_DISC).replace(/^AI\s+(?:Warning|Disclosure|Notice)\s*[—–-][^:]*:\s*/i, '');
+            span.appendChild(lead);
+            span.appendChild(document.createTextNode(rawD));
+            disc.appendChild(ico);
+            disc.appendChild(span);
+            row.appendChild(disc);
+
+            const actions = document.createElement('div');
+            actions.className = 'qg-ai-msg-actions';
+
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'qg-ai-mini-btn';
+            copyBtn.innerHTML = '<i class="fas fa-copy"></i><span>Copy</span>';
+            copyBtn.addEventListener('click', () => {
+                navigator.clipboard?.writeText(String(text || '').replace(/\*\*/g, ''));
+                copyBtn.innerHTML = '<i class="fas fa-check" style="color:#10b981;"></i><span>Copied</span>';
+                setTimeout(() => { copyBtn.innerHTML = '<i class="fas fa-copy"></i><span>Copy</span>'; }, 1500);
+            });
+            actions.appendChild(copyBtn);
+
+            const speakBtn = document.createElement('button');
+            speakBtn.type = 'button';
+            speakBtn.className = 'qg-ai-mini-btn';
+            speakBtn.innerHTML = '<i class="fas fa-volume-up"></i><span>Listen</span>';
+            speakBtn.addEventListener('click', () => playStudioVoice(text, speakBtn));
+            actions.appendChild(speakBtn);
+
+            if (opts.modeLabel) {
+                const tag = document.createElement('span');
+                tag.className = 'qg-ai-mode-pill';
+                tag.textContent = opts.modeLabel;
+                actions.appendChild(tag);
+            }
+            row.appendChild(actions);
+
+            if (Array.isArray(opts.sources) && opts.sources.length) {
+                const sRow = document.createElement('div');
+                sRow.className = 'qg-ai-sources';
+                const lbl = document.createElement('span');
+                lbl.style.fontWeight = '800';
+                lbl.style.color = 'var(--ink-muted)';
+                lbl.textContent = 'Sources:';
+                sRow.appendChild(lbl);
+                opts.sources.slice(0, 3).forEach(src => {
+                    if (!src || !String(src.url || '').startsWith('https://')) return;
+                    const a = document.createElement('a');
+                    a.href = src.url;
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    a.className = 'qg-ai-inline-link';
+                    a.textContent = src.title || src.url;
+                    sRow.appendChild(a);
+                });
+                if (sRow.children.length > 1) row.appendChild(sRow);
+            }
+
+            if (opts.showTrialCta) {
+                const cta = document.createElement('a');
+                cta.href = `${landingUrl}#trial-setup`;
+                cta.className = 'qg-ai-cta-link';
+                cta.textContent = 'Request Annual License →';
+                cta.addEventListener('click', () => endLiveVoiceCall());
+                row.appendChild(cta);
+            }
+
+            if (Array.isArray(opts.followups) && opts.followups.length) {
+                const fRow = document.createElement('div');
+                fRow.className = 'qg-ai-followups';
+                opts.followups.slice(0, 2).forEach(fq => {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'qg-ai-chip';
+                    chip.textContent = fq;
+                    chip.addEventListener('click', () => sendQuestion(fq));
+                    fRow.appendChild(chip);
+                });
+                row.appendChild(fRow);
+            }
+            return speakBtn;
+        }
+
+        function appendBubble(role, text, opts = {}) {
+            const row = document.createElement('div');
+            row.className = `qg-ai-msg-row ${role === 'user' ? 'is-user' : 'is-bot'}`;
+            const bubble = document.createElement('div');
+            bubble.className = 'qg-ai-msg-bubble';
+
+            if (role === 'user' && opts.attachmentInfo) {
+                const info = opts.attachmentInfo;
+                if (info.thumbUrl) {
+                    const img = document.createElement('img');
+                    img.src = info.thumbUrl;
+                    img.alt = info.name || 'Uploaded image';
+                    img.className = 'qg-ai-user-thumb';
+                    bubble.appendChild(img);
+                } else {
+                    const pill = document.createElement('div');
+                    pill.className = 'qg-ai-user-pill';
+                    const ico = document.createElement('i');
+                    ico.className = 'fas fa-paperclip';
+                    const ns = document.createElement('span');
+                    ns.textContent = info.name || 'Uploaded file';
+                    pill.appendChild(ico);
+                    pill.appendChild(ns);
+                    bubble.appendChild(pill);
+                }
+                const td = document.createElement('div');
+                td.textContent = text;
+                bubble.appendChild(td);
+            } else if (role === 'bot' && opts.typeFast) {
+                renderSafeRichText(bubble, '', true);
+            } else if (role === 'bot' && !opts.isPlaceholder) {
+                renderSafeRichText(bubble, text, false);
+            } else {
+                bubble.textContent = text;
+            }
+            row.appendChild(bubble);
+            stream.appendChild(row);
+            stream.scrollTo({ top: role === 'bot' && !opts.isPlaceholder ? Math.max(0, row.offsetTop - 12) : stream.scrollHeight, behavior: 'smooth' });
+
+            if (role === 'bot' && opts.typeFast) {
+                clearTimeout(activeTypeTimer);
+                const full = String(text || '');
+                let pos = 0;
+                const step = Math.max(6, Math.ceil(full.length / 50));
+                function tick() {
+                    pos = Math.min(full.length, pos + step);
+                    const done = pos >= full.length;
+                    renderSafeRichText(bubble, full.slice(0, pos), !done);
+                    if (!userScrolledUpStream) {
+                        const bottom = row.offsetTop + row.offsetHeight + 20;
+                        if (bottom > stream.scrollTop + stream.clientHeight) stream.scrollTop = bottom - stream.clientHeight;
+                    }
+                    if (!done) activeTypeTimer = setTimeout(tick, 14);
+                    else {
+                        const sBtn = attachExtras(row, full, opts);
+                        if (opts.onTyped) opts.onTyped(sBtn);
+                    }
+                }
+                tick();
+            } else if (role === 'bot' && !opts.isPlaceholder) {
+                attachExtras(row, String(text || ''), opts);
+            }
+            return row;
+        }
+
+        async function sendQuestion(rawQ, opts = {}) {
+            const fileToSend = pendingFile;
+            const thumb = pendingThumbUrl;
+            const q = String(rawQ || '').trim() || (fileToSend ? `Analyze "${fileToSend.name}" and summarize the key details.` : '');
+            if (!q || isBusy) return;
+
+            stopMic();
+            stopAllAudio();
+            isBusy = true;
+            startersWrap?.classList.add('is-hidden');
+            stream.querySelectorAll('.qg-ai-followups').forEach(el => el.remove());
+
+            appendBubble('user', q, { attachmentInfo: fileToSend ? { name: fileToSend.name, thumbUrl: thumb } : null });
+            clearAttachment(false);
+            input.value = '';
+            sendBtn.disabled = true;
+
+            setBotState('thinking', fileToSend ? 'Inspecting File...' : 'Thinking...');
+            if (voiceCallActive && liveVoiceLabel) liveVoiceLabel.textContent = 'Thinking...';
+            const thinkingRow = appendBubble('bot', fileToSend ? `Scanning ${fileToSend.name}...` : 'Analyzing...', { isPlaceholder: true });
+
+            try {
+                const csrf = aiForm.querySelector('input[name="csrfmiddlewaretoken"]')?.value || '';
+                const fd = new FormData();
+                fd.append('question', q);
+                fd.append('history', JSON.stringify(chatHistory.slice(-8)));
+                fd.append('loaded_at', String(aiLoadedAt));
+                fd.append('company_fax', document.getElementById('qgAiHpFax')?.value || '');
+                if (fileToSend) fd.append('attachment', fileToSend, fileToSend.name);
+
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, fileToSend ? 30000 : 22000);
+                let res;
+                try {
+                    res = await fetch(aiForm.dataset.endpoint, {
+                        method: 'POST',
+                        headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+                        body: fd,
+                        credentials: 'same-origin',
+                        signal: ctrl.signal,
+                    });
+                } finally { clearTimeout(timer); }
+
+                const data = await res.json().catch(() => ({}));
+                thinkingRow.remove();
+
+                if (res.ok && data.ok && data.answer) {
+                    const cleanBadge = String(data.mode_label || 'Wolvatarr Core')
+                        .replace(/Frontier AI \+ Live Web/gi, 'Wolvatarr Core • Live')
+                        .replace(/Frontier Reasoning/gi, 'Wolvatarr Core');
+                    if (modePill) {
+                        modePill.textContent = '';
+                        const bi = document.createElement('i');
+                        bi.className = 'fas fa-bolt';
+                        modePill.appendChild(bi);
+                        modePill.appendChild(document.createTextNode(' ' + cleanBadge));
+                    }
+
+                    chatHistory.push({ role: 'user', text: q });
+                    chatHistory.push({ role: 'assistant', text: data.answer });
+                    userScrolledUpStream = false;
+
+                    const shouldSpeak = Boolean((opts.fromVoice || voiceCallActive || autoVoiceEnabled) && modal.classList.contains('is-open'));
+                    setBotState('speaking', shouldSpeak ? 'Speaking Live...' : 'Responding...');
+
+                    appendBubble('bot', data.answer, {
+                        typeFast: true,
+                        disclaimer: data.disclaimer || DEFAULT_DISC,
+                        showTrialCta: Boolean(data.show_trial_cta),
+                        modeLabel: cleanBadge,
+                        sources: Array.isArray(data.sources) ? data.sources : [],
+                        followups: Array.isArray(data.followups) ? data.followups : [],
+                        onTyped: (sBtn) => {
+                            if (activeAudio && !activeAudio.paused && sBtn) {
+                                activeSpeakBtn = sBtn;
+                                sBtn.innerHTML = '<i class="fas fa-stop" style="color:#ef4444;"></i><span>Stop</span>';
+                            } else if (!isBusy && !activeAudio) {
+                                setBotState('idle', 'AI Core Online • Ready');
+                            }
+                        },
+                    });
+
+                    if (shouldSpeak) {
+                        playStudioVoice(data.answer, null, {
+                            onFinished: () => {
+                                if (voiceCallActive && !isBusy && modal.classList.contains('is-open')) {
+                                    setTimeout(startListenTurn, 350);
+                                }
+                            },
+                        });
+                    }
+                } else {
+                    appendBubble('bot', data.message || 'Please try again in a moment, or chat with @Wolvatarr on WhatsApp (+233 56 070 8067).');
+                    setBotState('idle', 'AI Core Online • Ready');
+                    if (voiceCallActive) setTimeout(startListenTurn, 900);
+                }
+            } catch (err) {
+                thinkingRow.remove();
+                appendBubble('bot', 'Network hiccup — check your connection and try again.');
+                setBotState('idle', 'AI Core Online • Ready');
+                if (voiceCallActive) endLiveVoiceCall();
+            } finally {
+                isBusy = false;
+                sendBtn.disabled = false;
+                if (!voiceCallActive && window.innerWidth > 900 && modal.classList.contains('is-open')) input.focus();
+            }
+        }
+
+        aiForm.addEventListener('submit', (e) => { e.preventDefault(); sendQuestion(input.value); });
+        startersWrap?.querySelectorAll('.qg-ai-chip').forEach(btn => {
+            btn.addEventListener('click', () => sendQuestion(btn.dataset.q || btn.textContent));
+        });
+        resetBtn?.addEventListener('click', () => {
+            clearTimeout(activeTypeTimer);
+            clearAttachment(true);
+            endLiveVoiceCall();
+            chatHistory = [];
+            stream.querySelectorAll('.qg-ai-msg-row:not(:first-child)').forEach(el => el.remove());
+            startersWrap?.classList.remove('is-hidden');
+            setBotState('idle', 'AI Core Online • Ready');
+        });
+    })();
+})();
+</script>
+</body>
+</html>

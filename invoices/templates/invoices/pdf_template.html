@@ -4,169 +4,377 @@
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <style>
-        /* UPDATED: Using the absolute path passed from the view to avoid TTFError */
         @font-face {
             font-family: 'DejaVu Sans';
-            src: url("{{ font_path }}");
+            src: url('DejaVuSans.ttf');
         }
         @page {
             size: a4 portrait;
-            margin: 2cm;
+            margin: 0.75cm 1.2cm 2.1cm 1.2cm;
+            {% if watermark_path %}
+            background-image: url("{{ watermark_path }}");
+            {% endif %}
+            @frame footer_frame {
+                -pdf-frame-content: footer_content;
+                left: 1.2cm;
+                width: 18.6cm;
+                bottom: 0.45cm;
+                height: 1.5cm;
+            }
         }
         body {
             font-family: 'DejaVu Sans', sans-serif;
-            color: #333;
-            line-height: 1.4;
-            font-size: 15px;
+            color: #1e293b;
+            line-height: 1.3;
+            font-size: 11px;
         }
+
+        /* Executive Top Accent Strip */
+        .top-accent-bar {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+        .top-accent-navy {
+            height: 6px;
+            background-color: {{ brand_primary|default:"#002147" }};
+            width: 72%;
+        }
+        .top-accent-gold {
+            height: 6px;
+            background-color: {{ brand_secondary|default:"#D4AF37" }};
+            width: 28%;
+        }
+
+        /* Header Block */
         .header-table {
             width: 100%;
-            border-bottom: 2px solid #D4AF37;
-            padding-bottom: 20px;
-            margin-bottom: 30px;
+            border-bottom: 2px solid {{ brand_secondary|default:"#D4AF37" }};
+            padding-bottom: 6px;
+            margin-bottom: 8px;
         }
         .logo {
-            width: 180px;
+            width: 112px;
             height: auto;
         }
         .institution-details {
             text-align: right;
-            font-size: 16px;
+            font-size: 11px;
+            color: #475569;
         }
         .institution-name {
-            font-size: 22px;
+            font-size: 19px;
             font-weight: bold;
-            color: #D4AF37;
-            margin-bottom: 5px;
+            color: {{ brand_primary_ink|default:"#002147" }};
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        /* Banner Bar */
+        .banner-table {
+            width: 100%;
+            background-color: {{ brand_primary|default:"#002147" }};
+            color: {{ brand_primary_text|default:"#FFFFFF" }};
+            margin-bottom: 8px;
+            border-left: 5px solid {{ brand_secondary|default:"#D4AF37" }};
+        }
+        .banner-table td {
+            padding: 7px 12px;
         }
         .invoice-title {
-            font-size: 30px;
+            font-size: 20px;
             font-weight: bold;
             text-transform: uppercase;
-            margin-bottom: 20px;
-            color: #D4AF37;
+            letter-spacing: 2px;
+            color: {{ brand_banner_accent|default:"#D4AF37" }};
         }
-        .info-table {
+        .invoice-subtitle {
+            font-size: 10px;
+            color: {{ brand_primary_text|default:"#FFFFFF" }};
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Metadata Cards */
+        .meta-table {
             width: 100%;
-            margin-bottom: 30px;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-bottom: 9px;
         }
-        .info-label {
-            color: #666;
-            font-size: 13px;
-            text-transform: uppercase;
+        .meta-box {
+            border: 1px solid #cbd5e1;
+            background-color: #f8fafc;
+            padding: 7px 10px;
+            vertical-align: top;
         }
-        .info-value {
+        .meta-section-tag {
+            font-size: 9px;
             font-weight: bold;
-            font-size: 16px;
+            color: {{ brand_secondary_ink|default:"#9E721E" }};
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 4px;
+            margin-bottom: 6px;
         }
-        .student-address-box {
-            font-size: 16px;
+        .client-name {
+            font-size: 14px;
+            font-weight: bold;
+            color: {{ brand_primary_ink|default:"#002147" }};
+            margin-bottom: 4px;
         }
+        .meta-line {
+            font-size: 11px;
+            color: #334155;
+            margin-bottom: 2px;
+        }
+        .status-pill-paid {
+            background-color: #dcfce7;
+            color: #166534;
+            font-weight: bold;
+            font-size: 10px;
+            padding: 2px 8px;
+        }
+        .status-pill-pending {
+            background-color: #fef3c7;
+            color: #92400e;
+            font-weight: bold;
+            font-size: 10px;
+            padding: 2px 8px;
+        }
+        .status-pill-overdue {
+            background-color: #fee2e2;
+            color: #b91c1c;
+            font-weight: bold;
+            font-size: 10px;
+            padding: 2px 8px;
+        }
+
+        /* Line Items Table */
         .items-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 30px;
+            margin-bottom: 9px;
         }
         .items-table th {
-            background-color: #f2f2f2;
-            padding: 10px;
+            background-color: {{ brand_primary|default:"#002147" }};
+            color: {{ brand_primary_text|default:"#FFFFFF" }};
+            padding: 6px 8px;
             text-align: left;
-            font-size: 15px;
-            border-bottom: 1px solid #ddd;
+            font-size: 9.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            border-bottom: 2px solid {{ brand_secondary|default:"#D4AF37" }};
         }
         .items-table td {
-            padding: 10px;
-            border-bottom: 1px solid #eee;
-            font-size: 15px;
+            padding: 6px 8px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 10.5px;
+            color: #1e293b;
+        }
+
+        /* Totals & Side-by-Side Online Payment Box (Zero Extra Page Height) */
+        .summary-split-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 8px;
+            page-break-inside: avoid;
         }
         .totals-table {
-            width: 45%;
-            margin-left: 55%;
-            margin-bottom: 40px;
-            font-size: 16px;
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #cbd5e1;
+        }
+        .pay-online-box {
+            border: 1.5px solid {{ brand_secondary|default:"#D4AF37" }};
+            background-color: #f8fafc;
+            padding: 9px 11px;
+        }
+        .pay-online-tag {
+            font-size: 8.5px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: {{ brand_secondary_ink|default:"#9E721E" }};
+            margin-bottom: 3px;
+        }
+        .pay-online-btn-table {
+            background-color: {{ brand_primary|default:"#002147" }};
+            border: 1px solid {{ brand_secondary|default:"#D4AF37" }};
+            margin-top: 6px;
+        }
+        .pay-online-btn-table td {
+            padding: 6px 12px;
+            text-align: center;
         }
         .totals-row td {
-            padding: 8px 10px;
+            padding: 4.5px 10px;
+            font-size: 10.5px;
+            border-bottom: 1px solid #e2e8f0;
         }
         .grand-total {
-            background-color: #D4AF37;
-            color: white;
+            background-color: {{ brand_primary|default:"#002147" }};
+            color: {{ brand_primary_text|default:"#FFFFFF" }};
             font-weight: bold;
-            font-size: 18px;
+            font-size: 12px;
         }
+        .grand-total td {
+            padding: 7px 10px;
+            border-bottom: none;
+        }
+
+        /* Payment Methods & Instructions */
         .payment-info-section {
-            margin-top: 20px;
-            padding: 15px;
-            border: 1px solid #eee;
-            background-color: #fafafa;
+            margin-top: 8px;
+            padding: 9px 13px;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid {{ brand_secondary|default:"#D4AF37" }};
+            background-color: #f8fafc;
         }
         .payment-info-title {
-            font-size: 14px;
+            font-size: 10px;
             font-weight: bold;
-            color: #D4AF37;
+            color: {{ brand_primary_ink|default:"#002147" }};
             text-transform: uppercase;
-            margin-bottom: 5px;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
         }
         .payment-info-text {
-            font-size: 13px;
+            font-size: 10.5px;
+            color: #334155;
             white-space: pre-wrap;
         }
         .bank-details-grid {
-            margin-top: 5px;
-            font-size: 13px;
+            font-size: 10.5px;
+            color: #1e293b;
         }
+        .payment-timeline-block {
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px dashed #cbd5e1;
+        }
+        .payment-timeline-heading {
+            font-size: 9px;
+            font-weight: bold;
+            color: {{ brand_secondary_ink|default:"#9E721E" }};
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            margin-bottom: 3px;
+        }
+        .payment-timeline-row {
+            font-size: 9.8px;
+            color: #1e293b;
+            line-height: 1.45;
+        }
+
+        /* Pinned Executive Footer */
         .footer {
-            position: absolute;
-            bottom: 0;
             width: 100%;
             text-align: center;
+            border-top: 2px solid {{ brand_secondary|default:"#D4AF37" }};
+            padding-top: 7px;
+        }
+        .footer-portal-line {
+            font-size: 11px;
+            color: {{ brand_primary_ink|default:"#002147" }};
+            margin: 0 0 2px 0;
+        }
+        .footer-portal-brand {
             font-size: 12px;
-            color: #999;
-            border-top: 1px solid #eee;
-            padding-top: 10px;
+            font-weight: bold;
+            color: {{ brand_primary_ink|default:"#002147" }};
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .footer-meta-line {
+            font-size: 9.5px;
+            color: #475569;
+            margin: 0 0 2px 0;
+        }
+        .footer-dev-line {
+            font-size: 9px;
+            color: #334155;
+            margin: 0;
         }
     </style>
 </head>
 <body>
+    <table class="top-accent-bar">
+        <tr>
+            <td class="top-accent-navy"></td>
+            <td class="top-accent-gold"></td>
+        </tr>
+    </table>
+
     <table class="header-table">
         <tr>
-            <td>
+            <td width="42%">
                 {% if logo_path %}
                     <img src="{{ logo_path }}" class="logo">
                 {% endif %}
             </td>
-            <td class="institution-details">
-                <div class="institution-name">{{ config.institution_name }}</div>
+            <td width="58%" class="institution-details">
+                <div class="institution-name">{{ config.institution_name|default:"NanaBill" }}</div>
                 <div>{{ config.institution_address }}</div>
                 <div>{{ config.institution_email }}</div>
+                {% if tax_breakdown.seller_tin or config.tax_id_number %}
+                <div><strong>GRA TIN:</strong> {{ tax_breakdown.seller_tin|default:config.tax_id_number }}</div>
+                {% endif %}
             </td>
         </tr>
     </table>
 
-    <div class="invoice-title">Invoice</div>
-
-    <table class="info-table">
+    <table class="banner-table">
         <tr>
-            <td width="55%" class="student-address-box">
-                <div class="info-label">Bill To:</div>
-                <div class="info-value">{{ invoice.student.full_name }}</div>
-                <div style="margin-top: 5px;"><strong>Program:</strong> {{ invoice.student.program }}</div>
-                <div style="margin-top: 2px;"><strong>Index Number:</strong> {{ invoice.student.index_number }}</div>
+            <td width="60%">
+                <div class="invoice-title">Official Invoice</div>
+                <div class="invoice-subtitle">{{ invoice.invoice_type|default:"Statement of Account" }}</div>
             </td>
-            <td width="45%" style="text-align: right;">
-                <div>
-                    <span class="info-label">Invoice #:</span> 
-                    <span class="info-value">{{ invoice.invoice_number }}</span>
-                </div>
-                <div>
-                    <span class="info-label">Due Date:</span> 
-                    <span class="info-value">{{ invoice.due_date }}</span>
-                </div>
-                <div>
-                    <span class="info-label">Status:</span> 
-                    <span class="info-value">
-                        {% if invoice.is_paid %}PAID{% else %}PENDING{% endif %}
-                    </span>
+            <td width="40%" align="right">
+                <div style="font-size: 10px; color: {{ brand_primary_text|default:'#FFFFFF' }}; text-transform: uppercase;">Invoice Reference</div>
+                <div style="font-size: 15px; font-weight: bold; color: {{ brand_primary_text|default:'#FFFFFF' }};">#{{ invoice.invoice_number }}</div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="meta-table">
+        <tr>
+            <td width="54%" class="meta-box">
+                <div class="meta-section-tag">Billed To</div>
+                <div class="client-name">{{ invoice.student.full_name }}</div>
+                {% if invoice.student.program %}
+                <div class="meta-line"><strong>Occupation / Role:</strong> {{ invoice.student.program }}</div>
+                {% endif %}
+                {% if invoice.student.location %}
+                <div class="meta-line"><strong>Location:</strong> {{ invoice.student.location }}</div>
+                {% endif %}
+                <div class="meta-line"><strong>ID / Ref. Code:</strong> {{ invoice.student.index_number }}</div>
+                {% if invoice.student.email %}
+                <div class="meta-line"><strong>Email:</strong> {{ invoice.student.email }}</div>
+                {% endif %}
+            </td>
+            <td width="3%"></td>
+            <td width="43%" class="meta-box">
+                <div class="meta-section-tag">Billing Details</div>
+                <div class="meta-line"><strong>Date Issued:</strong> {{ invoice.date_created|date:"d M, Y" }}</div>
+                <div class="meta-line"><strong>Payment Due:</strong> {{ invoice.due_date|date:"d M, Y" }}</div>
+                <div class="meta-line"><strong>Currency:</strong> {{ invoice.currency }}</div>
+                {% if payment_methods_display %}
+                <div class="meta-line"><strong>Paid Via:</strong> {{ payment_methods_display }}</div>
+                {% endif %}
+                <div class="meta-line" style="margin-top: 5px;">
+                    <strong>Status:</strong>
+                    {% if invoice_status_label == 'PAID' or invoice.is_paid %}
+                        <span class="status-pill-paid">PAID IN FULL</span>
+                    {% elif invoice_status_label == 'OVERDUE' %}
+                        <span class="status-pill-overdue">OVERDUE</span>
+                    {% elif invoice_status_label == 'PARTIALLY PAID' %}
+                        <span class="status-pill-pending">PARTIALLY PAID</span>
+                    {% else %}
+                        <span class="status-pill-pending">ISSUED</span>
+                    {% endif %}
                 </div>
             </td>
         </tr>
@@ -175,82 +383,198 @@
     <table class="items-table">
         <thead>
             <tr>
-                <th>Description</th>
-                <th style="text-align: center;">Qty</th>
-                <th style="text-align: right;">Rate ({{ currency_symbol }})</th>
-                <th style="text-align: right;">Total ({{ currency_symbol }})</th>
+                <th width="50%">Description</th>
+                <th width="12%" style="text-align: center;">Qty</th>
+                <th width="19%" style="text-align: right;">Rate ({{ currency_symbol }})</th>
+                <th width="19%" style="text-align: right;">Amount ({{ currency_symbol }})</th>
             </tr>
         </thead>
         <tbody>
             {% for item in invoice.items.all %}
             <tr>
-                <td>{{ item.description }}</td>
+                <td><strong>{{ item.description }}</strong></td>
                 <td style="text-align: center;">{{ item.quantity }}</td>
                 <td style="text-align: right;">{{ item.rate|multiply:exchange_rate|floatformat:2 }}</td>
-                <td style="text-align: right;">
-                    {{ item.total|multiply:exchange_rate|floatformat:2 }}
-                </td>
+                <td style="text-align: right;"><strong>{{ item.total|multiply:exchange_rate|floatformat:2 }}</strong></td>
             </tr>
             {% endfor %}
             
             {% if invoice.application_fee > 0 %}
             <tr>
-                <td>Application Fee</td>
+                <td><strong>Application Fee</strong></td>
                 <td style="text-align: center;">1</td>
                 <td style="text-align: right;">{{ invoice.application_fee|multiply:exchange_rate|floatformat:2 }}</td>
-                <td style="text-align: right;">{{ invoice.application_fee|multiply:exchange_rate|floatformat:2 }}</td>
+                <td style="text-align: right;"><strong>{{ invoice.application_fee|multiply:exchange_rate|floatformat:2 }}</strong></td>
             </tr>
             {% endif %}
 
             {% if invoice.tuition_fee > 0 %}
             <tr>
-                <td>Tuition Fee</td>
+                <td><strong>Tuition Fee</strong></td>
                 <td style="text-align: center;">1</td>
                 <td style="text-align: right;">{{ invoice.tuition_fee|multiply:exchange_rate|floatformat:2 }}</td>
-                <td style="text-align: right;">{{ invoice.tuition_fee|multiply:exchange_rate|floatformat:2 }}</td>
+                <td style="text-align: right;"><strong>{{ invoice.tuition_fee|multiply:exchange_rate|floatformat:2 }}</strong></td>
             </tr>
             {% endif %}
         </tbody>
     </table>
 
-    <table class="totals-table">
-        <tr class="totals-row">
-            <td>Subtotal:</td>
-            <td style="text-align: right;">{{ currency_symbol }} {{ invoice.grand_total|multiply:exchange_rate|floatformat:2 }}</td>
-        </tr>
-        <tr class="totals-row">
-            <td>Paid to Date:</td>
-            <td style="text-align: right;">{{ currency_symbol }} {{ invoice.total_paid|multiply:exchange_rate|floatformat:2 }}</td>
-        </tr>
-        <tr class="totals-row grand-total">
-            <td><strong>Balance Due:</strong></td>
-            <td style="text-align: right;"><strong>{{ currency_symbol }} {{ invoice.balance_due|multiply:exchange_rate|floatformat:2 }}</strong></td>
+    <table class="summary-split-table">
+        <tr>
+            <td width="49%" valign="top">
+                {% if payment_url %}
+                <div class="pay-online-box">
+                    <div class="pay-online-tag">Instant Online Settlement</div>
+                    <div style="font-size: 10px; color: #334155; line-height: 1.35;">
+                        Pay securely via <strong>Mobile Money</strong> or <strong>Visa / Mastercard</strong>. Your balance and official receipt update automatically.
+                    </div>
+                    <table class="pay-online-btn-table">
+                        <tr>
+                            <td>
+                                <a href="{{ payment_url }}" style="color: {{ brand_primary_text|default:'#FFFFFF' }}; font-size: 9.5px; font-weight: bold; text-decoration: none; letter-spacing: 0.8px;">
+                                    PAY INVOICE ONLINE &rarr;
+                                </a>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                {% else %}
+                &nbsp;
+                {% endif %}
+            </td>
+            <td width="3%"></td>
+            <td width="48%" valign="top">
+                <table class="totals-table">
+                    {% if tax_breakdown and tax_breakdown.has_tax %}
+                    <tr class="totals-row">
+                        <td>Subtotal (Excl. Tax):</td>
+                        <td style="text-align: right;">{{ currency_symbol }} {{ tax_breakdown.subtotal_excl_tax|multiply:exchange_rate|floatformat:2 }}</td>
+                    </tr>
+                    {% if tax_breakdown.scheme == 'GH_VAT_2026' %}
+                    <tr class="totals-row">
+                        <td>NHIL (2.5%):</td>
+                        <td style="text-align: right;">{{ currency_symbol }} {{ tax_breakdown.nhil_amount|multiply:exchange_rate|floatformat:2 }}</td>
+                    </tr>
+                    <tr class="totals-row">
+                        <td>GETFund Levy (2.5%):</td>
+                        <td style="text-align: right;">{{ currency_symbol }} {{ tax_breakdown.getfund_amount|multiply:exchange_rate|floatformat:2 }}</td>
+                    </tr>
+                    <tr class="totals-row">
+                        <td>VAT (15.0%):</td>
+                        <td style="text-align: right;">{{ currency_symbol }} {{ tax_breakdown.vat_amount|multiply:exchange_rate|floatformat:2 }}</td>
+                    </tr>
+                    {% elif tax_breakdown.scheme == 'CUSTOM' %}
+                    <tr class="totals-row">
+                        <td>{{ tax_breakdown.custom_label }} ({{ tax_breakdown.custom_rate|floatformat:2 }}%):</td>
+                        <td style="text-align: right;">{{ currency_symbol }} {{ tax_breakdown.custom_amount|multiply:exchange_rate|floatformat:2 }}</td>
+                    </tr>
+                    {% endif %}
+                    <tr class="totals-row">
+                        <td><strong>Total Billed (Incl. Tax):</strong></td>
+                        <td style="text-align: right;">
+                            <strong>{{ currency_symbol }} {{ invoice.grand_total|multiply:exchange_rate|floatformat:2 }}</strong>
+                            {% if is_foreign_currency %}
+                            <br><span style="font-size: 9px; font-weight: normal; color: #64748b;">&approx; GHS {{ ghs_total_billed_fmt }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr class="totals-row">
+                        <td><strong>Subtotal:</strong></td>
+                        <td style="text-align: right;">
+                            <strong>{{ currency_symbol }} {{ invoice.grand_total|multiply:exchange_rate|floatformat:2 }}</strong>
+                            {% if is_foreign_currency %}
+                            <br><span style="font-size: 9px; font-weight: normal; color: #64748b;">&approx; GHS {{ ghs_total_billed_fmt }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endif %}
+                    <tr class="totals-row">
+                        <td>Paid to Date:</td>
+                        <td style="text-align: right; color: #15803d;">
+                            <strong>- {{ currency_symbol }} {{ invoice.total_paid|multiply:exchange_rate|floatformat:2 }}</strong>
+                            {% if is_foreign_currency %}
+                            <br><span style="font-size: 9px; font-weight: normal; color: #15803d;">&approx; - GHS {{ ghs_total_paid_fmt }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr class="grand-total">
+                        <td>
+                            <strong>BALANCE DUE:</strong>
+                            {% if is_foreign_currency %}
+                            <br><span style="font-size: 8px; font-weight: normal; color: {{ brand_banner_accent|default:'#F3D478' }};">Rate: 1 {{ invoice.currency }} = GHS {{ fx_rate|floatformat:4 }}</span>
+                            {% endif %}
+                        </td>
+                        <td style="text-align: right;">
+                            <strong>{{ currency_symbol }} {{ invoice.balance_due|multiply:exchange_rate|floatformat:2 }}</strong>
+                            {% if is_foreign_currency %}
+                            <br><span style="font-size: 9.5px; font-weight: bold; color: {{ brand_banner_accent|default:'#F3D478' }};">&approx; GHS {{ ghs_balance_due_fmt }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </td>
         </tr>
     </table>
 
-    {% if payment_instructions or invoice.account_name %}
     <div class="payment-info-section">
-        <div class="payment-info-title">Payment Instructions / Bank Details</div>
-        
+        <div class="payment-info-title">Payment Methods &amp; Settlement Details</div>
+
+        <div class="bank-details-grid" style="margin-bottom: {% if payment_timeline or invoice.account_name or payment_instructions %}5px{% else %}0{% endif %};">
+            <strong>Accepted Methods:</strong> {{ accepted_methods_display|default:"Mobile Money (MoMo) • Card • Bank Transfer • Cash" }}
+            {% if payment_methods_display %}
+                &nbsp;|&nbsp; <strong>Paid Via:</strong> {{ payment_methods_display }}
+            {% endif %}
+        </div>
+
+        {% if payment_timeline %}
+        <div class="payment-timeline-block" style="margin-bottom: {% if invoice.account_name or payment_instructions %}6px{% else %}0{% endif %};">
+            <div class="payment-timeline-heading">Recorded Payments (Day, Time &amp; Mode)</div>
+            {% for entry in payment_timeline %}
+            <div class="payment-timeline-row">
+                <strong>{{ entry.day_time }}</strong> &nbsp;&mdash;&nbsp; {{ entry.method }} &nbsp;&mdash;&nbsp; <strong>{{ entry.currency }} {{ entry.amount_fmt }}</strong>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
         {% if invoice.account_name %}
         <div class="bank-details-grid">
-            <strong>Account Name:</strong> {{ invoice.account_name }}<br>
-            <strong>Account Number:</strong> {{ invoice.account_number }}<br>
-            <strong>Bank:</strong> {{ invoice.bank_name }}<br>
+            <strong>Account Name:</strong> {{ invoice.account_name }} &nbsp;|&nbsp;
+            <strong>Account No:</strong> {{ invoice.account_number }}<br>
+            <strong>Bank:</strong> {{ invoice.bank_name }} &nbsp;|&nbsp;
             <strong>Branch:</strong> {{ invoice.branch_name }}
         </div>
-        <hr style="border: 0; border-top: 1px solid #eee; margin: 10px 0;">
+        {% if payment_instructions %}
+        <hr style="border: 0; border-top: 1px solid #cbd5e1; margin: 6px 0;">
+        {% endif %}
         {% endif %}
 
         {% if payment_instructions %}
         <div class="payment-info-text">{{ payment_instructions }}</div>
         {% endif %}
     </div>
+
+    {% if stamp_signature_path %}
+    <table style="width: 100%; border-collapse: collapse; margin-top: 4px; page-break-inside: avoid;">
+        <tr>
+            <td align="center" style="padding: 0;">
+                <img src="{{ stamp_signature_path }}" style="width: 12.6cm; height: auto;">
+            </td>
+        </tr>
+    </table>
     {% endif %}
 
-    <div class="footer">
-        <p>Generated by {{ config.institution_name }} Financial Portal | Thank you for your business.</p>
-        <p>Issued by: <strong>{{ user.get_full_name|default:user.username }}</strong> | {{ generated_at|date:"l, d M Y | g:i A" }}</p>
+    <div id="footer_content" class="footer">
+        <p class="footer-portal-line">
+            Generated by <span class="footer-portal-brand"><strong>{{ config.institution_name|default:"NanaBill" }} Financial Portal</strong></span> &bull; Thank you for your business.
+        </p>
+        <p class="footer-meta-line">
+            Issued by: <strong>{{ user.get_full_name|default:user.username }}</strong> &nbsp;|&nbsp; {{ generated_at|date:"l, d M Y | g:i A" }}
+        </p>
+        <p class="footer-dev-line">
+            Software created by <strong>Wolvatarr</strong> &nbsp;|&nbsp; <strong>www.wolvatarr.com</strong> &nbsp;|&nbsp; Tel: <strong>0560708067</strong>
+        </p>
     </div>
 </body>
 </html>

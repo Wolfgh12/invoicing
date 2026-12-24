@@ -1,0 +1,60 @@
+{% extends "two_factor/_base.html" %}
+
+{% block two_factor_content %}
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <a href="{% url 'two_factor:profile' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold">
+        <i class="fas fa-arrow-left me-1"></i> Back to 2FA Profile
+    </a>
+    <span class="nb-2fa-kicker">
+        <i class="fas fa-shield-halved"></i> Disable Protection
+    </span>
+</div>
+
+<div class="nb-2fa-card">
+    <div class="mb-3">
+        <h4 class="nb-2fa-title mb-1">Disable Two-Factor Authentication?</h4>
+        <p class="nb-2fa-sub mb-0">
+            Turning off 2FA removes the extra 6-digit authenticator code check on <strong>{{ user.username }}</strong>. You can re-enable it anytime from Settings.
+        </p>
+    </div>
+
+    <div class="alert alert-warning small rounded-3 mb-4">
+        <i class="fas fa-exclamation-triangle me-1"></i>
+        Your account will rely on password authentication alone until 2FA is paired again.
+    </div>
+
+    <form method="post" action="">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger py-2 px-3 small rounded-3 mb-3">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="nb-2fa-panel mb-4">
+            {% for field in form %}
+                <div class="form-check">
+                    <input type="checkbox"
+                           name="{{ field.html_name }}"
+                           id="{{ field.id_for_label }}"
+                           class="form-check-input"
+                           required>
+                    <label class="form-check-label fw-bold small" for="{{ field.id_for_label }}">
+                        Yes, I understand and want to disable Two-Factor Authentication on my account.
+                    </label>
+                    {% if field.errors %}
+                        <div class="text-danger small fw-semibold mt-1">
+                            {% for err in field.errors %}<div>{{ err }}</div>{% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <a href="{% url 'two_factor:profile' %}" class="btn btn-outline-secondary rounded-3 px-4 fw-bold" style="font-size: 0.84rem;">
+                Keep 2FA Enabled
+            </a>
+            <button type="submit" class="btn btn-danger rounded-3 px-4 fw-bold" style="font-size: 0.84rem;">
+                <i class="fas fa-times-circle me-1"></i> Confirm Disable 2FA
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

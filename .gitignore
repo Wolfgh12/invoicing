@@ -21,3 +21,9 @@ ENV/
 # OS specific
 .DS_Store
 Thumbs.db
+# Local anomaly healer safety snapshots & backup folders
+.anomaly_backups/
+.contrast_backup_*/
+.nightmode_backup_*/
+_backup_*/
+*.bak

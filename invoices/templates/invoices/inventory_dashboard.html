@@ -1,0 +1,881 @@
+{% extends 'invoices/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid px-0 pb-5 animate-fade-in" id="inventory-vault-wrapper">
+
+    <!-- EXECUTIVE COMMAND HEADER -->
+    <div class="card border-0 shadow-sm adaptive-card rounded-4 p-3 p-md-4 mb-4">
+        <div class="d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                    <span class="inv-kicker-pill">
+                        <i class="fas fa-boxes-stacked me-1"></i> Stock Accountability Engine
+                    </span>
+                    <span class="badge rounded-pill px-2.5 py-1 fw-bold"
+                          style="background: rgba(14, 165, 233, 0.14); color: #0284c7; font-size: 0.67rem;">
+                        {% if active_branch %}
+                            <i class="fas fa-code-branch me-1"></i>{{ active_branch.name }} ({{ active_branch.code }})
+                        {% elif license_info.is_corporate and available_branches %}
+                            <i class="fas fa-globe me-1"></i>All Branches Consolidated
+                        {% else %}
+                            <i class="fas fa-warehouse me-1"></i>Main Stock Vault
+                        {% endif %}
+                    </span>
+                    <span class="badge rounded-pill px-2.5 py-1 fw-bold"
+                          style="background: rgba(16, 185, 129, 0.14); color: #059669; font-size: 0.67rem;">
+                        <i class="fas fa-lock me-1"></i>Immutable Movement Log
+                    </span>
+                </div>
+                <h4 class="fw-900 mb-0 dashboard-title">Inventory &amp; Stock Control</h4>
+                <p class="small text-muted mb-0 mt-1">
+                    Track every unit in and out, auto-deduct on invoices, transfer across branches, and catch missing stock with permanent audit trails.
+                </p>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                {% if can_manage_inv %}
+                <button type="button" class="btn btn-sm inv-btn-primary preserve-colors px-3 py-2 fw-bold" data-bs-toggle="modal" data-bs-target="#addItemModal">
+                    <i class="fas fa-plus-circle me-1"></i> Add Product
+                </button>
+                <button type="button" class="btn btn-sm inv-btn-gold preserve-colors px-3 py-2 fw-bold" data-bs-toggle="modal" data-bs-target="#restockModal">
+                    <i class="fas fa-truck-ramp-box me-1"></i> Restock
+                </button>
+                {% if license_info.is_corporate and available_branches %}
+                <button type="button" class="btn btn-sm inv-btn-outline preserve-colors px-3 py-2 fw-bold" data-bs-toggle="modal" data-bs-target="#transferModal">
+                    <i class="fas fa-right-left me-1"></i> Branch Transfer
+                </button>
+                {% endif %}
+                {% endif %}
+
+                {% if can_audit_inv %}
+                <button type="button" class="btn btn-sm inv-btn-danger preserve-colors px-3 py-2 fw-bold" data-bs-toggle="modal" data-bs-target="#auditModal">
+                    <i class="fas fa-clipboard-check me-1"></i> Stock-Take Audit
+                </button>
+                {% endif %}
+
+                <a href="{% url 'inventory_export_csv' %}" data-no-loader="1" class="btn btn-sm inv-btn-outline preserve-colors px-3 py-2 fw-bold">
+                    <i class="fas fa-file-csv me-1"></i> CSV
+                </a>
+            </div>
+        </div>
+
+        <!-- SEARCH & STATUS FILTER BAR -->
+        <form method="GET" class="row g-2 align-items-end mt-3 pt-3" style="border-top: 1px solid rgba(148, 163, 184, 0.2);">
+            <div class="col-md-6 col-xl-5">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by SKU, product name, or category...">
+                    {% if q %}
+                    <a href="{% url 'inventory_dashboard' %}" class="btn btn-outline-secondary" title="Clear search"><i class="fas fa-times"></i></a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-4 col-xl-4">
+                <div class="btn-group btn-group-sm w-100" role="group">
+                    <a href="?filter=all{% if q %}&q={{ q|urlencode }}{% endif %}" class="btn {% if filter_mode == 'all' %}btn-dark{% else %}btn-outline-secondary{% endif %} fw-bold">All ({{ all_items_count }})</a>
+                    <a href="?filter=low{% if q %}&q={{ q|urlencode }}{% endif %}" class="btn {% if filter_mode == 'low' %}btn-warning text-dark{% else %}btn-outline-secondary{% endif %} fw-bold">Low Stock ({{ low_stock_count }})</a>
+                    <a href="?filter=out{% if q %}&q={{ q|urlencode }}{% endif %}" class="btn {% if filter_mode == 'out' %}btn-danger{% else %}btn-outline-secondary{% endif %} fw-bold">Out ({{ out_of_stock_count }})</a>
+                </div>
+            </div>
+            <div class="col-md-2 col-xl-3 text-md-end">
+                <button type="submit" class="btn btn-sm inv-btn-gold preserve-colors px-4 fw-bold">Filter</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- KPI METRICS ROW -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl">
+            <div class="card border-0 shadow-sm p-3 adaptive-card rounded-4 h-100" style="border-top: 3px solid #0EA5E9 !important;">
+                <small class="inv-kpi-label">Active Products</small>
+                <h4 class="fw-900 mb-0 adaptive-text-main">{{ all_items_count }}</h4>
+                <small class="text-muted" style="font-size: 0.72rem;">{{ total_units }} total units on hand</small>
+            </div>
+        </div>
+        <div class="col-6 col-xl">
+            <div class="card border-0 shadow-sm p-3 adaptive-card rounded-4 h-100" style="border-top: 3px solid #F59E0B !important;">
+                <small class="inv-kpi-label">Low / Out Alerts</small>
+                <h4 class="fw-900 mb-0" style="color: {% if low_stock_count > 0 %}#D97706{% else %}#10B981{% endif %};">{{ low_stock_count }}</h4>
+                <small class="text-muted" style="font-size: 0.72rem;">{{ out_of_stock_count }} completely out of stock</small>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl">
+            <div class="card border-0 shadow-sm p-3 adaptive-card rounded-4 h-100" style="border-top: 3px solid #10B981 !important;">
+                <small class="inv-kpi-label">Retail Stock Value</small>
+                <h4 class="fw-900 mb-0" style="color: #10B981;">{{ base_currency }} {{ total_retail_value|floatformat:2 }}</h4>
+                <small class="text-muted" style="font-size: 0.72rem;">At current selling prices</small>
+            </div>
+        </div>
+        {% if show_cost_price %}
+        <div class="col-12 col-sm-6 col-xl">
+            <div class="card border-0 shadow-sm p-3 adaptive-card rounded-4 h-100" style="border-top: 3px solid #8B5CF6 !important;">
+                <small class="inv-kpi-label">Wholesale Cost &amp; Margin</small>
+                <h4 class="fw-900 mb-0 adaptive-text-main">{{ base_currency }} {{ total_cost_value|floatformat:2 }}</h4>
+                <small class="text-success fw-bold" style="font-size: 0.72rem;">Est. Profit: {{ base_currency }} {{ projected_gross_profit|floatformat:2 }}</small>
+            </div>
+        </div>
+        <div class="col-12 col-xl">
+            <div class="card border-0 shadow-sm p-3 adaptive-card rounded-4 h-100" style="border-top: 3px solid #DC2626 !important;">
+                <small class="inv-kpi-label">30-Day Missing / Damaged</small>
+                <h4 class="fw-900 mb-0" style="color: {% if units_lost_30d > 0 %}#DC2626{% else %}#10B981{% endif %};">{{ base_currency }} {{ cost_lost_30d|floatformat:2 }}</h4>
+                <small class="text-muted" style="font-size: 0.72rem;">{{ units_lost_30d }} unit(s) written off in 30d</small>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- PRODUCT CATALOG & STOCK TABLE -->
+    <div class="card border-0 shadow-sm adaptive-card rounded-4 overflow-hidden mb-4">
+        <div class="card-header bg-transparent border-0 pt-3 px-4 pb-2 d-flex justify-content-between align-items-center">
+            <div>
+                <h6 class="fw-800 text-uppercase small mb-0 adaptive-text-main">
+                    <i class="fas fa-cubes me-2 text-warning"></i>Live Stock Catalog
+                </h6>
+                <small class="text-muted">Quantities update automatically on invoices, restocks, branch transfers, and Owner stock-take audits.</small>
+            </div>
+        </div>
+        <div class="inv-table-wrap">
+            <table class="table table-hover align-middle mb-0 inv-table">
+                <thead>
+                    <tr class="text-muted small">
+                        <th class="px-4 py-3 border-0">SKU &amp; PRODUCT</th>
+                        <th class="py-3 border-0">CATEGORY</th>
+                        <th class="py-3 border-0 text-center">ON HAND</th>
+                        <th class="py-3 border-0 text-end">SELLING PRICE</th>
+                        {% if show_cost_price %}
+                        <th class="py-3 border-0 text-end">COST / MARGIN</th>
+                        {% endif %}
+                        <th class="py-3 border-0 text-end">RETAIL VALUE</th>
+                        <th class="px-4 py-3 border-0 text-end">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in catalog_rows %}
+                    <tr>
+                        <td class="px-4 py-3 inv-td-head">
+                            <div class="fw-800 adaptive-text-main">{{ row.item.name }}</div>
+                            <small class="text-muted font-monospace">{{ row.item.sku }} &bull; Alert &le; {{ row.item.low_stock_threshold }} {{ row.item.unit }}</small>
+                            {% if not active_branch and row.branch_breakdown %}
+                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                {% for loc, qv in row.branch_breakdown %}
+                                <span class="badge bg-secondary-subtle text-secondary-emphasis" style="font-size: 0.62rem;">{{ loc }}: {{ qv }}</span>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 inv-td-meta" data-label="Category">
+                            <span class="badge rounded-pill px-2.5 py-1 fw-bold" style="background: rgba(212, 175, 55, 0.14); color: #9E721E; font-size: 0.67rem;">
+                                {{ row.item.category|default:"General" }}
+                            </span>
+                        </td>
+                        <td class="py-3 text-center inv-td-meta" data-label="On Hand">
+                            {% if row.is_out %}
+                            <span class="badge rounded-pill px-3 py-1.5 fw-bold" style="background: rgba(220, 38, 38, 0.16); color: #DC2626;">
+                                0 {{ row.item.unit }} &bull; OUT
+                            </span>
+                            {% elif row.is_low %}
+                            <span class="badge rounded-pill px-3 py-1.5 fw-bold" style="background: rgba(245, 158, 11, 0.18); color: #B45309;">
+                                {{ row.qty }} {{ row.item.unit }} &bull; LOW
+                            </span>
+                            {% else %}
+                            <span class="badge rounded-pill px-3 py-1.5 fw-bold" style="background: rgba(16, 185, 129, 0.15); color: #059669;">
+                                {{ row.qty }} {{ row.item.unit }}
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 text-end fw-800 adaptive-text-main inv-td-meta" data-label="Selling Price" style="white-space: nowrap;">
+                            {{ row.item.currency }} {{ row.item.selling_price|floatformat:2 }}
+                        </td>
+                        {% if show_cost_price %}
+                        <td class="py-3 text-end inv-td-meta" data-label="Cost / Margin" style="white-space: nowrap;">
+                            <div class="inv-td-stack">
+                                <div class="small fw-700 text-muted">{{ row.item.currency }} {{ row.item.cost_price|floatformat:2 }}</div>
+                                <small class="fw-bold text-success">{{ row.margin_pct }}% margin</small>
+                            </div>
+                        </td>
+                        {% endif %}
+                        <td class="py-3 text-end fw-800 inv-td-meta" data-label="Retail Value" style="color: #10B981; white-space: nowrap;">
+                            {{ row.item.currency }} {{ row.retail_value|floatformat:2 }}
+                        </td>
+                        <td class="px-4 py-3 text-end inv-td-actions" style="white-space: nowrap;">
+                            <div class="inv-actions-row">
+                                {% if can_manage_inv %}
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-success rounded-pill px-2 py-1 fw-bold"
+                                        style="font-size: 0.7rem;"
+                                        onclick="openQuickRestock('{{ row.item.id }}')">
+                                    <i class="fas fa-plus"></i> Stock
+                                </button>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1 fw-bold"
+                                        style="font-size: 0.7rem;"
+                                        onclick="openEditItemModal('{{ row.item.id }}', '{{ row.item.name|escapejs }}', '{{ row.item.category|escapejs }}', '{{ row.item.unit|escapejs }}', '{{ row.item.selling_price }}', '{{ row.item.cost_price }}', '{{ row.item.low_stock_threshold }}')">
+                                    <i class="fas fa-pen"></i>
+                                </button>
+                                {% endif %}
+                                {% if can_audit_inv %}
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 fw-bold"
+                                        style="font-size: 0.7rem;"
+                                        title="Owner Stock-Take Audit"
+                                        onclick="openQuickAudit('{{ row.item.id }}', '{{ row.qty }}')">
+                                    <i class="fas fa-clipboard-check"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr class="inv-empty-row">
+                        <td colspan="{% if show_cost_price %}7{% else %}6{% endif %}" class="text-center py-5 text-muted">
+                            <i class="fas fa-box-open fa-2x mb-2 text-warning d-block"></i>
+                            <div class="fw-bold adaptive-text-main mb-1">No inventory products found yet.</div>
+                            <small>Click <strong>Add Product</strong> above to build your catalog and activate automatic stock deduction on invoices.</small>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- IMMUTABLE ANTI-THEFT STOCK MOVEMENT AUDIT LOG -->
+    <div class="card border-0 shadow-sm adaptive-card rounded-4 overflow-hidden">
+        <div class="card-header bg-transparent border-0 pt-3 px-4 pb-2 d-flex justify-content-between align-items-center">
+            <div>
+                <h6 class="fw-800 text-uppercase small mb-0 adaptive-text-main">
+                    <i class="fas fa-shield-halved me-2 text-warning"></i>Immutable Stock Movement Audit Trail (Latest 40)
+                </h6>
+                <small class="text-muted">Every sale, restock, branch transfer, and missing-stock write-off is locked permanently and cannot be deleted.</small>
+            </div>
+        </div>
+        <div class="inv-table-wrap">
+            <table class="table table-hover align-middle mb-0 inv-table">
+                <thead>
+                    <tr class="text-muted small">
+                        <th class="px-4 py-3 border-0">REF &amp; TIME</th>
+                        <th class="py-3 border-0">PRODUCT &amp; BRANCH</th>
+                        <th class="py-3 border-0">MOVEMENT</th>
+                        <th class="py-3 border-0 text-center">CHANGE</th>
+                        <th class="py-3 border-0 text-center">BALANCE</th>
+                        {% if show_cost_price %}
+                        <th class="py-3 border-0 text-end">COST IMPACT</th>
+                        {% endif %}
+                        <th class="px-4 py-3 border-0">REASON &amp; STAFF</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in recent_movements %}
+                    <tr>
+                        <td class="px-4 py-3 small inv-td-head" style="white-space: nowrap;">
+                            <div class="fw-800 font-monospace adaptive-text-main">{{ m.reference }}</div>
+                            <small class="text-muted">{{ m.created_at|date:"d M Y, h:i A" }}</small>
+                        </td>
+                        <td class="py-3 inv-td-meta" data-label="Product">
+                            <div class="inv-td-stack">
+                                <div class="fw-700 adaptive-text-main">{{ m.item.name }}</div>
+                                <small class="text-muted font-monospace">{{ m.item.sku }} &bull; {% if m.branch %}{{ m.branch.code }}{% else %}MAIN{% endif %}</small>
+                            </div>
+                        </td>
+                        <td class="py-3 inv-td-meta" data-label="Movement">
+                            <span class="badge rounded-pill px-2.5 py-1 fw-bold"
+                                  style="font-size: 0.66rem; {% if m.quantity_delta > 0 %}background: rgba(16,185,129,0.14); color: #059669;{% elif m.movement_type == 'AUDIT_SHORTAGE' or m.movement_type == 'DAMAGED' %}background: rgba(220,38,38,0.16); color: #DC2626;{% else %}background: rgba(14,165,233,0.14); color: #0284C7;{% endif %}">
+                                {{ m.get_movement_type_display }}
+                            </span>
+                        </td>
+                        <td class="py-3 text-center fw-900 inv-td-meta" data-label="Change" style="color: {% if m.quantity_delta > 0 %}#10B981{% else %}#DC2626{% endif %};">
+                            {% if m.quantity_delta > 0 %}+{% endif %}{{ m.quantity_delta }}
+                        </td>
+                        <td class="py-3 text-center small fw-700 adaptive-text-main inv-td-meta" data-label="Balance">
+                            <span>{{ m.balance_before }} &rarr; <strong>{{ m.balance_after }}</strong></span>
+                        </td>
+                        {% if show_cost_price %}
+                        <td class="py-3 text-end small fw-700 inv-td-meta" data-label="Cost Impact" style="white-space: nowrap; color: {% if m.total_cost_impact < 0 %}#DC2626{% else %}#10B981{% endif %};">
+                            {{ m.item.currency }} {{ m.total_cost_impact|floatformat:2 }}
+                        </td>
+                        {% endif %}
+                        <td class="px-4 py-3 small inv-td-reason" data-label="Reason">
+                            <div class="inv-td-stack">
+                                <div class="adaptive-text-main">{{ m.reason|default:"—" }}</div>
+                                <small class="text-muted">By: {{ m.created_by.username|default:"System" }}{% if m.invoice %} &bull; #{{ m.invoice.invoice_number }}{% endif %}</small>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr class="inv-empty-row">
+                        <td colspan="{% if show_cost_price %}7{% else %}6{% endif %}" class="text-center py-4 text-muted small">
+                            No stock movements recorded yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 1: ADD PRODUCT -->
+{% if can_manage_inv %}
+<div class="modal fade" id="addItemModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content adaptive-card rounded-4 border-0 shadow-lg">
+            <div class="modal-header border-0 px-4 pt-4 pb-2">
+                <h5 class="fw-900 adaptive-text-main mb-0">Add Inventory Product</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{% url 'inventory_create_item' %}">
+                {% csrf_token %}
+                <div class="modal-body px-4 py-3">
+                    <div class="row g-3">
+                        <div class="col-md-7">
+                            <label class="form-label small fw-bold">Product Name *</label>
+                            <input type="text" name="name" class="form-control" placeholder="e.g. HP LaserJet Toner 85A" maxlength="200" required>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small fw-bold">SKU / Code (Auto if blank)</label>
+                            <input type="text" name="sku" class="form-control font-monospace" placeholder="e.g. TONER-85A" maxlength="36">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Category</label>
+                            <input type="text" name="category" class="form-control" value="General" maxlength="100">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Unit</label>
+                            <input type="text" name="unit" class="form-control" value="pcs" placeholder="pcs, boxes, bags, kg" maxlength="30">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Currency</label>
+                            <select name="currency" class="form-select">
+                                {% for c in all_currencies %}
+                                <option value="{{ c }}" {% if c == base_currency %}selected{% endif %}>{{ c }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Buying / Cost Price</label>
+                            <input type="number" step="0.01" min="0" name="cost_price" class="form-control" value="0.00">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Selling Price *</label>
+                            <input type="number" step="0.01" min="0" name="selling_price" class="form-control fw-bold" value="0.00" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Low-Stock Alert At</label>
+                            <input type="number" min="0" name="low_stock_threshold" class="form-control" value="5">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Opening Stock Quantity</label>
+                            <input type="number" min="0" name="opening_stock" class="form-control fw-bold" value="0">
+                        </div>
+                        {% if license_info.is_corporate and not active_branch and available_branches %}
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Opening Stock Location</label>
+                            <select name="branch_id" class="form-select">
+                                <option value="">Main Warehouse / Head Office</option>
+                                {% for br in available_branches %}
+                                <option value="{{ br.id }}">{{ br.name }} ({{ br.code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm inv-btn-gold rounded-pill px-4 py-2 fw-bold">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 2: EDIT PRODUCT METADATA (QUANTITIES LOCKED) -->
+<div class="modal fade" id="editItemModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content adaptive-card rounded-4 border-0 shadow-lg">
+            <div class="modal-header border-0 px-4 pt-4 pb-2">
+                <h5 class="fw-900 adaptive-text-main mb-0">Edit Product Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="editItemForm">
+                {% csrf_token %}
+                <div class="modal-body px-4 py-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Product Name *</label>
+                        <input type="text" name="name" id="editItemName" class="form-control" required>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Category</label>
+                            <input type="text" name="category" id="editItemCategory" class="form-control">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Unit</label>
+                            <input type="text" name="unit" id="editItemUnit" class="form-control">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Selling Price</label>
+                            <input type="number" step="0.01" min="0" name="selling_price" id="editItemSell" class="form-control fw-bold" required>
+                        </div>
+                        {% if show_cost_price %}
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Buying Cost Price</label>
+                            <input type="number" step="0.01" min="0" name="cost_price" id="editItemCost" class="form-control">
+                        </div>
+                        {% endif %}
+                        <div class="col-12">
+                            <label class="form-label small fw-bold">Low-Stock Alert Threshold</label>
+                            <input type="number" min="0" name="low_stock_threshold" id="editItemLow" class="form-control">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm inv-btn-gold rounded-pill px-4 py-2 fw-bold">Update Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 3: LOG RESTOCK -->
+<div class="modal fade" id="restockModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content adaptive-card rounded-4 border-0 shadow-lg">
+            <div class="modal-header border-0 px-4 pt-4 pb-2">
+                <h5 class="fw-900 adaptive-text-main mb-0">Log Stock Arrival (Restock)</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{% url 'inventory_restock' %}">
+                {% csrf_token %}
+                <div class="modal-body px-4 py-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Product *</label>
+                        <select name="item_id" id="restockItemSelect" class="form-select" required>
+                            {% for row in catalog_rows %}
+                            <option value="{{ row.item.id }}">{{ row.item.name }} ({{ row.item.sku }}) — Current: {{ row.qty }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% if license_info.is_corporate and not active_branch and available_branches %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Receiving Branch</label>
+                        <select name="branch_id" class="form-select">
+                            <option value="">Main Warehouse / Head Office</option>
+                            {% for br in available_branches %}
+                            <option value="{{ br.id }}">{{ br.name }} ({{ br.code }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Quantity Added *</label>
+                        <input type="number" min="1" name="quantity" class="form-control fw-bold" placeholder="e.g. 50" required>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small fw-bold">Supplier / Delivery Note</label>
+                        <input type="text" name="reason" class="form-control" placeholder="e.g. Supplier Invoice #SUP-441" maxlength="220">
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm inv-btn-primary rounded-pill px-4 py-2 fw-bold">Add Stock</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 4: BRANCH TRANSFER (CORPORATE ONLY) -->
+{% if license_info.is_corporate and available_branches %}
+<div class="modal fade" id="transferModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content adaptive-card rounded-4 border-0 shadow-lg">
+            <div class="modal-header border-0 px-4 pt-4 pb-2">
+                <h5 class="fw-900 adaptive-text-main mb-0">Logged Branch-to-Branch Transfer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{% url 'inventory_transfer' %}">
+                {% csrf_token %}
+                <div class="modal-body px-4 py-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Product *</label>
+                        <select name="item_id" class="form-select" required>
+                            {% for row in catalog_rows %}
+                            <option value="{{ row.item.id }}">{{ row.item.name }} ({{ row.item.sku }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">From Branch</label>
+                            <select name="from_branch_id" class="form-select">
+                                <option value="">Main Warehouse</option>
+                                {% for br in available_branches %}
+                                <option value="{{ br.id }}" {% if active_branch and active_branch.id == br.id %}selected{% endif %}>{{ br.name }} ({{ br.code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">To Branch</label>
+                            <select name="to_branch_id" class="form-select">
+                                <option value="">Main Warehouse</option>
+                                {% for br in available_branches %}
+                                <option value="{{ br.id }}">{{ br.name }} ({{ br.code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Quantity to Transfer *</label>
+                        <input type="number" min="1" name="quantity" class="form-control fw-bold" required>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small fw-bold">Transfer Note</label>
+                        <input type="text" name="reason" class="form-control" placeholder="e.g. Dispatched via driver Kwame" maxlength="200">
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm inv-btn-gold rounded-pill px-4 py-2 fw-bold">Execute Transfer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+
+<!-- MODAL 5: OWNER-ONLY PHYSICAL STOCK-TAKE AUDIT -->
+{% if can_audit_inv %}
+<div class="modal fade" id="auditModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content adaptive-card rounded-4 border-0 shadow-lg">
+            <div class="modal-header border-0 px-4 pt-4 pb-2">
+                <div>
+                    <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill mb-1 fw-bold" style="font-size: 0.65rem;">Owner Anti-Theft Control</span>
+                    <h5 class="fw-900 adaptive-text-main mb-0">Physical Stock-Take Audit</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{% url 'inventory_audit_adjust' %}">
+                {% csrf_token %}
+                <div class="modal-body px-4 py-3">
+                    <p class="small text-muted mb-3">
+                        Enter the actual physical units counted on the shelf. NanaBill automatically computes missing/surplus units and their exact buying-cost impact in an immutable audit record.
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Product *</label>
+                        <select name="item_id" id="auditItemSelect" class="form-select" required>
+                            {% for row in catalog_rows %}
+                            <option value="{{ row.item.id }}">{{ row.item.name }} ({{ row.item.sku }}) — System: {{ row.qty }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% if license_info.is_corporate and not active_branch and available_branches %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Branch Audited</label>
+                        <select name="branch_id" class="form-select">
+                            <option value="">Main Warehouse / Head Office</option>
+                            {% for br in available_branches %}
+                            <option value="{{ br.id }}">{{ br.name }} ({{ br.code }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Actual Physical Count *</label>
+                            <input type="number" min="0" name="physical_count" id="auditPhysicalCount" class="form-control fw-bold" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Shortage Classification</label>
+                            <select name="audit_kind" class="form-select">
+                                <option value="AUDIT">Missing / Unexplained Loss</option>
+                                <option value="DAMAGED">Damaged / Expired Write-Off</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small fw-bold">Mandatory Audit Reason *</label>
+                        <input type="text" name="reason" class="form-control" placeholder="e.g. Monthly shelf count — 2 units missing" maxlength="240" required>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-danger rounded-pill px-4 py-2 fw-bold">Post Audit Adjustment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+    function openQuickRestock(itemId) {
+        const sel = document.getElementById('restockItemSelect');
+        if (sel) sel.value = String(itemId);
+        const modal = document.getElementById('restockModal');
+        if (modal && window.bootstrap?.Modal) bootstrap.Modal.getOrCreateInstance(modal).show();
+    }
+
+    function openQuickAudit(itemId, currentQty) {
+        const sel = document.getElementById('auditItemSelect');
+        const qtyInp = document.getElementById('auditPhysicalCount');
+        if (sel) sel.value = String(itemId);
+        if (qtyInp) qtyInp.value = String(currentQty);
+        const modal = document.getElementById('auditModal');
+        if (modal && window.bootstrap?.Modal) bootstrap.Modal.getOrCreateInstance(modal).show();
+    }
+
+    function openEditItemModal(id, name, cat, unit, sell, cost, low) {
+        const form = document.getElementById('editItemForm');
+        if (form) form.action = `/inventory/item/${encodeURIComponent(id)}/edit/`;
+        const setVal = (elId, v) => { const el = document.getElementById(elId); if (el) el.value = v; };
+        setVal('editItemName', name);
+        setVal('editItemCategory', cat);
+        setVal('editItemUnit', unit);
+        setVal('editItemSell', sell);
+        setVal('editItemCost', cost);
+        setVal('editItemLow', low);
+        const modal = document.getElementById('editItemModal');
+        if (modal && window.bootstrap?.Modal) bootstrap.Modal.getOrCreateInstance(modal).show();
+    }
+</script>
+
+<style>
+    .inv-kicker-pill {
+        display: inline-flex; align-items: center; font-size: 0.65rem; font-weight: 800;
+        text-transform: uppercase; letter-spacing: 1.2px; padding: 3px 10px; border-radius: 999px;
+        background: color-mix(in srgb, var(--brand-secondary, #D4AF37) 18%, transparent);
+        color: var(--brand-secondary-ink, #8F6214);
+        border: 1px solid color-mix(in srgb, var(--brand-secondary, #D4AF37) 42%, transparent);
+    }
+    [data-bs-theme="dark"] .inv-kicker-pill { color: #F3D478; }
+    .inv-kpi-label { font-size: 0.67rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: #64748b; }
+    [data-bs-theme="dark"] .inv-kpi-label { color: #CBD5E1; }
+    .inv-btn-primary,
+    .inv-btn-primary i {
+        --bs-btn-bg: #047857;
+        --bs-btn-color: #FFFFFF;
+        --bs-btn-border-color: #065F46;
+        --bs-btn-hover-bg: #065F46;
+        --bs-btn-hover-color: #FFFFFF;
+        --bs-btn-active-bg: #064E3B;
+        --bs-btn-active-color: #FFFFFF;
+        background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+        color: #FFFFFF !important;
+        border: 1.5px solid #065F46 !important;
+        border-radius: 10px;
+        font-size: 0.76rem;
+        box-shadow: 0 4px 12px rgba(4, 120, 87, 0.25);
+        transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+    .inv-btn-primary:hover,
+    .inv-btn-primary:focus-visible {
+        color: #FFFFFF !important;
+        filter: brightness(1.06);
+        transform: translateY(-1px);
+        box-shadow: 0 7px 16px rgba(4, 120, 87, 0.35);
+    }
+
+    .inv-btn-gold,
+    .inv-btn-gold i {
+        --bs-btn-bg: #D4AF37;
+        --bs-btn-color: #030A17;
+        --bs-btn-border-color: #9E721E;
+        --bs-btn-hover-bg: #F3D478;
+        --bs-btn-hover-color: #030A17;
+        --bs-btn-active-bg: #C59B27;
+        --bs-btn-active-color: #030A17;
+        background: linear-gradient(135deg, #F7E29C 0%, #D4AF37 100%) !important;
+        color: #030A17 !important;
+        border: 1.5px solid #9E721E !important;
+        border-radius: 10px;
+        font-size: 0.76rem;
+        box-shadow: 0 4px 12px rgba(212, 175, 55, 0.28);
+        transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+    .inv-btn-gold:hover,
+    .inv-btn-gold:focus-visible {
+        color: #030A17 !important;
+        filter: brightness(1.04);
+        transform: translateY(-1px);
+        box-shadow: 0 7px 18px rgba(212, 175, 55, 0.4);
+    }
+
+    .inv-btn-outline,
+    .inv-btn-outline i {
+        background: #FFFFFF !important;
+        color: #0F172A !important;
+        border: 1.5px solid rgba(15, 23, 42, 0.22) !important;
+        border-radius: 10px;
+        font-size: 0.76rem;
+        transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+    }
+    .inv-btn-outline:hover {
+        background: #F1F5F9 !important;
+        color: #0F172A !important;
+        border-color: #0F172A !important;
+        transform: translateY(-1px);
+    }
+    [data-bs-theme="dark"] .inv-btn-outline,
+    [data-bs-theme="dark"] .inv-btn-outline i {
+        background: rgba(255, 255, 255, 0.08) !important;
+        color: #F8FAFC !important;
+        border-color: rgba(243, 212, 120, 0.48) !important;
+    }
+    [data-bs-theme="dark"] .inv-btn-outline:hover {
+        background: rgba(243, 212, 120, 0.18) !important;
+        color: #FEF08A !important;
+        border-color: #F3D478 !important;
+    }
+
+    .inv-btn-danger,
+    .inv-btn-danger i {
+        background: rgba(220, 38, 38, 0.1) !important;
+        color: #DC2626 !important;
+        border: 1.5px solid rgba(220, 38, 38, 0.45) !important;
+        border-radius: 10px;
+        font-size: 0.76rem;
+        transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+    }
+    .inv-btn-danger:hover {
+        background: #DC2626 !important;
+        color: #FFFFFF !important;
+        border-color: #DC2626 !important;
+        transform: translateY(-1px);
+    }
+    .inv-btn-danger:hover i {
+        color: #FFFFFF !important;
+    }
+    [data-bs-theme="dark"] .inv-btn-danger,
+    [data-bs-theme="dark"] .inv-btn-danger i {
+        background: rgba(239, 68, 68, 0.16) !important;
+        color: #FCA5A5 !important;
+        border-color: rgba(248, 113, 113, 0.5) !important;
+    }
+    [data-bs-theme="dark"] .inv-btn-danger:hover,
+    [data-bs-theme="dark"] .inv-btn-danger:hover i {
+        background: #DC2626 !important;
+        color: #FFFFFF !important;
+    }
+    .fw-900 { font-weight: 900; }
+    .fw-800 { font-weight: 800; }
+    .fw-700 { font-weight: 700; }
+    .dashboard-title { color: var(--brand-primary-ink, #002147); }
+    [data-bs-theme="dark"] .dashboard-title, [data-bs-theme="dark"] .adaptive-text-main { color: #F3D478 !important; }
+    [data-bs-theme="dark"] .adaptive-card { background-color: #111827 !important; border: 1px solid rgba(212, 175, 55, 0.18) !important; }
+
+    .inv-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .inv-actions-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .inv-td-stack {
+        display: flex;
+        flex-direction: column;
+    }
+
+    @media (max-width: 767.98px) {
+        #inventory-vault-wrapper {
+            padding-left: 0.25rem;
+            padding-right: 0.25rem;
+            padding-bottom: 6.5rem;
+            max-width: 100%;
+            overflow-x: clip;
+        }
+        .inv-table-wrap {
+            overflow-x: visible !important;
+        }
+        .inv-table,
+        .inv-table tbody {
+            display: block !important;
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+        .inv-table thead {
+            display: none !important;
+        }
+        .inv-table tbody tr:not(.inv-empty-row) {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin: 0.8rem;
+            padding: 0.95rem;
+            border-radius: 16px;
+            border: 1.5px solid rgba(212, 175, 55, 0.34);
+            background: rgba(15, 23, 42, 0.02);
+        }
+        [data-bs-theme="dark"] .inv-table tbody tr:not(.inv-empty-row) {
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .inv-table tbody tr:not(.inv-empty-row) > td {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100% !important;
+            padding: 0 !important;
+            border: none !important;
+            white-space: normal !important;
+            text-align: right !important;
+        }
+        .inv-table tbody td.inv-td-head {
+            flex-direction: column;
+            align-items: flex-start;
+            text-align: left !important;
+            padding-bottom: 8px !important;
+            border-bottom: 1px dashed rgba(148, 163, 184, 0.24) !important;
+        }
+        .inv-table tbody td.inv-td-meta::before,
+        .inv-table tbody td.inv-td-reason::before {
+            content: attr(data-label);
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--brand-primary-ink, #002147);
+            flex-shrink: 0;
+        }
+        [data-bs-theme="dark"] .inv-table tbody td.inv-td-meta::before,
+        [data-bs-theme="dark"] .inv-table tbody td.inv-td-reason::before {
+            color: var(--brand-secondary-dark-ink, #F3D478);
+        }
+        .inv-table tbody td.inv-td-reason {
+            align-items: flex-start;
+            padding-top: 6px !important;
+            border-top: 1px dashed rgba(148, 163, 184, 0.2) !important;
+        }
+        .inv-td-stack {
+            align-items: flex-end;
+            text-align: right;
+            min-width: 0;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+        .inv-table tbody td.inv-td-actions {
+            padding-top: 8px !important;
+            border-top: 1px solid rgba(148, 163, 184, 0.2) !important;
+        }
+        .inv-actions-row {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .inv-actions-row .btn {
+            width: 100%;
+            padding: 0.48rem 0.5rem !important;
+        }
+    }
+</style>
+{% endblock %}

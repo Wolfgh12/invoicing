@@ -1,0 +1,66 @@
+{% extends "two_factor/_base.html" %}
+
+{% block two_factor_content %}
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <a href="{% url 'two_factor:profile' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold">
+        <i class="fas fa-arrow-left me-1"></i> Back to 2FA Profile
+    </a>
+    <span class="nb-2fa-kicker">
+        <i class="fas fa-key"></i> Recovery Codes
+    </span>
+</div>
+
+<div class="nb-2fa-card">
+    <div class="mb-4">
+        <h4 class="nb-2fa-title mb-1">Emergency Backup Codes</h4>
+        <p class="nb-2fa-sub mb-0">
+            Each backup code can be used <strong>once</strong> to sign in if you do not have access to your authenticator app. Store them somewhere safe and offline.
+        </p>
+    </div>
+
+    {% if device.token_set.all %}
+        <div class="nb-2fa-panel mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <span class="small fw-bold">One-Time Backup Tokens for <strong>{{ user.username }}</strong>:</span>
+                <button type="button" id="copyBackupCodesBtn" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" style="font-size: 0.72rem;">
+                    <i class="fas fa-copy me-1"></i> Copy All Codes
+                </button>
+            </div>
+            <div class="nb-2fa-token-grid" id="nb2faBackupGrid">
+                {% for token in device.token_set.all %}
+                    <div class="nb-2fa-token-item">{{ token.token }}</div>
+                {% endfor %}
+            </div>
+        </div>
+    {% else %}
+        <div class="nb-2fa-panel mb-4">
+            <p class="nb-2fa-sub mb-0" style="font-size: 0.82rem;">
+                No active backup tokens found yet. Click <strong>Generate New Backup Codes</strong> below to create a fresh set of 10 codes.
+            </p>
+        </div>
+    {% endif %}
+
+    <form method="post" action="" class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        {% csrf_token %}
+        <a href="{% url 'settings_view' %}?tab=account" class="btn btn-outline-secondary rounded-3 px-4 fw-bold" style="font-size: 0.84rem;">
+            Return to Settings
+        </a>
+        <button type="submit" class="btn nb-2fa-btn-primary">
+            <i class="fas fa-rotate me-2"></i>Generate New Backup Codes
+        </button>
+    </form>
+</div>
+
+<script>
+    document.getElementById('copyBackupCodesBtn')?.addEventListener('click', function() {
+        const items = Array.from(document.querySelectorAll('#nb2faBackupGrid .nb-2fa-token-item'))
+            .map(el => el.textContent.trim())
+            .filter(Boolean);
+        if (!items.length) return;
+        navigator.clipboard?.writeText(items.join('\n'));
+        const orig = this.innerHTML;
+        this.innerHTML = '<i class="fas fa-check me-1"></i> Copied!';
+        setTimeout(() => { this.innerHTML = orig; }, 1600);
+    });
+</script>
+{% endblock %}

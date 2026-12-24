@@ -2,156 +2,690 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Financial Report</title>
+    <title>FY {{ selected_fy }} Annual Financial Statement — {{ config.institution_name|default:"NanaBill" }}</title>
     <style>
+        @font-face {
+            font-family: 'DejaVu Sans';
+            src: url('DejaVuSans.ttf');
+        }
         @page {
-            size: a4;
-            margin: 2cm;
+            size: a4 portrait;
+            margin: 1.25cm 1.35cm 2.35cm 1.35cm;
+            {% if watermark_path %}
+            background-image: url("{{ watermark_path }}");
+            {% endif %}
+            @frame footer_frame {
+                -pdf-frame-content: footer_content;
+                left: 1.35cm;
+                width: 18.3cm;
+                bottom: 0.55cm;
+                height: 1.45cm;
+            }
         }
         body {
-            font-family: Helvetica, sans-serif;
-            color: #333;
+            font-family: 'DejaVu Sans', sans-serif;
+            color: #1e293b;
+            line-height: 1.42;
+            font-size: 10.5px;
         }
-        .header {
-            text-align: center;
-            border-bottom: 2px solid #D4AF37;
-            padding-bottom: 10px;
-            margin-bottom: 20px;
-        }
-        .title {
-            font-size: 22pt;
-            font-weight: bold;
-            color: #002147;
-            text-transform: uppercase;
-        }
-        .metric-table {
-            width: 100%;
-            margin-bottom: 20px;
-        }
-        .metric-box {
-            padding: 10px;
-            border: 1px solid #eee;
-            text-align: center;
-        }
-        .label {
-            font-size: 9pt;
-            color: #666;
-            text-transform: uppercase;
-        }
-        .value {
-            font-size: 16pt;
-            font-weight: bold;
-            display: block;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-        th {
-            background-color: #002147;
-            color: white;
-            padding: 8px;
-            text-align: left;
-            font-size: 10pt;
-        }
-        td {
-            padding: 8px;
-            border-bottom: 1px solid #eee;
-            font-size: 10pt;
-        }
-        .text-success { color: #198754; }
-        
-        /* NEW STYLES FOR UPDATES */
-        .bank-details-box {
-            margin-top: 30px;
-            padding: 15px;
-            background-color: #f9f9f9;
-            border-left: 4px solid #D4AF37;
-            font-size: 9pt;
-        }
-        .fee-item {
-            font-size: 10pt;
-            margin-bottom: 5px;
+        .page-break {
+            page-break-before: always;
         }
 
-        .footer {
-            position: fixed;
-            bottom: 0;
+        /* Executive Top Dual Accent Ribbon */
+        .top-accent-bar {
             width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 12px;
+        }
+        .top-accent-primary {
+            height: 7px;
+            background-color: {{ brand_primary|default:"#002147" }};
+            width: 72%;
+        }
+        .top-accent-secondary {
+            height: 7px;
+            background-color: {{ brand_secondary|default:"#D4AF37" }};
+            width: 28%;
+        }
+
+        /* Header Block */
+        .header-table {
+            width: 100%;
+            border-bottom: 2px solid {{ brand_secondary|default:"#D4AF37" }};
+            padding-bottom: 11px;
+            margin-bottom: 14px;
+        }
+        .logo {
+            width: 135px;
+            height: auto;
+        }
+        .institution-details {
+            text-align: right;
+            font-size: 9.8px;
+            color: #475569;
+        }
+        .institution-name {
+            font-size: 17px;
+            font-weight: bold;
+            color: {{ brand_primary_ink|default:"#002147" }};
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 3px;
+        }
+
+        /* Executive Banner */
+        .banner-table {
+            width: 100%;
+            background-color: {{ brand_primary|default:"#002147" }};
+            color: {{ brand_primary_text|default:"#FFFFFF" }};
+            margin-bottom: 14px;
+            border-left: 5px solid {{ brand_secondary|default:"#D4AF37" }};
+        }
+        .banner-table td {
+            padding: 11px 14px;
+        }
+        .report-kicker {
+            font-size: 8px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1.6px;
+            color: {{ brand_banner_accent|default:"#D4AF37" }};
+            margin-bottom: 3px;
+        }
+        .report-title {
+            font-size: 17px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: {{ brand_primary_text|default:"#FFFFFF" }};
+        }
+        .report-subtitle {
+            font-size: 9px;
+            color: {{ brand_primary_text|default:"#FFFFFF" }};
+            margin-top: 3px;
+        }
+        .score-box {
+            border: 1.5px solid {{ brand_secondary|default:"#D4AF37" }};
+            padding: 6px 10px;
             text-align: center;
-            font-size: 8pt;
-            color: #999;
+        }
+
+        /* 4-Card KPI Executive Scorecard */
+        .metric-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-bottom: 10px;
+        }
+        .metric-box {
+            padding: 9px 7px;
+            border: 1px solid #cbd5e1;
+            border-top: 3px solid {{ brand_secondary|default:"#D4AF37" }};
+            background-color: #f8fafc;
+            text-align: center;
+        }
+        .metric-label {
+            font-size: 7.5px;
+            font-weight: bold;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            display: block;
+            margin-bottom: 3px;
+        }
+        .metric-value {
+            font-size: 12px;
+            font-weight: bold;
+            color: {{ brand_primary_ink|default:"#002147" }};
+            display: block;
+        }
+        .metric-sub {
+            font-size: 7.5px;
+            color: #64748b;
+            display: block;
+            margin-top: 2px;
+        }
+
+        /* Audit & YoY Ribbon */
+        .audit-strip {
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            border-left: 4px solid {{ brand_primary|default:"#002147" }};
+            background-color: #f8fafc;
+            padding: 7px 10px;
+            margin-bottom: 12px;
+            font-size: 8.8px;
+            color: #334155;
+        }
+
+        /* Section Headings */
+        .section-title {
+            font-size: 10px;
+            font-weight: bold;
+            color: {{ brand_primary_ink|default:"#002147" }};
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            border-left: 4px solid {{ brand_secondary|default:"#D4AF37" }};
+            padding-left: 8px;
+            margin: 12px 0 6px 0;
+        }
+
+        /* Accounting Data Tables */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 11px;
+        }
+        .data-table th {
+            background-color: {{ brand_primary|default:"#002147" }};
+            color: {{ brand_primary_text|default:"#FFFFFF" }};
+            padding: 6px 8px;
+            text-align: left;
+            font-size: 8.3px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid {{ brand_secondary|default:"#D4AF37" }};
+        }
+        .data-table td {
+            padding: 5.5px 8px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 9.2px;
+            color: #1e293b;
+        }
+        .row-subtotal td {
+            background-color: #f1f5f9;
+            font-weight: bold;
+            border-top: 1.5px solid #94a3b8;
+        }
+        .row-net td {
+            background-color: #f8fafc;
+            font-weight: bold;
+            font-size: 10px;
+            border-top: 2px solid {{ brand_primary|default:"#002147" }};
+            border-bottom: 2px solid {{ brand_secondary|default:"#D4AF37" }};
+        }
+
+        /* Embedded High-DPI Charts */
+        .chart-frame {
+            width: 100%;
+            margin: 6px 0 12px 0;
+            text-align: center;
+        }
+        .chart-img {
+            width: 100%;
+            height: auto;
+        }
+
+        /* AskNanaBill AI Boxes */
+        .ai-summary-box {
+            border: 1px solid #cbd5e1;
+            border-left: 4px solid {{ brand_secondary|default:"#D4AF37" }};
+            background-color: #f8fafc;
+            padding: 9px 11px;
+            margin-bottom: 10px;
+            font-size: 9.4px;
+            color: #0f172a;
+        }
+        .ai-card {
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #dc2626;
+            background-color: #ffffff;
+            padding: 7px 10px;
+            margin-bottom: 7px;
+            font-size: 9px;
+        }
+        .ai-card-action {
+            border: 1px solid #d1fae5;
+            border-left: 4px solid #059669;
+            background-color: #f0fdf4;
+            padding: 7px 10px;
+            margin-bottom: 7px;
+            font-size: 9px;
+        }
+        .ai-disclaimer-box {
+            border: 1px solid #fcd34d;
+            border-left: 4px solid #d97706;
+            background-color: #fffbeb;
+            padding: 7px 10px;
+            margin: 8px 0 12px 0;
+            font-size: 8.2px;
+            color: #78350f;
+            line-height: 1.4;
+        }
+        .paystack-note {
+            margin: -4px 0 10px 0;
+            padding: 6px 10px;
+            background-color: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            border-left: 4px solid #10b981;
+            font-size: 8.8px;
+            color: #065f46;
+        }
+
+        /* Executive Sign-Off Block */
+        .signoff-table {
+            width: 100%;
+            margin-top: 18px;
+            border-collapse: collapse;
+        }
+        .signoff-box {
+            border-top: 1.5px solid {{ brand_primary_ink|default:"#002147" }};
+            padding-top: 6px;
+            font-size: 8.5px;
+            color: #475569;
+        }
+        .sig-img {
+            max-width: 170px;
+            max-height: 58px;
+            margin-bottom: 4px;
+        }
+
+        /* Pinned Footer with Live Page Numbering */
+        .footer {
+            width: 100%;
+            border-top: 2px solid {{ brand_secondary|default:"#D4AF37" }};
+            padding-top: 5px;
+            font-size: 8.3px;
+            color: #475569;
         }
     </style>
 </head>
 <body>
-    <div class="header">
-        <img src="{{ logo_path }}" style="height: 80px; width: auto;">
-        <div class="title">Financial Intelligence Report ({{ selected_currency }})</div>
-        <p>Issued by: <strong>{{ user.get_full_name|default:user.username }}</strong> | {{ generated_at|date:"l, F j, Y" }} at {{ generated_at|time:"H:i" }}</p>
-    </div>
-
-    <table class="metric-table">
+    <!-- ======================== PAGE 1: EXECUTIVE SCORECARD & P&L ======================== -->
+    <table class="top-accent-bar">
         <tr>
-            <td class="metric-box">
-                <span class="label">Total Billed</span>
-                <span class="value">{{ selected_currency }} {{ total_billed|floatformat:2 }}</span>
+            <td class="top-accent-primary"></td>
+            <td class="top-accent-secondary"></td>
+        </tr>
+    </table>
+
+    <table class="header-table">
+        <tr>
+            <td width="40%">
+                {% if logo_path %}
+                    <img src="{{ logo_path }}" class="logo">
+                {% endif %}
             </td>
-            <td class="metric-box">
-                <span class="label">Collected</span>
-                <span class="value" style="color: #198754;">{{ selected_currency }} {{ total_collected|floatformat:2 }}</span>
-            </td>
-            <td class="metric-box">
-                <span class="label">Outstanding</span>
-                <span class="value" style="color: #dc3545;">{{ selected_currency }} {{ outstanding|floatformat:2 }}</span>
+            <td width="60%" class="institution-details">
+                <div class="institution-name">{{ config.institution_name|default:"NanaBill" }}</div>
+                <div>{{ config.institution_address }}</div>
+                <div>{{ config.institution_email }}</div>
             </td>
         </tr>
     </table>
 
-    {% if application_fee or tuition_fee %}
-    <h3>Specific Fee Breakdown</h3>
-    <div style="margin-bottom: 20px;">
-        {% if application_fee %}
-        <div class="fee-item"><strong>Application Fees Total:</strong> {{ selected_currency }} {{ application_fee|floatformat:2 }}</div>
-        {% endif %}
-        {% if tuition_fee %}
-        <div class="fee-item"><strong>Tuition Fees Total:</strong> {{ selected_currency }} {{ tuition_fee|floatformat:2 }}</div>
+    <table class="banner-table">
+        <tr>
+            <td width="72%">
+                <div class="report-kicker">Audited End-of-Year Financial Intelligence Report</div>
+                <div class="report-title">Fiscal Year {{ selected_fy }} Financial Statement</div>
+                <div class="report-subtitle">
+                    Currency: <strong>{{ selected_currency }}</strong> &nbsp;&bull;&nbsp;
+                    Scope: <strong>{{ annual.branch_label }}</strong> &nbsp;&bull;&nbsp;
+                    As of: <strong>{{ audit_position.as_of_display }}</strong>
+                </div>
+            </td>
+            <td width="28%" align="right">
+                <div class="score-box">
+                    <div style="font-size: 7.5px; text-transform: uppercase; letter-spacing: 1px; color: {{ brand_banner_accent|default:'#D4AF37' }};">CFO Health Score</div>
+                    <div style="font-size: 16px; font-weight: bold; color: {{ brand_primary_text|default:'#FFFFFF' }};">{{ ai_diagnostics.health_score }}/100 ({{ ai_diagnostics.grade }})</div>
+                    <div style="font-size: 7.5px; color: {{ brand_banner_accent|default:'#D4AF37' }};">{{ ai_diagnostics.verdict }}</div>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="metric-table">
+        <tr>
+            <td width="23.5%" class="metric-box">
+                <span class="metric-label">Gross Billed (4000)</span>
+                <span class="metric-value">{{ selected_currency }} {{ annual.total_billed|floatformat:"2g" }}</span>
+                <span class="metric-sub">{{ annual.invoice_count }} billed &bull; {{ annual.paid_invoice_count }} cleared</span>
+            </td>
+            <td width="2%"></td>
+            <td width="23.5%" class="metric-box">
+                <span class="metric-label">Verified Cash Collected</span>
+                <span class="metric-value" style="color: #15803d;">{{ selected_currency }} {{ annual.total_collected|floatformat:"2g" }}</span>
+                <span class="metric-sub">{{ annual.efficiency|floatformat:1 }}% collection efficiency</span>
+            </td>
+            <td width="2%"></td>
+            <td width="23.5%" class="metric-box">
+                <span class="metric-label">Expenses &amp; Fees</span>
+                <span class="metric-value" style="color: #b91c1c;">{{ selected_currency }} {{ income_statement.total_outflows|floatformat:"2g" }}</span>
+                <span class="metric-sub">{{ income_statement.expense_ratio|floatformat:1 }}% of collected cash</span>
+            </td>
+            <td width="2%"></td>
+            <td width="23.5%" class="metric-box">
+                <span class="metric-label">Net Operating Profit</span>
+                <span class="metric-value" style="color: {% if income_statement.net_cash_profit >= 0 %}#15803d{% else %}#b91c1c{% endif %};">
+                    {{ selected_currency }} {{ income_statement.net_cash_profit|floatformat:"2g" }}
+                </span>
+                <span class="metric-sub">Net Margin: {{ income_statement.net_profit_margin|floatformat:1 }}%</span>
+            </td>
+        </tr>
+    </table>
+
+    <div class="audit-strip">
+        <strong>Closing AR (1200):</strong> {{ selected_currency }} {{ annual.outstanding_total|floatformat:"2g" }}
+        (Overdue: {{ selected_currency }} {{ annual.outstanding_overdue|floatformat:"2g" }})
+        &nbsp;|&nbsp;
+        <strong>Reconciled:</strong> {{ audit_position.reconciliation_pct|floatformat:1 }}% ({{ audit_position.reconciled_count }}/{{ audit_position.total_cash_events }})
+        &nbsp;|&nbsp;
+        <strong>Period Lock:</strong> {{ audit_position.active_lock_display }}
+        {% if yoy.has_prior_data %}
+        &nbsp;|&nbsp;
+        <strong>YoY Collections vs FY {{ yoy.prior_year }}:</strong>
+        {% if yoy.collected_growth_pct >= 0 %}+{% endif %}{{ yoy.collected_growth_pct|floatformat:1 }}%
         {% endif %}
     </div>
-    {% endif %}
 
-    <h3>Top Students by Revenue</h3>
-    <table>
+    <div class="section-title">1. Statement of Profit &amp; Loss — FY {{ selected_fy }} ({{ selected_currency }})</div>
+    <table class="data-table">
         <thead>
             <tr>
-                <th>Student Name</th>
-                <th>Index Number</th>
-                <th style="text-align: right;">Paid to Date</th>
+                <th width="14%">Acct Code</th>
+                <th width="50%">Account / Line Item</th>
+                <th width="14%" style="text-align: right;">% of Rev</th>
+                <th width="22%" style="text-align: right;">Amount ({{ selected_currency }})</th>
             </tr>
         </thead>
         <tbody>
-            {% for student in top_students %}
             <tr>
-                <td>{{ student.full_name }}</td>
-                <td>{{ student.index_number }}</td>
-                <td style="text-align: right;" class="text-success">{{ selected_currency }} {{ student.revenue|floatformat:2 }}</td>
+                <td><strong>4000</strong></td>
+                <td><strong>Gross Billed Operating Revenue (Accrual Basis)</strong></td>
+                <td style="text-align: right;">—</td>
+                <td style="text-align: right;"><strong>{{ income_statement.gross_billed_revenue|floatformat:"2g" }}</strong></td>
+            </tr>
+            <tr class="row-subtotal">
+                <td><strong>CASH IN</strong></td>
+                <td>Verified Cash Revenue Collected in FY {{ selected_fy }}</td>
+                <td style="text-align: right;">100.0%</td>
+                <td style="text-align: right; color: #15803d;">{{ income_statement.verified_cash_collected|floatformat:"2g" }}</td>
+            </tr>
+            {% if income_statement.gateway_fees > 0 %}
+            <tr>
+                <td>5100</td>
+                <td>Paystack Payment Gateway Processing Fees</td>
+                <td style="text-align: right;">—</td>
+                <td style="text-align: right; color: #b91c1c;">- {{ income_statement.gateway_fees|floatformat:"2g" }}</td>
+            </tr>
+            {% endif %}
+            {% if income_statement.platform_fees > 0 %}
+            <tr>
+                <td>5110</td>
+                <td>Legacy Platform Fees (Historical)</td>
+                <td style="text-align: right;">—</td>
+                <td style="text-align: right; color: #b91c1c;">- {{ income_statement.platform_fees|floatformat:"2g" }}</td>
+            </tr>
+            {% endif %}
+            {% for ex in income_statement.expense_lines %}
+            <tr>
+                <td>{{ ex.code }}</td>
+                <td>{{ ex.name }}</td>
+                <td style="text-align: right;">{{ ex.share_of_revenue|floatformat:1 }}%</td>
+                <td style="text-align: right; color: #b91c1c;">- {{ ex.amount|floatformat:"2g" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td>5200–5290</td>
+                <td style="color: #64748b;">Operating Expenses (No operating expenses posted for FY {{ selected_fy }})</td>
+                <td style="text-align: right;">0.0%</td>
+                <td style="text-align: right;">0.00</td>
+            </tr>
+            {% endfor %}
+            <tr class="row-subtotal">
+                <td><strong>OUTFLOWS</strong></td>
+                <td>Total Operating Expenses &amp; Transaction Fees (Net of {{ income_statement.reversal_count }} Reversal(s))</td>
+                <td style="text-align: right;">{{ income_statement.expense_ratio|floatformat:1 }}%</td>
+                <td style="text-align: right; color: #b91c1c;">- {{ income_statement.total_outflows|floatformat:"2g" }}</td>
+            </tr>
+            <tr class="row-net">
+                <td><strong>NET P&amp;L</strong></td>
+                <td>NET OPERATING PROFIT / (LOSS) — CASH BASIS</td>
+                <td style="text-align: right;">{{ income_statement.net_profit_margin|floatformat:1 }}%</td>
+                <td style="text-align: right; color: {% if income_statement.net_cash_profit >= 0 %}#15803d{% else %}#b91c1c{% endif %};">
+                    {{ selected_currency }} {{ income_statement.net_cash_profit|floatformat:"2g" }}
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="section-title">2. AskNanaBill AI — Executive Diagnosis</div>
+    <div class="ai-summary-box">
+        <strong>CFO Overview (FY {{ selected_fy }}):</strong> {{ ai_diagnostics.executive_summary }}
+    </div>
+    <div class="ai-disclaimer-box">
+        <strong>Mandatory AI Disclosure:</strong> {{ ai_disclaimer }}
+    </div>
+
+    <!-- ======================== PAGE 2: QUARTERLY MATRIX & MONTHLY CHART ======================== -->
+    <div class="page-break"></div>
+
+    <div class="section-title">3. Quarter-by-Quarter Performance Matrix (Q1–Q4 • FY {{ selected_fy }})</div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th width="22%">Quarter</th>
+                <th width="16%" style="text-align: right;">Billed</th>
+                <th width="16%" style="text-align: right;">Collected</th>
+                <th width="16%" style="text-align: right;">Spend &amp; Fees</th>
+                <th width="18%" style="text-align: right;">Net Profit</th>
+                <th width="12%" style="text-align: right;">Margin</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for qr in quarterly %}
+            <tr>
+                <td><strong>{{ qr.label }}</strong></td>
+                <td style="text-align: right;">{{ qr.billed|floatformat:"2g" }}</td>
+                <td style="text-align: right; color: #15803d;"><strong>{{ qr.collected|floatformat:"2g" }}</strong></td>
+                <td style="text-align: right; color: #b91c1c;">{{ qr.total_outflows|floatformat:"2g" }}</td>
+                <td style="text-align: right; color: {% if qr.net_profit >= 0 %}#15803d{% else %}#b91c1c{% endif %};">
+                    <strong>{{ qr.net_profit|floatformat:"2g" }}</strong>
+                </td>
+                <td style="text-align: right;">{{ qr.margin_pct|floatformat:1 }}%</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
 
-    {% if account_name %}
-    <div class="bank-details-box">
-        <div style="font-weight: bold; color: #002147; margin-bottom: 5px; text-transform: uppercase;">Default Disbursement Account</div>
-        <div><strong>Bank:</strong> {{ bank_name }} ({{ branch_name }})</div>
-        <div><strong>Account Name:</strong> {{ account_name }}</div>
-        <div><strong>Account Number:</strong> {{ account_number }}</div>
+    {% if monthly_chart_path %}
+    <div class="section-title">4. Monthly Revenue, Collections &amp; Expense Chart (Jan–Dec {{ selected_fy }})</div>
+    <div class="chart-frame">
+        <img src="{{ monthly_chart_path }}" class="chart-img">
     </div>
     {% endif %}
 
-    <div class="footer">
-        Confidential Financial Report - {{ config.school_name|default:"UGC Invoicing" }}
+    {% if branch_ranking %}
+    <div class="section-title">5. Corporate Multi-Branch Profitability Ranking (FY {{ selected_fy }})</div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th width="26%">Branch Account</th>
+                <th width="15%" style="text-align: right;">Billed</th>
+                <th width="15%" style="text-align: right;">Collected</th>
+                <th width="15%" style="text-align: right;">Expenses</th>
+                <th width="15%" style="text-align: right;">Net Profit</th>
+                <th width="14%" style="text-align: right;">Overdue</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for br in branch_ranking %}
+            <tr>
+                <td><strong>{{ br.branch_name }} ({{ br.branch_code }})</strong></td>
+                <td style="text-align: right;">{{ br.billed|floatformat:"2g" }}</td>
+                <td style="text-align: right; color: #15803d;"><strong>{{ br.collected|floatformat:"2g" }}</strong></td>
+                <td style="text-align: right; color: #b91c1c;">{{ br.expenses|floatformat:"2g" }}</td>
+                <td style="text-align: right; color: {% if br.net_profit >= 0 %}#15803d{% else %}#b91c1c{% endif %};"><strong>{{ br.net_profit|floatformat:"2g" }}</strong></td>
+                <td style="text-align: right; {% if br.overdue > 0 %}color: #b91c1c;{% endif %}">{{ br.overdue|floatformat:"2g" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+    <!-- ======================== PAGE 3: AGING RISK, CHANNELS & TOP ACCOUNTS ======================== -->
+    <div class="page-break"></div>
+
+    <div class="section-title">6. Accounts Receivable Aging Risk Profile ({{ selected_currency }})</div>
+    {% if aging_chart_path %}
+    <div class="chart-frame">
+        <img src="{{ aging_chart_path }}" class="chart-img">
+    </div>
+    {% endif %}
+
+    <div class="section-title">7. Closing Cash Movement by Payment Channel (FY {{ selected_fy }})</div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th width="34%">Payment Channel</th>
+                <th width="22%" style="text-align: right;">Inflows ({{ selected_currency }})</th>
+                <th width="22%" style="text-align: right;">Outflows ({{ selected_currency }})</th>
+                <th width="22%" style="text-align: right;">Net Movement</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ch in audit_position.closing_cash_channels %}
+            <tr>
+                <td><strong>{{ ch.label }}</strong></td>
+                <td style="text-align: right; color: #15803d;">{{ ch.inflows|floatformat:"2g" }}</td>
+                <td style="text-align: right; color: #b91c1c;">{{ ch.outflows|floatformat:"2g" }}</td>
+                <td style="text-align: right; font-weight: bold;">{{ ch.net_position|floatformat:"2g" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if paystack_summary and paystack_summary.tx_count > 0 %}
+    <div class="paystack-note">
+        <strong>Verified Direct Paystack Settlements ({{ paystack_summary.tx_count }} transactions):</strong>
+        Gross Charged: <strong>GHS {{ paystack_summary.gross_ghs|floatformat:"2g" }}</strong> &nbsp;|&nbsp;
+        Paystack Processing Fees: <strong>GHS {{ paystack_summary.total_fees_ghs|floatformat:"2g" }}</strong> &nbsp;|&nbsp;
+        Estimated Net to Your Paystack: <strong>GHS {{ paystack_summary.net_settlement_ghs|floatformat:"2g" }}</strong>
+    </div>
+    {% endif %}
+
+    <div class="section-title">8. Top Clients by Verified Revenue (FY {{ selected_fy }})</div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th width="8%" style="text-align: center;">#</th>
+                <th width="42%">Client / Account</th>
+                <th width="18%">Client Code</th>
+                <th width="12%" style="text-align: right;">Share</th>
+                <th width="20%" style="text-align: right;">Verified Paid</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for client in top_clients|slice:":8" %}
+            <tr>
+                <td style="text-align: center;"><strong>{{ client.rank }}</strong></td>
+                <td><strong>{{ client.client_name }}</strong></td>
+                <td>{{ client.client_code }}</td>
+                <td style="text-align: right;">{{ client.share_pct|floatformat:1 }}%</td>
+                <td style="text-align: right; color: #15803d;"><strong>{{ selected_currency }} {{ client.revenue|floatformat:"2g" }}</strong></td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" style="text-align: center; color: #64748b;">No verified collections recorded for FY {{ selected_fy }}.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if service_stats %}
+    <div class="section-title">9. Top Services &amp; Revenue Streams (FY {{ selected_fy }})</div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th width="50%">Service / Product</th>
+                <th width="14%" style="text-align: center;">Count</th>
+                <th width="14%" style="text-align: right;">Share</th>
+                <th width="22%" style="text-align: right;">Gross Billed</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for svc in service_stats|slice:":8" %}
+            <tr>
+                <td><strong>{{ svc.description }}</strong></td>
+                <td style="text-align: center;">{{ svc.usage_count }}</td>
+                <td style="text-align: right;">{{ svc.share_pct|floatformat:1 }}%</td>
+                <td style="text-align: right;"><strong>{{ selected_currency }} {{ svc.total_value|floatformat:"2g" }}</strong></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+    <!-- ======================== PAGE 4: ASKNANABILL AI DIAGNOSTICS & SIGN-OFF ======================== -->
+    <div class="page-break"></div>
+
+    <div class="section-title">10. AskNanaBill AI — Detected Operational Leaks &amp; Risk Flags</div>
+    {% for w in ai_diagnostics.weaknesses %}
+    <div class="ai-card">
+        <div><strong>[{{ w.severity }}] {{ w.area }}</strong> &mdash; <span style="color: #b91c1c; font-weight: bold;">{{ w.metric }}</span></div>
+        <div style="margin-top: 2px; color: #334155;">{{ w.finding }}</div>
+    </div>
+    {% empty %}
+    <div class="ai-card-action">
+        <strong>All Clear:</strong> No critical financial leaks or operational risks were detected across FY {{ selected_fy }} records.
+    </div>
+    {% endfor %}
+
+    <div class="section-title">11. AskNanaBill AI — Quantified Improvement Playbook</div>
+    {% for step in ai_diagnostics.action_plan %}
+    <div class="ai-card-action">
+        <div><strong>[{{ step.priority }}] {{ step.title }}</strong> &mdash; <span style="color: #065f46; font-weight: bold;">{{ step.impact }}</span></div>
+        <div style="margin-top: 2px; color: #1e293b;">{{ step.detail }}</div>
+    </div>
+    {% empty %}
+    <div class="ai-card-action">
+        Maintain monthly bank/MoMo reconciliations, expense receipt uploads, and accounting period locks.
+    </div>
+    {% endfor %}
+
+    <div class="ai-disclaimer-box">
+        <strong>AI Transparency, Hallucination &amp; Non-Liability Clause:</strong> {{ ai_disclaimer }}
+    </div>
+
+    <table class="signoff-table">
+        <tr>
+            <td width="46%" valign="bottom">
+                <div style="height: 60px;"></div>
+                <div class="signoff-box">
+                    <strong>Prepared By:</strong> {{ user.get_full_name|default:user.username }}<br>
+                    <strong>Generated On:</strong> {{ generated_at|date:"l, d M Y | g:i A" }}
+                </div>
+            </td>
+            <td width="8%"></td>
+            <td width="46%" valign="bottom" align="center">
+                {% if signature_path %}
+                    <img src="{{ signature_path }}" class="sig-img"><br>
+                {% else %}
+                    <div style="height: 60px;"></div>
+                {% endif %}
+                <div class="signoff-box">
+                    <strong>Authorized Executive Sign-Off</strong><br>
+                    {{ config.institution_name|default:"NanaBill" }} &bull; FY {{ selected_fy }} Financial Statement
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <div id="footer_content" class="footer">
+        <table width="100%" style="border-collapse: collapse;">
+            <tr>
+                <td width="68%" align="left">
+                    <strong>{{ config.institution_name|default:"NanaBill" }}</strong> &bull; FY {{ selected_fy }} Financial Statement ({{ selected_currency }})<br>
+                    Engineered by <strong>Wolvatarr</strong> &bull; www.wolvatarr.com &bull; Tel: 0560708067
+                </td>
+                <td width="32%" align="right">
+                    Page <pdf:pagenumber> of <pdf:pagecount><br>
+                    Confidential Financial Record
+                </td>
+            </tr>
+        </table>
     </div>
 </body>
 </html>

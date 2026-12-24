@@ -8,44 +8,62 @@ from pathlib import Path
 from dotenv import load_dotenv  
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv()
+load_dotenv(BASE_DIR / '.env', override=True)
 
-# UPDATE: Removed hardcoded fallback for production safety
-SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
+# Fail closed if secret key is missing from environment variables
+SECRET_KEY = (os.getenv('DJANGO_SECRET_KEY') or '').strip()
+if not SECRET_KEY:
+    raise RuntimeError("DJANGO_SECRET_KEY must be set in environment variables.")
 
-# UPDATE: Pulling from .env (Security.W018)
-DEBUG = os.getenv('DJANGO_DEBUG', 'True') == 'True'
+# Fail closed: defaults to False in production; set DJANGO_DEBUG=True strictly in local .env
+DEBUG = os.getenv('DJANGO_DEBUG', 'False').strip().lower() == 'true'
 
-ALLOWED_HOSTS = [
-    'localhost', 
-    '127.0.0.1', 
-    'finance.ugc.edu.gh', 
-    'www.finance.ugc.edu.gh', 
-    '.herokuapp.com', 
-    '.pythonanywhere.com'
+SITE_URL = os.getenv('SITE_URL', '').strip().rstrip('/')
+
+_env_hosts = [
+    h.strip() for h in os.getenv('DJANGO_ALLOWED_HOSTS', '').split(',') if h.strip()
 ]
+if DEBUG:
+    ALLOWED_HOSTS = list(dict.fromkeys(['localhost', '127.0.0.1', '[::1]', *_env_hosts]))
+else:
+    ALLOWED_HOSTS = _env_hosts
 
-# --- UPDATED SECURITY FOR FINALISE & SAVE ---
-CSRF_TRUSTED_ORIGINS = [
-    'https://finance.ugc.edu.gh',
-    'https://www.finance.ugc.edu.gh'
+_env_csrf = [
+    o.strip().rstrip('/')
+    for o in os.getenv('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',')
+    if o.strip()
 ]
+if SITE_URL.startswith('https://') and SITE_URL not in _env_csrf:
+    _env_csrf.append(SITE_URL)
+CSRF_TRUSTED_ORIGINS = _env_csrf
 
-# These now stay False locally (so you can test) but turn True on the server automatically
+# Enforce HTTPS & hardened cookies automatically when DEBUG=False
 SECURE_SSL_REDIRECT = not DEBUG
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
-
-# Added to prevent "Silent" session logouts during save
 SESSION_COOKIE_HTTPONLY = True
-CSRF_COOKIE_HTTPONLY = False 
+CSRF_COOKIE_HTTPONLY = False  # Needed for JS X-CSRFToken fetch headers
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 
-# HSTS Fix (Security.W004)
-SECURE_HSTS_SECONDS = 0 if DEBUG else 31536000 
+# --- 15-MINUTE INACTIVITY AUTO-LOGOUT ---
+SESSION_COOKIE_AGE = 900            # 900 seconds = 15 minutes
+SESSION_SAVE_EVERY_REQUEST = True   # Resets the 15-minute clock on every request
+
+# Strict Transport Security & Header Hardening
+SECURE_HSTS_SECONDS = 0 if DEBUG else 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG
 SECURE_HSTS_PRELOAD = not DEBUG
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+X_FRAME_OPTIONS = 'DENY'
+
+# --- WOLVATARR ACTIVE INTERCEPT PERIMETER ---
+WOLVATARR_ACTIVE_INTERCEPT_ENABLED = os.getenv('WOLVATARR_ACTIVE_INTERCEPT_ENABLED', 'True').strip().lower() == 'true'
+WOLVATARR_LOGIN_MAX_ATTEMPTS = int(os.getenv('WOLVATARR_LOGIN_MAX_ATTEMPTS', '6'))
+WOLVATARR_LOGIN_LOCKOUT_SECONDS = int(os.getenv('WOLVATARR_LOGIN_LOCKOUT_SECONDS', '900'))
 
 INSTALLED_APPS = [
     'daphne',
@@ -64,16 +82,21 @@ INSTALLED_APPS = [
     'channels',
 ]
 
+NANABILL_UNIVERSAL_RESPONSIVE_ENABLED = os.getenv('NANABILL_UNIVERSAL_RESPONSIVE_ENABLED', 'True').strip().lower() == 'true'
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'invoices.middleware.WolvatarrActiveInterceptMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
-    # 'django_otp.middleware.OTPMiddleware', # Keep disabled for testing
-    'django.contrib.messages.middleware.MessageMiddleware', 
+    'django_otp.middleware.OTPMiddleware',
+    'invoices.middleware.PayrollOnlyGuardMiddleware',
+    'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'invoices.responsive_middleware.UniversalScreenOptimizerMiddleware',
 ]
 
 ROOT_URLCONF = 'core.urls'
@@ -103,25 +126,65 @@ WSGI_APPLICATION = 'core.wsgi.application'
 ASGI_APPLICATION = 'core.asgi.application'
 
 # UPDATE: Configured for Redis to support multi-worker production environments
-CHANNEL_LAYERS = {
-    "default": {
-        "BACKEND": "channels_redis.core.RedisChannelLayer",
-        "CONFIG": {
-            "hosts": [os.getenv('REDIS_URL', 'redis://127.0.0.1:6379')],
-        },
-    },
-}
+# CHANNEL_LAYERS = {
+#     "default": {
+#         "BACKEND": "channels_redis.core.RedisChannelLayer",
+#         "CONFIG": {
+#             "hosts": [os.getenv('REDIS_URL', 'redis://127.0.0.1:6379')],
+#         },
+#     },
+# }
 
 # --- UPDATED TO PULL FROM .ENV ---
+_db_options = {}
+_db_sslmode = os.getenv('DB_SSLMODE', '').strip()
+if _db_sslmode:
+    _db_options['sslmode'] = _db_sslmode
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': os.getenv('DB_NAME', 'ugc_invoices'),
         'USER': os.getenv('DB_USER', 'postgres'),
-        'PASSWORD': os.getenv('DB_PASSWORD', 'Nana1234'),
+        'PASSWORD': os.getenv('DB_PASSWORD', ''),
         'HOST': os.getenv('DB_HOST', '127.0.0.1'),
-        'PORT': os.getenv('DB_PORT', '5433'),
+        'PORT': os.getenv('DB_PORT', '5432'),
+        'CONN_MAX_AGE': int(os.getenv('DB_CONN_MAX_AGE', '60')),
+        'CONN_HEALTH_CHECKS': True,
+        'OPTIONS': _db_options,
     }
+}
+
+# Shared Redis cache in Coolify production (falls back to LocMemCache locally)
+_redis_url = os.getenv('REDIS_URL', '').strip()
+if _redis_url:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'LOCATION': _redis_url,
+        }
+    }
+else:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+            'LOCATION': 'nanabill-perimeter-cache',
+        }
+    }
+
+# Lock down Django REST Framework defaults (no unauthenticated browsable API in production)
+REST_FRAMEWORK = {
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+    'DEFAULT_RENDERER_CLASSES': (
+        ['rest_framework.renderers.JSONRenderer', 'rest_framework.renderers.BrowsableAPIRenderer']
+        if DEBUG
+        else ['rest_framework.renderers.JSONRenderer']
+    ),
 }
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -136,29 +199,93 @@ TIME_ZONE = 'UTC'
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = 'static/'
-STATICFILES_DIRS = [BASE_DIR / "invoices" / "static",]
+STATIC_URL = '/static/'
+STATICFILES_DIRS = [BASE_DIR / "invoices" / "static"]
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': (
+            'django.contrib.staticfiles.storage.StaticFilesStorage'
+            if DEBUG
+            else 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+        ),
+    },
+}
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 LOGIN_REDIRECT_URL = 'dashboard'
-LOGIN_URL = 'login'
+LOGIN_URL = 'two_factor:login'
 
-# --- THE FIX ---
-# Set this to False so the /admin/ page uses the DEFAULT Django login
-TWO_FACTOR_PATCH_ADMIN = False 
+# Keep False so /admin/ retains its separate standard login
+TWO_FACTOR_PATCH_ADMIN = False
+
+# --- TWO-FACTOR AUTHENTICATION (GOOGLE AUTHENTICATOR / AUTHY / MICROSOFT AUTH) ---
+TWO_FACTOR_QR_FACTORY = 'qrcode.image.svg.SvgPathImage'
+TWO_FACTOR_TOTP_DIGITS = 6
+TWO_FACTOR_LOGIN_TIMEOUT = 600
+OTP_TOTP_ISSUER = os.getenv('OTP_TOTP_ISSUER', 'NanaBill').strip() or 'NanaBill'
+OTP_TOTP_TOLERANCE = 1  # Allows +/- 30s clock rollover drift between phone & server 
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 587
+EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp-relay.brevo.com').strip()
+EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
 EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'nanayeezy@gmail.com' 
-EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD') 
-DEFAULT_FROM_EMAIL = 'nanayeezy@gmail.com'
+EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', '20'))
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '').strip()
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '').strip()
+ALLOW_LOCAL_EMAIL_LINKS = os.getenv('ALLOW_LOCAL_EMAIL_LINKS', 'False') == 'True'
+
+# --- BRING-YOUR-OWN (BYO) PAYSTACK WHITE-LABEL ENGINE ---
+# Zero platform Paystack keys and zero NanaBill transaction fees.
+# Every business connects its own Paystack API keys (Fernet-encrypted per Business Vault in PostgreSQL).
+PAYSTACK_KEY_ENCRYPTION_KEY = os.getenv('PAYSTACK_KEY_ENCRYPTION_KEY', '').strip()
+# Set True in Coolify production .env to require a paired 2FA authenticator app before editing Paystack keys
+NANABILL_REQUIRE_2FA_FOR_PAYOUTS = os.getenv('NANABILL_REQUIRE_2FA_FOR_PAYOUTS', 'False').strip().lower() == 'true'
+
+# --- PLATFORM PAYSTACK KEYS (STRICTLY FOR GH₵ 20 FAST GENERATOR — NEVER TOUCHES TENANT BYO VAULTS) ---
+PLATFORM_PAYSTACK_PUBLIC_KEY = os.getenv('PLATFORM_PAYSTACK_PUBLIC_KEY', '').strip()
+PLATFORM_PAYSTACK_SECRET_KEY = os.getenv('PLATFORM_PAYSTACK_SECRET_KEY', '').strip()
+QUICK_DOC_PRICE_GHS = os.getenv('QUICK_DOC_PRICE_GHS', '20.00').strip() or '20.00'
+QUICK_DOC_MAX_DOWNLOADS = int(os.getenv('QUICK_DOC_MAX_DOWNLOADS', '2'))
+QUICK_DOC_DOWNLOAD_WINDOW_MINUTES = int(os.getenv('QUICK_DOC_DOWNLOAD_WINDOW_MINUTES', '30'))
+
+# --- LIVE FX ENGINE (OPTIONAL FREE KEY FROM EXCHANGERATE-API.COM) ---
+EXCHANGERATE_API_KEY = os.getenv('EXCHANGERATE_API_KEY', '').strip()
+
+# --- ASKNANABILL AI (OPTION B HYBRID CFO ENGINE — KEEP KEY STRICTLY IN .ENV / COOLIFY) ---
+ASK_NANABILL_AI_ENABLED = os.getenv('ASK_NANABILL_AI_ENABLED', 'True').strip().lower() == 'true'
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '').strip()
+ASK_NANABILL_AI_MODEL = os.getenv('ASK_NANABILL_AI_MODEL', 'gemini-3.5-flash-lite').strip() or 'gemini-3.5-flash-lite'
+
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'nana@wolvatarr.com').strip()
+DEFAULT_REPLY_TO_EMAIL = os.getenv('DEFAULT_REPLY_TO_EMAIL', '').strip()
+VERIFIED_SENDER_DOMAINS = [
+    d.strip().lower() for d in os.getenv('VERIFIED_SENDER_DOMAINS', 'wolvatarr.com').split(',') if d.strip()
+]
+
+# --- BRING-YOUR-OWN (BYO) META WHATSAPP CLOUD API (100% WHITE-LABEL) ---
+# Every Business Vault connects its own Meta Phone Number ID, Permanent System User Token,
+# and App Secret (Fernet-encrypted at rest in PostgreSQL) with its own opaque Webhook URL.
+WHATSAPP_GRAPH_API_VERSION = os.getenv('WHATSAPP_GRAPH_API_VERSION', 'v26.0').strip()
+WHATSAPP_API_TIMEOUT = int(os.getenv('WHATSAPP_API_TIMEOUT', '20'))
+
+# Optional dedicated Fernet encryption key for per-business Meta tokens/secrets (derives safely from SECRET_KEY if blank)
+WHATSAPP_TOKEN_ENCRYPTION_KEY = os.getenv('WHATSAPP_TOKEN_ENCRYPTION_KEY', '').strip()
+
+# Clean 100% white-label default Utility template names (overridable per Business Vault in Settings -> WhatsApp API)
+WHATSAPP_TEMPLATE_INVOICE = os.getenv('WHATSAPP_TEMPLATE_INVOICE', 'invoice_issued').strip()
+WHATSAPP_TEMPLATE_PARTIAL = os.getenv('WHATSAPP_TEMPLATE_PARTIAL', 'installment_update').strip()
+WHATSAPP_TEMPLATE_RECEIPT = os.getenv('WHATSAPP_TEMPLATE_RECEIPT', 'official_receipt').strip()
+WHATSAPP_TEMPLATE_REMINDER = os.getenv('WHATSAPP_TEMPLATE_REMINDER', 'payment_reminder').strip()
+WHATSAPP_TEMPLATE_LANGUAGE = os.getenv('WHATSAPP_TEMPLATE_LANGUAGE', 'en_US').strip()
+WHATSAPP_TEMPLATE_HAS_PAY_BUTTON = os.getenv('WHATSAPP_TEMPLATE_HAS_PAY_BUTTON', 'False').strip().lower() == 'true'
 
 DAISYUI_THEME = "light"

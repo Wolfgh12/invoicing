@@ -2,58 +2,99 @@
 
 {% block content %}
 <div class="container-fluid py-4" id="student-db-wrapper">
-    <div class="d-flex justify-content-between align-items-center mb-5 animate-fade-in">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 animate-fade-in">
         <div>
-            <h2 class="fw-bold text-navy mb-1 header-title" style="letter-spacing: -1px;">Student Database</h2>
-            <p class="text-muted mb-0 adaptive-muted">Manage institutional records and academic profiles.</p>
+            <h2 class="fw-bold text-navy mb-1 header-title" style="letter-spacing: -1px;">
+                User Directory
+                <span class="badge rounded-pill ms-2 align-middle" style="background: rgba(212, 175, 55, 0.16); color: var(--brand-secondary-ink, #8F6214); font-size: 0.72rem;">
+                    A–Z &bull; {{ total_users_count }}
+                </span>
+            </h2>
+            <p class="text-muted mb-0 adaptive-muted">Manage registered users, client records, and billing profiles (sorted alphabetically A–Z).</p>
         </div>
-        <div class="d-flex align-items-center">
-            <button type="button" id="bulk-delete-btn" class="btn btn-outline-danger px-4 py-2 shadow-sm rounded-pill d-none align-items-center fw-bold me-2" data-bs-toggle="modal" data-bs-target="#bulkDeleteModal">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" id="bulk-delete-btn" class="btn btn-outline-danger px-4 py-2 shadow-sm rounded-pill d-none align-items-center fw-bold" data-bs-toggle="modal" data-bs-target="#bulkDeleteModal">
                 <i class="fas fa-trash-alt me-2"></i> Bulk Delete (<span id="selected-count">0</span>)
             </button>
-            
+
+            <button type="button" class="btn btn-bulk-import px-4 py-2 shadow-sm rounded-pill d-flex align-items-center fw-bold" data-bs-toggle="modal" data-bs-target="#bulkImportModal">
+                <i class="fas fa-file-import me-2"></i> Bulk Import 1,000s
+            </button>
+
             <a href="{% url 'add_student' %}" class="btn btn-ugc px-4 py-2 shadow-sm rounded-pill d-flex align-items-center fw-bold">
-                <i class="fas fa-user-plus me-2"></i> Register Student
+                <i class="fas fa-user-plus me-2"></i> Add User
             </a>
         </div>
     </div>
 
-    <div class="row mb-4">
+    {% if incomplete_count > 0 %}
+    <div class="incomplete-alert-banner rounded-4 p-3 px-4 mb-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 animate-fade-in">
+        <div class="d-flex align-items-start gap-3">
+            <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                 style="width: 38px; height: 38px; background: rgba(245, 158, 11, 0.18); color: #d97706;">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <div>
+                <div class="fw-bold small text-uppercase" style="color: #b45309; letter-spacing: 0.05em;">
+                    Important (*) Fields Pending on {{ incomplete_count }} User{{ incomplete_count|pluralize }}
+                </div>
+                <div class="small adaptive-muted">
+                    These users have been added with auto-generated User IDs, but before sending an invoice, please fill in every field marked with an asterisk (<strong>* — Important</strong>): <strong>Location</strong>, <strong>Email Address</strong>, and <strong>Phone / WhatsApp</strong>.
+                </div>
+            </div>
+        </div>
+        <div class="flex-shrink-0">
+            {% if active_filter == 'incomplete' %}
+            <a href="{% url 'student_list' %}{% if query %}?q={{ query|urlencode }}{% endif %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold">
+                Show All Users
+            </a>
+            {% else %}
+            <a href="{% url 'student_list' %}?filter=incomplete{% if query %}&amp;q={{ query|urlencode }}{% endif %}" class="btn btn-sm btn-warning rounded-pill px-3 fw-bold text-dark">
+                <i class="fas fa-filter me-1"></i> View {{ incomplete_count }} Incomplete
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row mb-4 align-items-center g-2">
         <div class="col-md-6">
             <form method="GET" action="{% url 'student_list' %}">
+                {% if active_filter %}
+                <input type="hidden" name="filter" value="{{ active_filter }}">
+                {% endif %}
                 <div class="input-group search-group shadow-sm rounded-pill overflow-hidden bg-white border adaptive-search-bg">
                     <span class="input-group-text border-0 bg-transparent ps-4">
                         <i class="fas fa-search text-muted"></i>
                     </span>
                     <input type="text" name="q" class="form-control border-0 py-2 bg-transparent adaptive-input" 
-                           placeholder="Search Name, Index, or Email..." value="{{ query|default:'' }}">
+                           placeholder="Search Name, User ID, Phone, or Email..." value="{{ query|default:'' }}">
                     <button class="btn btn-gold-search px-4 me-1 my-1 rounded-pill fw-bold" type="submit">Search</button>
                 </div>
             </form>
         </div>
-        {% if query %}
-        <div class="col-md-2 d-flex align-items-center">
+        {% if query or active_filter %}
+        <div class="col-md-4 d-flex align-items-center">
             <a href="{% url 'student_list' %}" class="text-decoration-none text-muted fw-bold small adaptive-muted">
-                <i class="fas fa-times-circle me-1"></i> Clear Results
+                <i class="fas fa-times-circle me-1"></i> Clear Filters
             </a>
         </div>
         {% endif %}
     </div>
-
     <form id="bulk-delete-form" method="POST" action="{% url 'bulk_delete_students' %}">
         {% csrf_token %}
         <div class="card border-0 shadow-sm rounded-4 overflow-hidden animate-slide-up adaptive-card">
             <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
+                <div class="students-table-wrap">
+                    <table class="table table-hover align-middle mb-0 students-table">
                         <thead>
                             <tr class="bg-light adaptive-thead">
                                 <th class="px-4 py-3 border-0" style="width: 40px;">
                                     <input type="checkbox" id="select-all-students" class="form-check-input">
                                 </th>
-                                <th class="px-4 py-3 text-uppercase fs-xs fw-bold text-muted border-0">Student Info</th>
-                                <th class="px-4 py-3 text-uppercase fs-xs fw-bold text-muted border-0">Index Number</th>
-                                <th class="px-4 py-3 text-uppercase fs-xs fw-bold text-muted border-0">Program</th>
+                                <th class="px-4 py-3 text-uppercase fs-xs fw-bold text-muted border-0">User Info</th>
+                                <th class="px-4 py-3 text-uppercase fs-xs fw-bold text-muted border-0">User ID / Ref</th>
+                                <th class="px-4 py-3 text-uppercase fs-xs fw-bold text-muted border-0">Occupation</th>
                                 <th class="px-4 py-3 text-uppercase fs-xs fw-bold text-muted border-0 text-center">Actions</th>
                             </tr>
                         </thead>
@@ -62,15 +103,15 @@
                             <tr class="adaptive-row clickable-row" 
                                 data-href="{% url 'student_detail' student.id %}" 
                                 style="cursor: pointer;">
-                                <td class="px-4 py-3 stop-propagation">
+                                <td class="px-4 py-3 stop-propagation sl-td-select">
                                     <input type="checkbox" name="student_ids" value="{{ student.id }}" class="form-check-input student-checkbox">
                                 </td>
-                                <td class="px-4 py-3">
+                                <td class="px-4 py-3 sl-td-user">
                                     <div class="d-flex align-items-center">
                                         <div class="avatar-container me-3">
                                             {% if student.profile_image %}
                                                 <img src="{{ student.profile_image.url }}" alt="{{ student.full_name }}" 
-                                                     class="avatar-circle shadow-sm object-cover border border-2 border-gold-light">
+                                                     class="avatar-circle avatar-photo shadow-sm object-cover">
                                             {% else %}
                                                 <div class="avatar-circle shadow-sm adaptive-avatar">
                                                     {{ student.full_name|slice:":1"|upper }}
@@ -78,22 +119,33 @@
                                             {% endif %}
                                         </div>
                                         <div>
-                                            <div class="fw-bold text-navy h6 mb-0 adaptive-text-main">{{ student.full_name }}</div>
-                                            <div class="small text-muted adaptive-muted">{{ student.email|default:"No email provided" }}</div>
+                                            <div class="d-flex align-items-center flex-wrap gap-2">
+                                                <span class="fw-bold text-navy h6 mb-0 adaptive-text-main">{{ student.full_name }}</span>
+                                                {% if student.is_profile_incomplete %}
+                                                <span class="badge rounded-pill px-2 py-1"
+                                                      style="background: rgba(245, 158, 11, 0.16); color: #b45309; border: 1px solid rgba(217, 119, 6, 0.4); font-size: 0.65rem; font-weight: 800;"
+                                                      title="Missing (*) Important: {{ student.missing_important_fields|join:', ' }}">
+                                                    <i class="fas fa-asterisk me-1"></i>Fill Important Details
+                                                </span>
+                                                {% endif %}
+                                            </div>
+                                            <div class="small text-muted adaptive-muted">
+                                                {{ student.email|default:"No email provided" }}{% if student.phone %} &bull; {{ student.phone }}{% endif %}
+                                            </div>
                                         </div>
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 fw-medium text-secondary">
+                                <td class="px-4 py-3 fw-medium text-secondary sl-td-meta" data-label="User ID / Ref">
                                     <code class="adaptive-code px-2 py-1 rounded">{{ student.index_number }}</code>
                                 </td>
-                                <td class="px-4 py-3">
+                                <td class="px-4 py-3 sl-td-meta" data-label="Occupation">
                                     <span class="badge program-badge px-3 py-2">
                                         {{ student.program|default:"General" }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-3 text-center">
-                                    <div class="d-flex justify-content-center gap-2">
-                                        <a href="{% url 'edit_student' student.id %}" class="btn btn-action btn-edit stop-propagation" title="Edit Student">
+                                <td class="px-4 py-3 text-center sl-td-actions">
+                                    <div class="d-flex justify-content-center gap-2 sl-actions-row">
+                                        <a href="{% url 'edit_student' student.id %}" class="btn btn-action btn-edit stop-propagation" title="Edit User">
                                             <i class="fas fa-pen"></i>
                                         </a>
                                         <button type="button" class="btn btn-action btn-delete stop-propagation" 
@@ -101,14 +153,14 @@
                                                 data-bs-target="#deleteModal" 
                                                 data-id="{{ student.id }}" 
                                                 data-name="{{ student.full_name }}"
-                                                title="Delete Student">
+                                                title="Delete User">
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </div>
                                 </td>
                             </tr>
                             {% empty %}
-                            <tr>
+                            <tr class="sl-empty-row">
                                 <td colspan="5" class="text-center py-5">
                                     <div class="py-4">
                                         <i class="fas fa-user-slash fa-3x mb-3 text-light-gray"></i>
@@ -128,7 +180,7 @@
     <div class="mt-5 border-top pt-4">
         <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-4 animate-fade-in">
             <div class="text-uppercase fw-bold text-muted tracking-wider" style="font-size: 10px; letter-spacing: 2px;">
-                Showing {{ students.start_index }} - {{ students.end_index }} of {{ students.paginator.count }} Students
+                Showing {{ students.start_index }} - {{ students.end_index }} of {{ students.paginator.count }} Users
             </div>
             
             {% include 'invoices/pagination.html' with page_obj=students %}
@@ -150,7 +202,7 @@
                     <button type="button" class="btn btn-light px-4 rounded-pill" data-bs-dismiss="modal">Cancel</button>
                     <form id="deleteForm" method="POST" action="">
                         {% csrf_token %}
-                        <button type="submit" class="btn btn-danger px-4 rounded-pill shadow-sm">Delete Student</button>
+                        <button type="submit" class="btn btn-danger px-4 rounded-pill shadow-sm">Delete User</button>
                     </form>
                 </div>
             </div>
@@ -166,7 +218,7 @@
                     <i class="fas fa-trash-alt fa-4x"></i>
                 </div>
                 <h3 class="fw-bold text-navy mb-2 adaptive-text-main">Bulk Delete?</h3>
-                <p class="text-muted adaptive-muted">You have selected <strong id="bulk-count-display">0</strong> students. Removing them will delete all associated records. This cannot be undone.</p>
+                <p class="text-muted adaptive-muted">You have selected <strong id="bulk-count-display">0</strong> users. Removing them will delete all associated records. This cannot be undone.</p>
                 <div class="d-flex justify-content-center gap-2 mt-4">
                     <button type="button" class="btn btn-light px-4 rounded-pill" data-bs-dismiss="modal">Cancel</button>
                     <button type="button" class="btn btn-danger px-4 rounded-pill shadow-sm" id="confirm-bulk-delete">Yes, Delete All</button>
@@ -176,98 +228,201 @@
     </div>
 </div>
 
-<style>
-    :root {
-        --ugc-navy: #002147;
-        --ugc-gold: #D4AF37;
-        --border-gold-light: rgba(212, 175, 55, 0.3);
-    }
+<!-- BULK IMPORT 1,000s MODAL -->
+<div class="modal fade" id="bulkImportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden adaptive-card">
+            <div class="modal-header border-0 px-4 pt-4 pb-2">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 d-flex align-items-center justify-content-center"
+                         style="width: 44px; height: 44px; background: rgba(212, 175, 55, 0.16); color: var(--brand-secondary-ink, #8F6214); border: 1.5px solid rgba(212, 175, 55, 0.45);">
+                        <i class="fas fa-users-cog fa-lg"></i>
+                    </div>
+                    <div>
+                        <h4 class="modal-title fw-bold text-navy adaptive-text-main mb-0">Bulk Import Users (1,000s at Once)</h4>
+                        <small class="text-muted adaptive-muted">Auto-sorted A–Z &bull; Auto-generates every User ID / Reference Code</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
 
+            <form method="POST" action="{% url 'bulk_import_students' %}" enctype="multipart/form-data" id="bulkImportForm">
+                {% csrf_token %}
+                <div class="modal-body px-4 py-3">
+                    <!-- Important Pre-Invoice Notice -->
+                    <div class="rounded-3 p-3 mb-3 d-flex align-items-start gap-3"
+                         style="background: rgba(245, 158, 11, 0.12); border: 1.5px solid rgba(217, 119, 6, 0.45);">
+                        <i class="fas fa-exclamation-triangle mt-1" style="color: #d97706;"></i>
+                        <div class="small">
+                            <strong style="color: #b45309;">Important Notice Before Invoicing:</strong>
+                            You can upload a full list (even names only) and NanaBill will automatically arrange them <strong>alphabetically (A–Z)</strong> and auto-fill every <strong>User ID / Reference Code</strong>. However, <strong>before sending an invoice</strong>, you must fill in any blank fields marked with an asterisk (<strong>* — Important</strong>): <em>Location *, Email Address *, and Phone / WhatsApp *</em>.
+                        </div>
+                    </div>
+
+                    <!-- Step 1: Download Sample Template -->
+                    <div class="rounded-3 p-3 mb-3 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2"
+                         style="background: rgba(0, 33, 71, 0.04); border: 1px solid rgba(212, 175, 55, 0.3);">
+                        <div>
+                            <div class="fw-bold small adaptive-text-main">1. Need a ready-made spreadsheet?</div>
+                            <div class="text-muted adaptive-muted" style="font-size: 0.78rem;">
+                                Download our sample template (no need to type User IDs — we auto-generate them).
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 flex-shrink-0">
+                            <a href="{% url 'download_bulk_student_template' %}?format=xlsx"
+                               data-vault-download="1"
+                               data-filename="NanaBill_Bulk_Users_Template.xlsx"
+                               data-download-title="Generating Excel Template"
+                               data-download-subtitle="Building your formatted Excel (.xlsx) bulk import sheet..."
+                               class="btn btn-sm btn-outline-success rounded-pill px-3 fw-bold">
+                                <i class="fas fa-file-excel me-1"></i> Excel (.xlsx)
+                            </a>
+                            <a href="{% url 'download_bulk_student_template' %}?format=csv"
+                               data-vault-download="1"
+                               data-filename="NanaBill_Bulk_Users_Template.csv"
+                               data-download-title="Generating CSV Template"
+                               data-download-subtitle="Building your formatted CSV bulk import sheet..."
+                               class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold">
+                                <i class="fas fa-file-csv me-1"></i> CSV
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Upload File -->
+                    <div class="mb-2">
+                        <label for="bulkImportFileInput" class="form-label fw-bold small text-uppercase adaptive-text-main">
+                            2. Upload Your Excel (.xlsx) or CSV File *
+                        </label>
+                        <input type="file"
+                               class="form-control rounded-3 py-2"
+                               id="bulkImportFileInput"
+                               name="import_file"
+                               accept=".xlsx,.csv"
+                               required>
+                        <div class="form-text adaptive-muted" style="font-size: 0.76rem;">
+                            <i class="fas fa-shield-alt me-1 text-success"></i>
+                            Accepts <strong>.xlsx</strong> or <strong>.csv</strong> up to <strong>10,000 users</strong> (5 MB max). Duplicate emails and formula injections are blocked automatically.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-0 px-4 pb-4 pt-2 d-flex justify-content-between">
+                    <button type="button" class="btn btn-light rounded-pill px-4 fw-bold" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="bulkImportSubmitBtn" class="btn btn-ugc rounded-pill px-4 py-2 fw-bold shadow-sm">
+                        <i class="fas fa-cloud-upload-alt me-2"></i> Import &amp; Sort A–Z
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
     .clickable-row:hover {
-        background-color: rgba(0, 33, 71, 0.02) !important;
+        background-color: color-mix(in srgb, var(--brand-primary, #002147) 4%, transparent) !important;
         transform: scale(1.002);
         transition: all 0.2s ease-in-out;
     }
 
-    [data-bs-theme="dark"] #student-db-wrapper,
-    [data-bs-theme="dark"] .modal-content {
-        --text-main: var(--ugc-gold) !important;
-        --bs-body-color: var(--ugc-gold) !important;
-    }
-
     [data-bs-theme="dark"] .header-title,
-    [data-bs-theme="dark"] .adaptive-text-main { color: var(--ugc-gold) !important; }
+    [data-bs-theme="dark"] .adaptive-text-main {
+        color: var(--brand-secondary-dark-ink, #F3D478) !important;
+    }
     
-    [data-bs-theme="dark"] .adaptive-muted { color: #a0aec0 !important; }
+    [data-bs-theme="dark"] .adaptive-muted { color: #CBD5E1 !important; }
     
     [data-bs-theme="dark"] .adaptive-card { 
-        background-color: #111827 !important; 
-        border: 1px solid rgba(212, 175, 55, 0.2) !important; 
+        background-color: var(--card-bg, #111827) !important; 
+        border: 1px solid color-mix(in srgb, var(--brand-secondary-dark-ink, #D4AF37) 22%, transparent) !important; 
     }
 
     [data-bs-theme="dark"] .adaptive-thead { 
-        background-color: #1f2937 !important; 
+        background-color: rgba(0, 11, 24, 0.65) !important; 
     }
     
-    [data-bs-theme="dark"] .adaptive-thead th { color: #9ca3af !important; }
+    [data-bs-theme="dark"] .adaptive-thead th { color: #CBD5E1 !important; }
     
     [data-bs-theme="dark"] .adaptive-row:hover { 
-        background-color: rgba(212, 175, 55, 0.08) !important; 
+        background-color: rgba(255, 255, 255, 0.05) !important; 
+    }
+
+    .adaptive-code {
+        background-color: color-mix(in srgb, var(--brand-secondary, #D4AF37) 12%, transparent);
+        color: var(--brand-secondary-ink, #8F6214);
+        font-weight: 700;
     }
 
     [data-bs-theme="dark"] .adaptive-code { 
-        background-color: #1f2937 !important; 
-        color: var(--ugc-gold) !important; 
+        background-color: rgba(255, 255, 255, 0.08) !important; 
+        color: var(--brand-secondary-dark-ink, #F3D478) !important; 
     }
 
     [data-bs-theme="dark"] .adaptive-search-bg { 
-        background-color: #1f2937 !important; 
-        border-color: rgba(212, 175, 55, 0.2) !important; 
+        background-color: #0B1221 !important; 
+        border-color: rgba(255, 255, 255, 0.18) !important; 
     }
 
-    [data-bs-theme="dark"] .adaptive-input { color: white !important; }
+    [data-bs-theme="dark"] .adaptive-input { color: #F8FAFC !important; }
 
     [data-bs-theme="dark"] .program-badge { 
-        background-color: rgba(212, 175, 55, 0.1); 
-        color: var(--ugc-gold); 
-        border-color: var(--ugc-gold); 
+        background-color: rgba(255, 255, 255, 0.08) !important; 
+        color: var(--brand-secondary-dark-ink, #F3D478) !important; 
+        border-color: color-mix(in srgb, var(--brand-secondary-dark-ink, #D4AF37) 35%, transparent) !important; 
     }
 
-    [data-bs-theme="dark"] .adaptive-avatar {
-        background-color: var(--ugc-gold) !important;
-        color: var(--ugc-navy) !important;
-    }
+    [data-bs-theme="dark"] .btn-edit { background: rgba(255, 255, 255, 0.08); color: #E2E8F0; }
 
-    [data-bs-theme="dark"] .btn-edit { background: #1f2937; color: #cbd5e0; }
-
-    .text-navy { color: var(--ugc-navy); }
+    .text-navy { color: var(--brand-primary-ink, #002147); }
     
-    .btn-gold-search { 
-        background-color: var(--ugc-gold); 
-        color: white; 
-        border: none;
-        transition: all 0.3s; 
+    .btn-gold-search,
+    .btn-ugc { 
+        background: var(--brand-primary, #002147) !important; 
+        color: var(--brand-primary-text, #FFFFFF) !important; 
+        border: 1.5px solid var(--brand-secondary, #D4AF37) !important;
+        transition: all 0.25s ease; 
     }
-    .btn-gold-search:hover { background-color: #b8962e; transform: translateY(-1px); }
-    
-    .btn-ugc { background: var(--ugc-gold); color: white; border: none; transition: all 0.3s; }
-    .btn-ugc:hover { background: #b8962e; transform: translateY(-1px); }
+    .btn-gold-search:hover,
+    .btn-ugc:hover { 
+        filter: brightness(1.1);
+        color: var(--brand-primary-text, #FFFFFF) !important;
+        transform: translateY(-1px); 
+    }
 
-    .avatar-circle {
-        width: 42px; height: 42px;
-        background: var(--ugc-navy);
-        color: var(--ugc-gold);
-        display: flex; align-items: center; justify-content: center;
-        border-radius: 50%; font-weight: bold; font-size: 1.1rem;
+    /* Initial Avatar: Guaranteed WCAG Contrast + Double Ring so it is always visible on any color */
+    .avatar-circle,
+    .adaptive-avatar {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        background: var(--brand-primary, #002147) !important;
+        color: var(--brand-primary-text, #FFFFFF) !important;
+        border: 2px solid var(--brand-secondary, #D4AF37) !important;
+        box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18), 0 4px 10px rgba(0, 0, 0, 0.15) !important;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-weight: 800;
+        font-size: 1.05rem;
+        letter-spacing: 0.5px;
+    }
+
+    /* Uploaded Profile Photo: Crisp Backing + Dual-Contrast Ring for Light, Dark & Transparent Images */
+    .avatar-circle.avatar-photo {
+        background: #ffffff !important;
+        padding: 0;
+        border: 2.5px solid var(--brand-secondary, #D4AF37) !important;
+        box-shadow: 0 0 0 1.5px var(--brand-primary, #002147), 0 4px 12px rgba(0, 0, 0, 0.18) !important;
     }
     
     .object-cover { object-fit: cover; }
 
     .program-badge {
-        background-color: rgba(0, 33, 71, 0.05);
-        color: var(--ugc-navy);
-        font-weight: 600; font-size: 0.75rem;
-        border: 1px solid rgba(0, 33, 71, 0.1);
+        background-color: color-mix(in srgb, var(--brand-primary, #002147) 7%, transparent);
+        color: var(--brand-primary-ink, #002147);
+        font-weight: 600;
+        font-size: 0.75rem;
+        border: 1px solid color-mix(in srgb, var(--brand-primary, #002147) 18%, transparent);
         border-radius: 8px;
     }
 
@@ -280,7 +435,7 @@
         z-index: 5;
     }
     .btn-edit { background: #f0f4f8; color: #4a5568; }
-    .btn-edit:hover { background: var(--ugc-navy); color: white; }
+    .btn-edit:hover { background: var(--brand-primary, #002147); color: var(--brand-primary-text, #FFFFFF); }
     .btn-delete { background: #fff5f5; color: #e53e3e; }
     .btn-delete:hover { background: #e53e3e; color: white; }
 
@@ -288,14 +443,138 @@
     .text-light-gray { color: #e2e8f0; }
 
     .form-check-input:checked {
-        background-color: var(--ugc-gold);
-        border-color: var(--ugc-gold);
+        background-color: var(--brand-primary, #002147);
+        border-color: var(--brand-primary, #002147);
+    }
+
+    .btn-bulk-import {
+        background: rgba(212, 175, 55, 0.16) !important;
+        color: var(--brand-primary-ink, #002147) !important;
+        border: 1.5px solid var(--brand-secondary, #D4AF37) !important;
+        transition: all 0.25s ease;
+    }
+    .btn-bulk-import:hover {
+        background: var(--brand-secondary, #D4AF37) !important;
+        color: var(--brand-secondary-text, #0F172A) !important;
+        transform: translateY(-1px);
+    }
+    [data-bs-theme="dark"] .btn-bulk-import {
+        color: var(--brand-secondary-dark-ink, #F3D478) !important;
+    }
+    .incomplete-alert-banner {
+        background: rgba(245, 158, 11, 0.1);
+        border: 1.5px solid rgba(217, 119, 6, 0.42);
+    }
+    [data-bs-theme="dark"] .incomplete-alert-banner {
+        background: rgba(245, 158, 11, 0.12);
+        border-color: rgba(251, 191, 36, 0.42);
     }
 
     .animate-fade-in { animation: fadeIn 0.5s ease-out; }
     .animate-slide-up { animation: slideUp 0.6s ease-out; }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    .students-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 767.98px) {
+        #student-db-wrapper {
+            padding-left: 0.25rem;
+            padding-right: 0.25rem;
+            max-width: 100%;
+            overflow-x: clip;
+        }
+        .students-table-wrap {
+            overflow-x: visible !important;
+        }
+        .students-table,
+        .students-table tbody {
+            display: block !important;
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+        .students-table thead {
+            display: none !important;
+        }
+        .students-table tbody tr:not(.sl-empty-row) {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin: 0.8rem;
+            padding: 0.95rem;
+            border-radius: 16px;
+            border: 1.5px solid rgba(212, 175, 55, 0.34);
+            background: rgba(15, 23, 42, 0.02);
+            position: relative;
+        }
+        [data-bs-theme="dark"] .students-table tbody tr:not(.sl-empty-row) {
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .students-table tbody tr:not(.sl-empty-row) > td {
+            display: flex;
+            align-items: center;
+            width: 100% !important;
+            padding: 0 !important;
+            border: none !important;
+            text-align: left !important;
+        }
+        .students-table tbody td.sl-td-select {
+            justify-content: flex-start;
+            padding-bottom: 6px !important;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.18) !important;
+        }
+        .students-table tbody td.sl-td-user {
+            padding: 4px 0 8px !important;
+            border-bottom: 1px dashed rgba(148, 163, 184, 0.22) !important;
+        }
+        .students-table tbody td.sl-td-user > div {
+            min-width: 0;
+            width: 100%;
+        }
+        .students-table tbody td.sl-td-user .small {
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+        .students-table tbody td.sl-td-meta {
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .students-table tbody td.sl-td-meta::before {
+            content: attr(data-label);
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--brand-primary-ink, #002147);
+            flex-shrink: 0;
+        }
+        [data-bs-theme="dark"] .students-table tbody td.sl-td-meta::before {
+            color: var(--brand-secondary-dark-ink, #F3D478);
+        }
+        .students-table tbody td.sl-td-meta .program-badge {
+            white-space: normal;
+            text-align: right;
+            max-width: 65%;
+        }
+        .students-table tbody td.sl-td-actions {
+            padding-top: 8px !important;
+            border-top: 1px solid rgba(148, 163, 184, 0.18) !important;
+        }
+        .sl-actions-row {
+            width: 100%;
+            display: grid !important;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .sl-actions-row .btn-action {
+            width: 100%;
+            height: 38px;
+        }
+    }
 </style>
 
 <script>
@@ -355,6 +634,42 @@
         confirmBulkDelete.addEventListener('click', function() {
             bulkForm.submit();
         });
+
+        document.querySelectorAll('[data-vault-download="1"]').forEach(link => {
+            link.addEventListener('click', function(e) {
+                if (typeof window.downloadFileWithVaultModal !== 'function') return;
+                e.preventDefault();
+                window.downloadFileWithVaultModal(
+                    this.getAttribute('href'),
+                    this.dataset.filename || 'NanaBill_Bulk_Users_Template.xlsx',
+                    this.dataset.downloadTitle || 'Generating Template',
+                    this.dataset.downloadSubtitle || 'Preparing your bulk import spreadsheet...'
+                );
+            });
+        });
+
+        const bulkImportForm = document.getElementById('bulkImportForm');
+        const bulkImportSubmitBtn = document.getElementById('bulkImportSubmitBtn');
+        if (bulkImportForm && bulkImportSubmitBtn) {
+            bulkImportForm.addEventListener('submit', function() {
+                bulkImportSubmitBtn.disabled = true;
+                bulkImportSubmitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Importing Users...';
+                if (typeof window.startGlobalDispatch === 'function') {
+                    window.startGlobalDispatch(
+                        'Importing & Sorting Users',
+                        'Sanitizing spreadsheet, auto-generating User IDs & sorting A–Z...',
+                        'LIVE VAULT IMPORT'
+                    );
+                }
+            });
+        }
+
+        {% if open_import %}
+        const importModalEl = document.getElementById('bulkImportModal');
+        if (importModalEl && window.bootstrap?.Modal) {
+            new bootstrap.Modal(importModalEl).show();
+        }
+        {% endif %}
     });
 </script>
 {% endblock %}

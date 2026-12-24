@@ -40,87 +40,209 @@
         to { opacity: 1; transform: translateY(0); }
     }
 
-    /* DARK MODE VISIBILITY FIXES */
-    [data-bs-theme="dark"] body { color: #ffffff; }
-    [data-bs-theme="dark"] .text-navy { color: #ffffff !important; }
-    [data-bs-theme="dark"] .text-gray-500, 
-    [data-bs-theme="dark"] .text-gray-400 { color: #9ca3af !important; }
-    [data-bs-theme="dark"] .bg-white { background-color: #002147 !important; }
+    /* GUARANTEED DAY & NIGHT CONTRAST (ANY BRAND COLOR) */
+    .payment-vault-card {
+        background: rgba(255, 255, 255, 0.88) !important;
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(0, 33, 71, 0.1) !important;
+    }
+    [data-bs-theme="dark"] .payment-vault-card {
+        background: var(--card-bg, rgba(13, 20, 36, 0.82)) !important;
+        border: 1px solid color-mix(in srgb, var(--brand-secondary-dark-ink, #F3D478) 26%, transparent) !important;
+    }
+
+    .payment-icon-box {
+        background: var(--brand-primary, #002147) !important;
+        border: 2px solid var(--brand-secondary, #D4AF37) !important;
+    }
+    .payment-icon-box i {
+        color: var(--brand-primary-text, #FFFFFF) !important;
+    }
+
+    .payment-title {
+        color: var(--brand-primary-ink, #002147) !important;
+    }
+    [data-bs-theme="dark"] .payment-title {
+        color: #FFFFFF !important;
+    }
+
+    .payment-accent {
+        color: var(--brand-secondary-ink, #8F6214) !important;
+    }
+    [data-bs-theme="dark"] .payment-accent {
+        color: var(--brand-secondary-dark-ink, #F3D478) !important;
+    }
+
+    .payment-muted {
+        color: #475569 !important;
+    }
+    [data-bs-theme="dark"] .payment-muted {
+        color: #CBD5E1 !important;
+    }
+
+    .payment-record-btn {
+        background: var(--brand-secondary, #D4AF37) !important;
+        color: var(--brand-secondary-text, #0F172A) !important;
+        border: 1.5px solid color-mix(in srgb, var(--brand-secondary-text, #0F172A) 18%, transparent) !important;
+        box-shadow: 0 12px 26px rgba(0, 0, 0, 0.22) !important;
+    }
+    .payment-record-btn i {
+        color: var(--brand-secondary-text, #0F172A) !important;
+    }
+
+    .payment-thead {
+        background: var(--brand-primary, #002147) !important;
+    }
+    .payment-thead th {
+        color: var(--brand-primary-text, #FFFFFF) !important;
+        background: transparent !important;
+    }
+
+    .payment-inv-pill {
+        background: color-mix(in srgb, var(--brand-primary, #002147) 10%, transparent) !important;
+        color: var(--brand-primary-ink, #002147) !important;
+        border: 1px solid color-mix(in srgb, var(--brand-primary, #002147) 22%, transparent) !important;
+    }
+    [data-bs-theme="dark"] .payment-inv-pill {
+        background: rgba(255, 255, 255, 0.08) !important;
+        color: var(--brand-secondary-dark-ink, #F3D478) !important;
+        border: 1px solid color-mix(in srgb, var(--brand-secondary-dark-ink, #F3D478) 35%, transparent) !important;
+    }
+
+    /* FULL VIEWPORT SCROLL LOCK */
+    html.lock-scroll,
+    body.lock-scroll {
+        overflow: hidden !important;
+        overscroll-behavior: none !important;
+        touch-action: none;
+    }
+
+    /* CENTERED OBSIDIAN & GOLD PAYMENT MODAL */
+    #recordPaymentModal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 99999;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+    }
+    #recordPaymentModal.is-open {
+        display: flex !important;
+    }
+
+    @keyframes modalPopIn {
+        from { opacity: 0; transform: scale(0.96) translateY(10px); }
+        to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .payment-modal-card {
+        animation: modalPopIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
 </style>
 
-<div class="min-h-screen bg-[#f4f7fa] dark:bg-[#0b0f19] py-6 md:py-12 px-4 flex justify-center items-start animate-page-in transition-colors duration-500">
+<div class="min-h-screen py-6 md:py-12 px-4 flex justify-center items-start animate-page-in preserve-colors">
     <div class="w-full max-w-6xl">
-        
+
         <nav class="flex items-center justify-between mb-8 text-sm">
             <div class="flex items-center space-x-3 group">
-                <div class="bg-white dark:bg-navy-deep p-1.5 rounded-lg shadow-sm border border-gray-100 dark:border-gold/20">
-                    <i class="fas fa-history text-navy dark:text-gold text-xs"></i>
+                <div class="payment-icon-box p-2 rounded-lg shadow-sm flex items-center justify-center">
+                    <i class="fas fa-history text-xs"></i>
                 </div>
-                <span class="text-navy dark:text-white font-black uppercase tracking-wider text-[11px]">Payment History Log</span>
+                <span class="payment-title font-black uppercase tracking-wider text-[11px]">Payment History Log</span>
             </div>
+
+            <a href="{% url 'receipt_list' %}" class="text-[11px] font-black uppercase tracking-wider payment-accent hover:underline flex items-center gap-2 text-decoration-none">
+                <i class="fas fa-file-invoice-dollar"></i> Open Receipts Vault
+            </a>
         </nav>
 
-        <div class="bg-white dark:bg-navy rounded-2xl-plus shadow-[0_20px_50px_rgba(0,33,71,0.1)] overflow-hidden border border-white dark:border-gold/10 transition-all">
+        <div class="payment-vault-card rounded-2xl-plus shadow-[0_20px_50px_rgba(0,33,71,0.12)] overflow-hidden">
             <div class="p-6 md:p-12">
                 
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-8 mb-12 border-b border-gray-100 dark:border-white/5 pb-8">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-8 mb-12 border-b border-gray-200 dark:border-white/10 pb-8">
                     <div class="flex items-center space-x-4 md:space-x-6">
-                        <div class="h-16 w-16 md:h-20 md:w-20 bg-navy-deep rounded-2xl flex items-center justify-center shadow-2xl border border-transparent dark:border-gold/30">
-                            <i class="fas fa-receipt text-gold text-2xl md:text-3xl"></i>
+                        <div class="h-16 w-16 md:h-20 md:w-20 payment-icon-box rounded-2xl flex items-center justify-center shadow-2xl">
+                            <i class="fas fa-receipt text-2xl md:text-3xl"></i>
                         </div>
                         <div>
-                            <h1 class="text-2xl md:text-3xl font-black text-navy dark:text-white leading-tight tracking-tight">
-                                Transaction <span class="text-gold">Vault</span>
+                            <h1 class="text-2xl md:text-3xl font-black payment-title leading-tight tracking-tight">
+                                Transaction <span class="payment-accent">Vault</span>
                             </h1>
-                            <p class="text-gray-400 dark:text-gold/60 font-medium text-xs md:text-sm mt-1 uppercase tracking-wide">
+                            <p class="payment-muted font-bold text-xs md:text-sm mt-1 uppercase tracking-wide">
                                 Verified Payment History
                             </p>
                         </div>
                     </div>
+
+                    <div class="flex items-center gap-3">
+                        <button type="button"
+                                onclick="openPaymentModal()"
+                                class="payment-record-btn px-6 py-4 rounded-2xl font-black text-xs uppercase tracking-[0.15em] transition-all hover:scale-105 active:scale-95 flex items-center gap-2.5">
+                            <i class="fas fa-plus-circle text-sm"></i> Record Payment
+                        </button>
+                    </div>
                 </div>
 
-                <div class="overflow-x-auto rounded-xl-plus border border-gray-100 dark:border-white/10 no-scrollbar">
+                <div class="overflow-x-auto rounded-xl-plus border border-gray-200 dark:border-white/10 no-scrollbar">
                     <table class="w-full text-left min-w-[700px]">
-                        <thead class="bg-gradient-to-r from-amber-400 to-amber-600 dark:from-amber-600 dark:to-amber-800">
-                            <tr class="text-[10px] font-black text-amber-950 dark:text-white uppercase tracking-[0.15em]">
+                        <thead class="payment-thead">
+                            <tr class="text-[10px] font-black uppercase tracking-[0.15em]">
                                 <th class="px-8 py-5">Date & Time</th>
                                 <th class="px-8 py-5">Invoice #</th>
-                                <th class="px-8 py-5">Student Info</th>
+                                <th class="px-8 py-5">Client Info</th>
                                 <th class="px-8 py-5">Method</th>
                                 <th class="px-8 py-5 text-right">Amount Paid</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-50 dark:divide-white/5">
+                        <tbody class="divide-y divide-gray-100 dark:divide-white/10">
                             {% for payment in payments %}
-                            <tr class="group hover:bg-amber-50/30 dark:hover:bg-white/5 transition-all">
+                            <tr class="group hover:bg-black/5 dark:hover:bg-white/5 transition-all">
                                 <td class="px-8 py-6">
-                                    <p class="text-sm font-black text-navy dark:text-white leading-none mb-1">{{ payment.date|date:"d M, Y" }}</p>
-                                    <p class="text-[10px] text-gray-400 dark:text-gray-400 font-bold uppercase">{{ payment.date|time:"H:i A" }}</p>
+                                    <p class="text-sm font-black payment-title leading-none mb-1">{{ payment.date|date:"d M, Y" }}</p>
+                                    <p class="text-[10px] payment-muted font-bold uppercase">{{ payment.date|time:"H:i A" }}</p>
                                 </td>
                                 <td class="px-8 py-6">
-                                    <span class="bg-slate-100 dark:bg-navy-deep text-slate-600 dark:text-gold text-[11px] font-black px-3 py-1.5 rounded-lg border border-slate-200 dark:border-gold/20">
+                                    <span class="payment-inv-pill text-[11px] font-black px-3 py-1.5 rounded-lg inline-block">
                                         #{{ payment.invoice.invoice_number }}
                                     </span>
+                                    {% if payment.invoice.balance_due <= 0 and payment.receipt_number %}
+                                    <span class="block text-[10px] font-bold text-emerald-500 mt-1.5 font-monospace">
+                                        {{ payment.receipt_number }}
+                                    </span>
+                                    {% else %}
+                                    <span class="block text-[10px] font-bold text-amber-500 mt-1.5">
+                                        <i class="fas fa-clock mr-1"></i>Pending Clearance
+                                    </span>
+                                    {% endif %}
                                 </td>
                                 <td class="px-8 py-6">
-                                    <p class="text-sm font-black text-navy dark:text-white">{{ payment.invoice.student.full_name }}</p>
-                                    <p class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold tracking-wider">{{ payment.invoice.student.index_number }}</p>
+                                    <p class="text-sm font-black payment-title">{{ payment.invoice.student.full_name }}</p>
+                                    <p class="text-[10px] text-emerald-500 font-bold tracking-wider">{{ payment.invoice.student.index_number }}</p>
                                 </td>
                                 <td class="px-8 py-6">
                                     <div class="flex items-center space-x-2">
                                         <div class="w-2 h-2 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]"></div>
-                                        <span class="text-xs font-black text-gray-500 dark:text-gray-300 uppercase tracking-tight">{{ payment.method }}</span>
+                                        <span class="text-xs font-black payment-muted uppercase tracking-tight">{{ payment.get_method_display|default:payment.method }}</span>
                                     </div>
                                 </td>
                                 <td class="px-8 py-6 text-right">
-                                    <span class="text-lg font-black text-navy dark:text-white">{{ payment.invoice.currency|default:"GHS" }} {{ payment.amount|floatformat:2 }}</span>
+                                    <span class="text-lg font-black payment-title">{{ payment.invoice.currency|default:"GHS" }} {{ payment.amount|floatformat:2 }}</span>
                                 </td>
                             </tr>
                             {% empty %}
                             <tr>
-                                <td colspan="5" class="py-24 text-center">
+                                <td colspan="5" class="py-24 text-center px-4">
                                     <i class="fas fa-coins text-5xl text-gray-200 dark:text-white/10 mb-4 block"></i>
-                                    <p class="text-gray-400 dark:text-gray-400 font-bold uppercase text-xs tracking-widest">No payment transactions recorded</p>
+                                    <p class="text-gray-400 dark:text-gray-400 font-bold uppercase text-xs tracking-widest mb-4">No payment transactions recorded</p>
+                                    <button type="button"
+                                            onclick="openPaymentModal()"
+                                            class="px-6 py-3 rounded-xl font-black text-[11px] uppercase tracking-widest inline-flex items-center gap-2 transition-all hover:brightness-110"
+                                            style="background: linear-gradient(135deg, #e5be46 0%, #D4AF37 100%); color: #001630;">
+                                        <i class="fas fa-plus-circle"></i> Record First Payment
+                                    </button>
                                 </td>
                             </tr>
                             {% endfor %}
@@ -146,4 +268,336 @@
         </div>
     </div>
 </div>
+
+<!-- CENTERED RECORD PAYMENT MODAL (MIMICS DJANGO ADMIN + AUTO-RECEIPT PIPELINE) -->
+<div id="recordPaymentModal" aria-modal="true" role="dialog">
+    <div style="position: absolute; inset: 0; background: rgba(0, 8, 20, 0.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);"
+         onclick="closePaymentModal()"></div>
+
+    <div class="payment-modal-card"
+         style="position: relative; z-index: 2; width: min(580px, 94vw); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; border-radius: 24px; background: linear-gradient(160deg, #001630 0%, #000b18 100%); border: 1px solid rgba(212, 175, 55, 0.45); box-shadow: 0 30px 70px rgba(0, 0, 0, 0.8), 0 0 40px rgba(212, 175, 55, 0.2);">
+        
+        <!-- Top Bar -->
+        <div class="px-6 py-4 flex items-center justify-between"
+             style="background: rgba(255, 255, 255, 0.03); border-bottom: 1px solid rgba(212, 175, 55, 0.22);">
+            <div class="flex items-center space-x-3">
+                <div class="h-10 w-10 rounded-xl flex items-center justify-center"
+                     style="background: rgba(212, 175, 55, 0.14); border: 1px solid rgba(212, 175, 55, 0.4); color: #D4AF37;">
+                    <i class="fas fa-money-bill-wave"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-black text-white uppercase tracking-tight mb-0">
+                        Record <span style="color: #D4AF37;">Payment</span>
+                    </h3>
+                    <p class="text-[11px] font-semibold mb-0" style="color: rgba(255, 255, 255, 0.65);">
+                        Logs installments in history &amp; unlocks Official Receipt upon full clearance
+                    </p>
+                </div>
+            </div>
+            <button type="button" onclick="closePaymentModal()" title="Close (Esc)"
+                    class="h-9 w-9 rounded-xl flex items-center justify-center transition-all"
+                    style="background: rgba(255, 255, 255, 0.06); color: rgba(255, 255, 255, 0.8); border: 1px solid rgba(255, 255, 255, 0.12);">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <!-- Form Body -->
+        <form method="POST" action="{% url 'payment_list' %}" class="p-6 overflow-y-auto space-y-5">
+            {% csrf_token %}
+
+            {% if unpaid_invoices %}
+            <div>
+                <label class="block text-[10px] font-black uppercase tracking-widest mb-2" style="color: #D4AF37;">
+                    Select Unpaid Invoice *
+                </label>
+                <select name="invoice_id" id="paymentInvoiceSelect" required onchange="syncInvoiceDetails()"
+                        class="w-full rounded-xl px-4 py-3 text-sm font-bold text-white focus:outline-none"
+                        style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(212, 175, 55, 0.35);">
+                    <option value="" style="background: #001630; color: #ffffff;">-- Choose Client & Invoice --</option>
+                    {% for inv in unpaid_invoices %}
+                    <option value="{{ inv.id }}"
+                            data-currency="{{ inv.currency|default:'GHS' }}"
+                            data-total="{{ inv.grand_total|floatformat:2 }}"
+                            data-paid="{{ inv.total_paid|floatformat:2 }}"
+                            data-balance="{{ inv.balance_due|floatformat:2 }}"
+                            data-student="{{ inv.student.full_name|default:'Client' }}"
+                            style="background: #001630; color: #ffffff;">
+                        #{{ inv.invoice_number }} — {{ inv.student.full_name|default:"Client" }} (Due: {{ inv.currency }} {{ inv.balance_due|floatformat:2 }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Live Invoice Summary Strip -->
+            <div id="invoiceBalanceCard" class="hidden rounded-2xl p-4"
+                 style="background: rgba(212, 175, 55, 0.08); border: 1px solid rgba(212, 175, 55, 0.3);">
+                <div class="grid grid-cols-3 gap-3 text-center">
+                    <div>
+                        <span class="block text-[9px] font-black uppercase tracking-wider" style="color: rgba(255,255,255,0.6);">Total Billed</span>
+                        <span id="summaryTotalBilled" class="text-xs font-black text-white"></span>
+                    </div>
+                    <div>
+                        <span class="block text-[9px] font-black uppercase tracking-wider" style="color: rgba(255,255,255,0.6);">Already Paid</span>
+                        <span id="summaryAlreadyPaid" class="text-xs font-black text-emerald-400"></span>
+                    </div>
+                    <div>
+                        <span class="block text-[9px] font-black uppercase tracking-wider" style="color: #D4AF37;">Balance Due</span>
+                        <span id="summaryBalanceDue" class="text-xs font-black" style="color: #D4AF37;"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-[10px] font-black uppercase tracking-widest" style="color: #D4AF37;">
+                            Amount Paid (<span id="paymentCurrencyBadge">GHS</span>) *
+                        </label>
+                        <button type="button" id="payFullBalanceBtn" onclick="fillFullBalance()"
+                                class="hidden text-[10px] font-black uppercase tracking-wider underline"
+                                style="color: #10b981;">
+                            Full Balance
+                        </button>
+                    </div>
+                    <input type="number" name="amount" id="paymentAmountInput" step="0.01" min="0.01" required
+                           placeholder="0.00"
+                           class="w-full rounded-xl px-4 py-3 text-sm font-black text-white focus:outline-none"
+                           style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(212, 175, 55, 0.35);">
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest mb-2" style="color: #D4AF37;">
+                        Payment Date *
+                    </label>
+                    <input type="date" name="date" value="{{ today_date }}" required
+                           class="w-full rounded-xl px-4 py-3 text-sm font-bold text-white focus:outline-none"
+                           style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(212, 175, 55, 0.35); color-scheme: dark;">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest mb-2" style="color: #D4AF37;">
+                        Payment Method *
+                    </label>
+                    <select name="method" required
+                            class="w-full rounded-xl px-4 py-3 text-sm font-bold text-white focus:outline-none"
+                            style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(212, 175, 55, 0.35);">
+                        <option value="momo" style="background: #001630; color: #ffffff;">Mobile Money (MoMo)</option>
+                        <option value="card" style="background: #001630; color: #ffffff;">Card (Visa / Mastercard)</option>
+                        <option value="bank" style="background: #001630; color: #ffffff;">Bank Transfer</option>
+                        <option value="cash" style="background: #001630; color: #ffffff;">Cash</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest mb-2" style="color: #D4AF37;">
+                        Reference (Optional)
+                    </label>
+                    <input type="text" name="reference"
+                           placeholder="Auto-generates REF-XXXXXX"
+                           class="w-full rounded-xl px-4 py-3 text-sm font-bold text-white focus:outline-none"
+                           style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(212, 175, 55, 0.35);">
+                </div>
+            </div>
+
+            <div class="rounded-xl p-3.5"
+                 style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1);">
+                <div class="flex items-center justify-between">
+                    <label for="sendReceiptPdfCheck" id="sendReceiptPdfLabel" class="text-xs font-bold text-white cursor-pointer mb-0 flex items-center gap-2">
+                        <i class="fas fa-envelope-open-text" style="color: #D4AF37;"></i>
+                        <span>Email Official Receipt PDF upon full clearance</span>
+                    </label>
+                    <input type="checkbox" name="send_receipt_pdf" id="sendReceiptPdfCheck"
+                           {% if config.auto_send_email_receipts %}checked{% endif %}
+                           class="h-4 w-4 accent-amber-400 cursor-pointer">
+                </div>
+                <p id="partialReceiptLockHint" class="hidden text-[11px] font-semibold mb-0 mt-2" style="color: #fbbf24;">
+                    <i class="fas fa-lock mr-1"></i>Partial payment: installment will be logged in history, while the Official Receipt stays locked until the balance reaches 0.00.
+                </p>
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-3">
+                <button type="button" onclick="closePaymentModal()"
+                        class="px-5 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all"
+                        style="background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.8);">
+                    Cancel
+                </button>
+                <button type="submit"
+                        class="px-6 py-3 rounded-xl font-black text-[11px] uppercase tracking-widest transition-all hover:brightness-110 flex items-center gap-2"
+                        style="background: linear-gradient(135deg, #e5be46 0%, #D4AF37 100%); color: #001630; box-shadow: 0 8px 20px rgba(212, 175, 55, 0.35);">
+                    <i class="fas fa-check-circle"></i> <span id="recordPaymentSubmitText">Save &amp; Issue Official Receipt</span>
+                </button>
+            </div>
+            {% else %}
+            <div class="py-8 text-center">
+                <div class="h-14 w-14 rounded-2xl mx-auto mb-3 flex items-center justify-center"
+                     style="background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35); color: #10b981;">
+                    <i class="fas fa-check-double text-xl"></i>
+                </div>
+                <h4 class="text-base font-black text-white uppercase mb-1">All Invoices Settled</h4>
+                <p class="text-xs mb-4" style="color: rgba(255, 255, 255, 0.68);">
+                    There are no unpaid invoices with a remaining balance right now. Create a new invoice first to record a payment.
+                </p>
+                <a href="{% url 'create_invoice' %}"
+                   class="px-5 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest inline-flex items-center gap-2 text-decoration-none"
+                   style="background: linear-gradient(135deg, #e5be46 0%, #D4AF37 100%); color: #001630;">
+                    <i class="fas fa-plus"></i> Create Invoice
+                </a>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<script>
+    let currentSelectedBalance = 0;
+
+    function togglePaymentBodyLock(lock) {
+        if (lock) {
+            document.documentElement.classList.add('lock-scroll');
+            document.body.classList.add('lock-scroll');
+        } else {
+            document.documentElement.classList.remove('lock-scroll');
+            document.body.classList.remove('lock-scroll');
+        }
+    }
+
+    function openPaymentModal() {
+        const modal = document.getElementById('recordPaymentModal');
+        if (modal.parentElement !== document.body) {
+            document.body.appendChild(modal);
+        }
+        modal.classList.add('is-open');
+        togglePaymentBodyLock(true);
+    }
+
+    function closePaymentModal() {
+        const modal = document.getElementById('recordPaymentModal');
+        modal.classList.remove('is-open');
+        togglePaymentBodyLock(false);
+    }
+
+    function syncInvoiceDetails() {
+        const select = document.getElementById('paymentInvoiceSelect');
+        const opt = select.options[select.selectedIndex];
+        const card = document.getElementById('invoiceBalanceCard');
+        const amountInput = document.getElementById('paymentAmountInput');
+        const fullBtn = document.getElementById('payFullBalanceBtn');
+
+        if (!opt || !opt.value) {
+            card.classList.add('hidden');
+            fullBtn.classList.add('hidden');
+            document.getElementById('paymentCurrencyBadge').innerText = 'GHS';
+            amountInput.value = '';
+            amountInput.removeAttribute('max');
+            currentSelectedBalance = 0;
+            return;
+        }
+
+        const curr = opt.dataset.currency || 'GHS';
+        const total = opt.dataset.total || '0.00';
+        const paid = opt.dataset.paid || '0.00';
+        const balance = opt.dataset.balance || '0.00';
+
+        currentSelectedBalance = parseFloat(balance) || 0;
+        document.getElementById('paymentCurrencyBadge').innerText = curr;
+        document.getElementById('summaryTotalBilled').innerText = `${curr} ${total}`;
+        document.getElementById('summaryAlreadyPaid').innerText = `${curr} ${paid}`;
+        document.getElementById('summaryBalanceDue').innerText = `${curr} ${balance}`;
+
+        amountInput.value = balance;
+        amountInput.setAttribute('max', balance);
+        card.classList.remove('hidden');
+        fullBtn.classList.remove('hidden');
+        updateReceiptClearanceGuard();
+    }
+
+    const DEFAULT_AUTO_RECEIPT = {% if config.auto_send_email_receipts %}true{% else %}false{% endif %};
+
+    function updateReceiptClearanceGuard() {
+        const amountInput = document.getElementById('paymentAmountInput');
+        const check = document.getElementById('sendReceiptPdfCheck');
+        const label = document.getElementById('sendReceiptPdfLabel');
+        const hint = document.getElementById('partialReceiptLockHint');
+        const submitText = document.getElementById('recordPaymentSubmitText');
+        if (!amountInput || !check) return;
+
+        const typed = parseFloat(amountInput.value) || 0;
+        const clearsInvoice = currentSelectedBalance > 0 && (typed >= (currentSelectedBalance - 0.005));
+
+        if (clearsInvoice) {
+            check.disabled = false;
+            if (check.dataset.wasLocked === '1') {
+                check.checked = DEFAULT_AUTO_RECEIPT;
+                check.dataset.wasLocked = '0';
+            }
+            if (label) label.style.opacity = '1';
+            if (hint) hint.classList.add('hidden');
+            if (submitText) submitText.textContent = 'Save & Issue Official Receipt';
+        } else {
+            check.checked = false;
+            check.disabled = true;
+            check.dataset.wasLocked = '1';
+            if (label) label.style.opacity = '0.55';
+            if (hint && typed > 0 && currentSelectedBalance > 0) {
+                hint.classList.remove('hidden');
+            } else if (hint) {
+                hint.classList.add('hidden');
+            }
+            if (submitText) submitText.textContent = typed > 0 ? 'Log Installment Payment' : 'Save Payment';
+        }
+    }
+
+    document.getElementById('paymentAmountInput')?.addEventListener('input', updateReceiptClearanceGuard);
+
+    function fillFullBalance() {
+        if (currentSelectedBalance > 0) {
+            document.getElementById('paymentAmountInput').value = currentSelectedBalance.toFixed(2);
+            updateReceiptClearanceGuard();
+        }
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const modal = document.getElementById('recordPaymentModal');
+            if (modal && modal.classList.contains('is-open')) {
+                closePaymentModal();
+            }
+        }
+    });
+
+    // Auto-open & pre-select the invoice when redirected from Create Invoice, Dashboard, or Reports
+    const PRESELECT_INVOICE_ID = "{{ preselect_invoice_id|default:''|escapejs }}";
+    function autoLaunchPreselectedInvoice() {
+        if (!PRESELECT_INVOICE_ID) return;
+        const select = document.getElementById('paymentInvoiceSelect');
+        if (select) {
+            const matchOpt = Array.from(select.options).find(o => o.value === PRESELECT_INVOICE_ID);
+            if (matchOpt) {
+                select.value = PRESELECT_INVOICE_ID;
+                syncInvoiceDetails();
+                openPaymentModal();
+                const amountInput = document.getElementById('paymentAmountInput');
+                if (amountInput) {
+                    setTimeout(() => {
+                        amountInput.focus();
+                        amountInput.select();
+                    }, 80);
+                }
+            }
+        }
+        if (window.history && window.history.replaceState) {
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete('open_invoice');
+            window.history.replaceState({}, document.title, cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', autoLaunchPreselectedInvoice);
+    } else {
+        autoLaunchPreselectedInvoice();
+    }
+</script>
 {% endblock %}

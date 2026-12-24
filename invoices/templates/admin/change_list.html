@@ -7,6 +7,12 @@
   {% if cl.formset %}
     <link rel="stylesheet" type="text/css" href="{% static 'admin/css/forms.css' %}">
   {% endif %}
+  {{ media.css }}
+{% endblock %}
+
+{% block extrahead %}
+  {{ block.super }}
+  {{ media.js }}
 {% endblock %}
 
 {% block content %}
@@ -43,18 +49,18 @@
                     <div class="flex-1">
                         {% block search %}{% search_form cl %}{% endblock %}
                     </div>
-                    
-                    {% if action_form and actions_on_top and cl.show_admin_actions %}
-                        <div class="flex items-center gap-2">
-                            {% admin_actions %}
-                        </div>
-                    {% endif %}
                 </div>
 
                 <form id="changelist-form" method="post"{% if cl.formset and cl.formset.is_multipart %} enctype="multipart/form-data"{% endif %} novalidate>
                     {% csrf_token %}
                     {% if cl.formset %}
                         <div>{{ cl.formset.management_form }}</div>
+                    {% endif %}
+
+                    {% if action_form and actions_on_top and cl.show_admin_actions %}
+                        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2">
+                            {% admin_actions %}
+                        </div>
                     {% endif %}
 
                     <div class="results overflow-x-auto">

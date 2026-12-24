@@ -1,0 +1,85 @@
+{% extends "two_factor/_base.html" %}
+
+{% block two_factor_content %}
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <a href="{% url 'settings_view' %}?tab=account" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold">
+        <i class="fas fa-arrow-left me-1"></i> Back to Settings
+    </a>
+    <span class="nb-2fa-kicker">
+        <i class="fas fa-user-shield"></i> Two-Factor Management
+    </span>
+</div>
+
+<div class="nb-2fa-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h4 class="nb-2fa-title mb-1">Two-Factor Authentication (2FA)</h4>
+            <p class="nb-2fa-sub mb-0">
+                Manage authenticator devices and emergency recovery codes for <strong>{{ user.username }}</strong>.
+            </p>
+        </div>
+        {% if default_device %}
+        <span class="badge rounded-pill px-3 py-2 fw-bold" style="background: rgba(16, 185, 129, 0.15); color: #059669; border: 1px solid rgba(16, 185, 129, 0.4); font-size: 0.72rem;">
+            <i class="fas fa-check-circle me-1"></i> Active &amp; Protected
+        </span>
+        {% else %}
+        <span class="badge rounded-pill px-3 py-2 fw-bold" style="background: rgba(245, 158, 11, 0.16); color: #B45309; border: 1px solid rgba(245, 158, 11, 0.4); font-size: 0.72rem;">
+            <i class="fas fa-exclamation-circle me-1"></i> Not Yet Enabled
+        </span>
+        {% endif %}
+    </div>
+
+    {% if default_device %}
+        <div class="nb-2fa-panel mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div class="fw-bold small">
+                    <i class="fas fa-mobile-alt text-warning me-1"></i> Primary Authenticator Device
+                </div>
+                <span class="badge rounded-pill bg-success bg-opacity-15 text-success border border-success border-opacity-25 px-3 py-1" style="font-size: 0.7rem;">
+                    TOTP Verified
+                </span>
+            </div>
+            <div class="small nb-2fa-sub">
+                App Type: <strong>Google Authenticator / Authy / TOTP (6-Digit)</strong>
+                &bull; Sign-ins and sensitive security actions require a live code from your phone.
+            </div>
+        </div>
+
+        <div class="nb-2fa-panel mb-4">
+            <div class="fw-bold small mb-1">
+                <i class="fas fa-key text-warning me-1"></i> Emergency Backup Tokens
+            </div>
+            <p class="nb-2fa-sub mb-2" style="font-size: 0.78rem;">
+                {% if backup_tokens %}
+                    You currently have <strong>{{ backup_tokens }}</strong> unused one-time backup code{{ backup_tokens|pluralize }} ready if your phone is unavailable.
+                {% else %}
+                    You have <strong>0</strong> backup codes remaining — generate a set of 10 one-time recovery codes now so you never get locked out if you lose your phone.
+                {% endif %}
+            </p>
+            <a href="{% url 'two_factor:backup_tokens' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" style="font-size: 0.76rem;">
+                <i class="fas fa-key me-1"></i> View / Generate Backup Codes
+            </a>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2">
+            <a href="{% url 'two_factor:disable' %}" class="btn btn-sm btn-outline-danger rounded-3 px-3 fw-bold" style="font-size: 0.8rem;">
+                <i class="fas fa-shield-halved me-1"></i> Disable 2FA
+            </a>
+            <a href="{% url 'settings_view' %}?tab=account" class="btn nb-2fa-btn-primary">
+                Done &amp; Return to Settings
+            </a>
+        </div>
+    {% else %}
+        <div class="nb-2fa-panel text-center py-4 mb-4">
+            <i class="fas fa-mobile-alt fa-2x text-warning mb-2"></i>
+            <h6 class="fw-bold mb-1">No Authenticator App Paired Yet</h6>
+            <p class="nb-2fa-sub mx-auto mb-3" style="max-width: 440px; font-size: 0.8rem;">
+                Scan a QR code with Google Authenticator, Authy, or Microsoft Authenticator to turn on 6-digit code protection for your account.
+            </p>
+            <a href="{% url 'two_factor:setup' %}" class="btn nb-2fa-btn-primary">
+                <i class="fas fa-qrcode me-2"></i>Set Up Authenticator App
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

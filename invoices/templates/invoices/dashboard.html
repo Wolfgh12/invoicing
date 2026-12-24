@@ -11,7 +11,7 @@
       extend: {
         colors: {
           navy: 'var(--color-navy)',
-          gold: '#D4AF37',
+          gold: 'var(--brand-secondary, #D4AF37)',
           'navy-deep': 'var(--color-navy-deep)',
         },
         borderRadius: {
@@ -24,394 +24,1876 @@
 </script>
 
 <style>
-    /* --- COLOR VARIABLE ENGINE --- */
+    /* --- NANABILL GOD-MODE DASHBOARD DESIGN SYSTEM (ZERO BOOTSTRAP) --- */
     :root {
-        --color-navy: #002147;
-        --color-navy-deep: #001630;
-        --bg-main-card: #ffffff;
-        --text-student: #002147;
+        --color-navy: var(--brand-primary-ink, #002147);
+        --color-navy-deep: color-mix(in srgb, var(--brand-primary, #002147) 75%, #000000);
+        --bg-main-card: rgba(255, 255, 255, 0.92);
+        --text-student: var(--brand-primary-ink, #002147);
+        --glass-border: rgba(15, 23, 42, 0.09);
+        --nbd-surface: #ffffff;
+        --nbd-surface-soft: #f8fafc;
+        --nbd-surface-hover: rgba(212, 175, 55, 0.055);
+        --nbd-ink: #0f172a;
+        --nbd-muted: #64748b;
+        --nbd-hairline: rgba(15, 23, 42, 0.08);
+        --nbd-gold: var(--brand-secondary, #D4AF37);
+        --nbd-navy: var(--brand-primary, #002147);
+        --nbd-shadow: 0 22px 50px -18px rgba(2, 12, 32, 0.14), 0 4px 14px -4px rgba(2, 12, 32, 0.05);
     }
 
     [data-bs-theme="dark"] {
-        --color-navy: #D4AF37; 
+        --color-navy: var(--brand-secondary-dark-ink, #F3D478);
         --color-navy-deep: #000b18;
-        --bg-main-card: #001630;
-        --text-student: #ffffff;
+        --bg-main-card: rgba(9, 17, 34, 0.78);
+        --text-student: #f8fafc;
+        --glass-border: rgba(212, 175, 55, 0.22);
+        --nbd-surface: rgba(11, 20, 38, 0.86);
+        --nbd-surface-soft: rgba(16, 28, 52, 0.76);
+        --nbd-surface-hover: rgba(212, 175, 55, 0.09);
+        --nbd-ink: #f8fafc;
+        --nbd-muted: #94a3b8;
+        --nbd-hairline: rgba(148, 163, 184, 0.15);
+        --nbd-shadow: 0 28px 65px -16px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(212, 175, 55, 0.14);
     }
 
-    /* Fixed: Removed the !important overflow-y: auto which was blocking the lock */
+    html { scroll-behavior: smooth; }
     html, body { height: auto; }
-    
-    .main-dashboard-card { background-color: var(--bg-main-card) !important; }
 
-    .student-name-text { color: var(--text-student) !important; }
-    [data-bs-theme="dark"] .text-gray-400 { color: rgba(212, 175, 55, 0.6) !important; }
-
-    .search-input {
-        width: 100% !important;
-        padding: 1.25rem 1rem 1.25rem 3.5rem !important;
-        background-color: #fcfdfe !important;
-        border: 2px solid #f1f3f5 !important;
-        border-radius: 16px 0 0 16px !important;
-        color: #002147 !important;
-        font-weight: 600 !important;
-    }
-    [data-bs-theme="dark"] .search-input {
-        background-color: #000b18 !important;
-        border-color: rgba(212, 175, 55, 0.3) !important;
-        color: white !important;
+    .nbd-shell {
+        max-width: 1380px;
+        margin: 0 auto;
+        padding: 0.75rem 0.5rem 5rem;
+        animation: nbdSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    .search-btn {
-        padding: 0 1.5rem !important;
-        background-color: #D4AF37 !important;
-        color: #002147 !important;
-        font-weight: 800 !important;
-        border-radius: 0 16px 16px 0 !important;
-        border: 2px solid #D4AF37 !important;
-    }
-
-    .animate-page-in { animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-    @keyframes slideUp {
-        from { opacity: 0; transform: translateY(30px); }
+    @keyframes nbdSlideUp {
+        from { opacity: 0; transform: translateY(18px); }
         to { opacity: 1; transform: translateY(0); }
     }
 
-    .message-container { transition: opacity 0.5s ease, transform 0.5s ease; }
-    .message-fade-out { opacity: 0; transform: translateY(-20px); }
-
-    /* Sophisticated Card Hover */
-    .currency-pill {
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        border: 1px solid rgba(212, 175, 55, 0.1);
-    }
-    .currency-pill:hover {
-        transform: translateY(-2px);
-        border-color: #D4AF37;
-        box-shadow: 0 10px 20px -5px rgba(212, 175, 55, 0.2);
+    .vault-highlight-pulse {
+        box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.65), 0 20px 45px rgba(212, 175, 55, 0.25) !important;
+        transition: box-shadow 0.5s ease;
     }
 
-    /* --- NEW: GLOWING ACTIVITY CARD --- */
-    .activity-card {
+    .glass-panel {
+        background-color: var(--bg-main-card) !important;
+        backdrop-filter: blur(22px);
+        -webkit-backdrop-filter: blur(22px);
+        border: 1px solid var(--glass-border);
+        box-shadow: var(--nbd-shadow);
+    }
+
+    /* --- EXECUTIVE COMMAND HERO BANNER --- */
+    .nbd-hero {
         position: relative;
-        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         overflow: hidden;
+        border-radius: 26px;
+        padding: 1.65rem 1.85rem;
+        background: linear-gradient(135deg, #06152c 0%, #0b2447 52%, #030b1a 100%);
+        border: 1.5px solid rgba(212, 175, 55, 0.45);
+        box-shadow: 0 24px 54px -14px rgba(2, 10, 26, 0.42);
+        color: #f8fafc;
+        margin-bottom: 1.35rem;
     }
-    .activity-card:hover {
-        transform: scale(1.02);
-        box-shadow: 0 20px 40px rgba(212, 175, 55, 0.15);
-        border-color: #D4AF37;
-    }
-    .activity-card::after {
+
+    .nbd-hero::before {
         content: "";
         position: absolute;
-        top: -50%; left: -50%;
-        width: 200%; height: 200%;
-        background: radial-gradient(circle, rgba(212,175,55,0.1) 0%, transparent 70%);
-        opacity: 0;
-        transition: opacity 0.4s;
+        top: -90px;
+        right: -70px;
+        width: 340px;
+        height: 340px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(212, 175, 55, 0.22) 0%, transparent 68%);
         pointer-events: none;
     }
-    .activity-card:hover::after { opacity: 1; }
 
-    /* Helper class for the scroll lock */
-    .lock-scroll {
+    .nbd-hero-row {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.25rem;
+    }
+
+    .nbd-brand-lockup {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        min-width: 0;
+    }
+
+    .nbd-brand-crest {
+        width: 64px;
+        height: 64px;
+        min-width: 64px;
+        border-radius: 18px;
+        padding: 4px;
+        background: rgba(255, 255, 255, 0.96);
+        border: 2px solid rgba(212, 175, 55, 0.72);
+        box-shadow: 0 12px 26px rgba(0, 0, 0, 0.32);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        overflow: hidden;
+    }
+
+    .nbd-brand-crest img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        border-radius: 12px;
+    }
+
+    .nbd-hero-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 3px 11px;
+        border-radius: 999px;
+        background: rgba(212, 175, 55, 0.16);
+        border: 1px solid rgba(212, 175, 55, 0.45);
+        color: #fef08a;
+        font-size: 0.66rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+    }
+
+    .nbd-live-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #34d399;
+        box-shadow: 0 0 10px #34d399;
+        flex-shrink: 0;
+    }
+
+    .nbd-hero-title {
+        margin: 0;
+        font-size: clamp(1.3rem, 2.4vw, 1.75rem);
+        font-weight: 900;
+        letter-spacing: -0.025em;
+        color: #ffffff;
+        line-height: 1.15;
+    }
+
+    .nbd-hero-title span {
+        color: #f3d478;
+    }
+
+    .nbd-hero-sub {
+        margin: 4px 0 0;
+        font-size: 0.78rem;
+        color: #cbd5e1;
+        font-weight: 500;
+    }
+
+    .nbd-hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .nbd-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0.72rem 1.2rem;
+        border-radius: 13px;
+        font-size: 0.76rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        text-decoration: none !important;
+        border: 1.5px solid transparent;
+        cursor: pointer;
+        transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+        white-space: nowrap;
+    }
+
+    .nbd-btn:hover {
+        transform: translateY(-2px);
+        filter: brightness(1.06);
+    }
+
+    .nbd-btn-gold {
+        background: linear-gradient(135deg, #f7e29c 0%, #d4af37 100%);
+        color: #041024 !important;
+        border-color: #f7e29c;
+        box-shadow: 0 10px 24px rgba(212, 175, 55, 0.34);
+    }
+
+    .nbd-btn-ghost-dark {
+        background: rgba(255, 255, 255, 0.08);
+        color: #f8fafc !important;
+        border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .nbd-btn-danger {
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        color: #ffffff !important;
+        border-color: rgba(254, 202, 202, 0.45);
+        box-shadow: 0 10px 24px rgba(220, 38, 38, 0.34);
+    }
+
+    /* --- EXECUTIVE MULTI-CURRENCY KPI DECK --- */
+    .nbd-kpi-deck {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 1.35rem;
+    }
+
+    @media (max-width: 1100px) {
+        .nbd-kpi-deck { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+        .nbd-kpi-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .nbd-kpi-card {
+        position: relative;
+        text-align: left;
+        background: var(--nbd-surface);
+        border: 1px solid var(--glass-border);
+        border-radius: 18px;
+        padding: 1rem 1.15rem;
+        box-shadow: 0 10px 26px -14px rgba(2, 12, 32, 0.14);
+        transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+        cursor: pointer;
+        width: 100%;
+    }
+
+    .nbd-kpi-card:hover {
+        transform: translateY(-3px);
+        border-color: rgba(212, 175, 55, 0.72);
+        box-shadow: 0 16px 34px -14px rgba(212, 175, 55, 0.32);
+    }
+
+    .nbd-kpi-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 8px;
+    }
+
+    .nbd-kpi-code {
+        font-size: 0.68rem;
+        font-weight: 900;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--nbd-muted);
+    }
+
+    .nbd-kpi-tag {
+        font-size: 0.6rem;
+        font-weight: 800;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(16, 185, 129, 0.12);
+        color: #059669;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    [data-bs-theme="dark"] .nbd-kpi-tag {
+        color: #34d399;
+    }
+
+    .nbd-kpi-val {
+        font-size: 1.32rem;
+        font-weight: 900;
+        letter-spacing: -0.025em;
+        color: var(--nbd-ink);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.15;
+    }
+
+    .nbd-kpi-foot {
+        margin-top: 6px;
+        font-size: 0.67rem;
+        font-weight: 600;
+        color: var(--nbd-muted);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .nbd-kpi-pending {
+        background: linear-gradient(145deg, #be123c 0%, #881337 100%);
+        border: 1px solid rgba(251, 113, 133, 0.55);
+        color: #ffffff;
+        cursor: default;
+        box-shadow: 0 14px 32px -12px rgba(190, 18, 60, 0.45);
+    }
+
+    .nbd-kpi-pending:hover {
+        transform: none;
+        border-color: rgba(251, 113, 133, 0.55);
+        box-shadow: 0 14px 32px -12px rgba(190, 18, 60, 0.45);
+    }
+
+    /* --- LIVE SYSTEM RADAR STRIP --- */
+    .nbd-radar-strip {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem 1.35rem;
+        border-radius: 18px;
+        background: var(--nbd-surface);
+        border: 1px solid var(--glass-border);
+        box-shadow: 0 10px 26px -14px rgba(2, 12, 32, 0.12);
+        text-decoration: none !important;
+        margin-bottom: 1.35rem;
+        transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .nbd-radar-strip:hover {
+        border-color: rgba(212, 175, 55, 0.65);
+        transform: translateY(-2px);
+        box-shadow: 0 16px 34px -14px rgba(212, 175, 55, 0.24);
+    }
+
+    .radar-pulse {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 2px solid #D4AF37;
+        opacity: 0;
+        animation: radarPulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes radarPulse {
+        0% { transform: scale(0.8); opacity: 0.8; }
+        100% { transform: scale(2.2); opacity: 0; }
+    }
+
+    /* --- MAIN INVOICE VAULT CARD --- */
+    .nbd-vault-card {
+        background: var(--nbd-surface);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        box-shadow: var(--nbd-shadow);
+        overflow: hidden;
+    }
+
+    .nbd-vault-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 1.2rem 1.4rem;
+        background: var(--nbd-surface-soft);
+        border-bottom: 1px solid var(--nbd-hairline);
+    }
+
+    .nbd-search-form {
+        display: flex;
+        align-items: stretch;
+        flex: 1 1 340px;
+        max-width: 560px;
+        background: var(--nbd-surface);
+        border: 1.5px solid var(--glass-border);
+        border-radius: 14px;
+        overflow: hidden;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .nbd-search-form:focus-within {
+        border-color: #d4af37;
+        box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.16);
+    }
+
+    .nbd-search-input {
+        flex: 1;
+        min-width: 0;
+        border: none;
+        outline: none;
+        background: transparent;
+        color: var(--nbd-ink);
+        font-size: 0.86rem;
+        font-weight: 600;
+        padding: 0.72rem 0.75rem 0.72rem 0.25rem;
+    }
+
+    .nbd-search-input::placeholder {
+        color: var(--nbd-muted);
+        font-weight: 500;
+    }
+
+    .nbd-search-btn {
+        border: none;
+        background: linear-gradient(135deg, #f3d478 0%, #d4af37 100%);
+        color: #041024;
+        font-size: 0.72rem;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 0 1.2rem;
+        cursor: pointer;
+        transition: filter 0.18s ease;
+        white-space: nowrap;
+    }
+
+    .nbd-search-btn:hover {
+        filter: brightness(1.06);
+    }
+
+    /* --- PRECISION-ENGINEERED SOVEREIGN INVOICE TABLE --- */
+    .nbd-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .nbd-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 920px;
+    }
+
+    .nbd-table thead th {
+        padding: 0.9rem 0.85rem;
+        font-size: 0.66rem;
+        font-weight: 900;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--nbd-muted);
+        background: var(--nbd-surface-soft);
+        border-bottom: 1px solid var(--nbd-hairline);
+        white-space: nowrap;
+        text-align: left;
+    }
+
+    .nbd-table tbody td {
+        padding: 1rem 0.85rem;
+        border-bottom: 1px solid var(--nbd-hairline);
+        vertical-align: middle;
+        color: var(--nbd-ink);
+        transition: background-color 0.16s ease;
+    }
+
+    .nbd-table tbody tr:hover td {
+        background-color: var(--nbd-surface-hover);
+    }
+
+    .nbd-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .nbd-ref-code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.82rem;
+        font-weight: 800;
+        color: var(--nbd-ink);
+        white-space: nowrap;
+        letter-spacing: -0.01em;
+    }
+
+    .nbd-branch-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 4px;
+        padding: 2px 7px;
+        border-radius: 6px;
+        font-size: 0.62rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        background: rgba(212, 175, 55, 0.14);
+        color: #b45309;
+        border: 1px solid rgba(212, 175, 55, 0.38);
+        white-space: nowrap;
+    }
+
+    [data-bs-theme="dark"] .nbd-branch-chip {
+        color: #f7e29c;
+    }
+
+    /* Clean Multi-Word Type Pill (Never Splits Into Broken Ragged Fragments) */
+    .nbd-type-pill {
+        display: inline-flex;
+        align-items: center;
+        max-width: 155px;
+        padding: 5px 10px;
+        border-radius: 9px;
+        background: rgba(0, 33, 71, 0.06);
+        border: 1px solid rgba(0, 33, 71, 0.12);
+        color: var(--brand-primary-ink, #002147);
+        font-size: 0.66rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        line-height: 1.3;
+        white-space: normal;
+        word-break: break-word;
+    }
+
+    [data-bs-theme="dark"] .nbd-type-pill {
+        background: rgba(212, 175, 55, 0.12);
+        border-color: rgba(212, 175, 55, 0.28);
+        color: #f7e29c;
+    }
+
+    /* Bulletproof Client Identity Cell (Avatar Can NEVER Squish Into an Oval) */
+    .nbd-client-cell {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 190px;
+        max-width: 260px;
+    }
+
+    .nbd-avatar {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        min-height: 40px;
+        flex: 0 0 40px;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.92rem;
+        font-weight: 900;
+        overflow: hidden;
+        background: linear-gradient(135deg, var(--brand-primary, #002147) 0%, #051630 100%) !important;
+        color: var(--brand-primary-text, #ffffff) !important;
+        border: 1.5px solid rgba(212, 175, 55, 0.65) !important;
+        box-shadow: 0 6px 14px rgba(0, 21, 46, 0.16);
+    }
+
+    .nbd-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .nbd-client-meta {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .nbd-client-name {
+        margin: 0;
+        font-size: 0.86rem;
+        font-weight: 800;
+        color: var(--text-student);
+        line-height: 1.3;
+        word-break: break-word;
+    }
+
+    .nbd-client-id {
+        margin: 2px 0 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.68rem;
+        font-weight: 700;
+        color: var(--nbd-muted);
+    }
+
+    /* Tabular Money Cell */
+    .nbd-money-cell {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .nbd-money-total {
+        margin: 0;
+        font-size: 0.88rem;
+        font-weight: 900;
+        color: var(--nbd-ink);
+    }
+
+    .nbd-money-fx {
+        margin: 1px 0 0;
+        font-size: 0.69rem;
+        font-weight: 700;
+        color: var(--nbd-muted);
+    }
+
+    .nbd-money-split {
+        margin-top: 5px;
+        padding-top: 5px;
+        border-top: 1px dashed var(--nbd-hairline);
+        font-size: 0.69rem;
+        font-weight: 700;
+        line-height: 1.45;
+    }
+
+    /* Crisp Status Badges */
+    .nbd-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        font-size: 0.66rem;
+        font-weight: 900;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .nbd-status-paid {
+        background: rgba(16, 185, 129, 0.12);
+        color: #059669;
+        border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    [data-bs-theme="dark"] .nbd-status-paid { color: #34d399; }
+
+    .nbd-status-partial {
+        background: rgba(245, 158, 11, 0.14);
+        color: #b45309;
+        border: 1px solid rgba(217, 119, 6, 0.4);
+    }
+    [data-bs-theme="dark"] .nbd-status-partial { color: #fbbf24; }
+
+    .nbd-status-unpaid {
+        background: rgba(244, 63, 94, 0.11);
+        color: #e11d48;
+        border: 1px solid rgba(244, 63, 94, 0.34);
+    }
+    [data-bs-theme="dark"] .nbd-status-unpaid { color: #fb7185; }
+
+    /* Compact Single-Row Action Deck (All 5 Buttons Always Visible) */
+    .nbd-actions {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+        white-space: nowrap;
+    }
+
+    .nbd-act-btn {
+        width: 33px;
+        height: 33px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.82rem;
+        background: var(--nbd-surface-soft);
+        border: 1px solid var(--nbd-hairline);
+        cursor: pointer;
+        text-decoration: none !important;
+        transition: transform 0.16s ease, background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .nbd-act-btn:hover {
+        transform: translateY(-2px);
+    }
+
+    .nbd-act-pdf { color: #b88917; border-color: rgba(212, 175, 55, 0.36); }
+    [data-bs-theme="dark"] .nbd-act-pdf { color: #f3d478; }
+    .nbd-act-pdf:hover { background: #d4af37; color: #041024 !important; border-color: #d4af37; }
+
+    .nbd-act-edit { color: #002147; }
+    [data-bs-theme="dark"] .nbd-act-edit { color: #38bdf8; }
+    .nbd-act-edit:hover { background: #002147; color: #ffffff !important; border-color: #002147; }
+
+    .nbd-act-mail { color: #0284c7; border-color: rgba(14, 165, 233, 0.32); }
+    [data-bs-theme="dark"] .nbd-act-mail { color: #38bdf8; }
+    .nbd-act-mail:hover { background: #0284c7; color: #ffffff !important; border-color: #0284c7; }
+
+    .nbd-act-wa { color: #059669; border-color: rgba(16, 185, 129, 0.34); }
+    [data-bs-theme="dark"] .nbd-act-wa { color: #34d399; }
+    .nbd-act-wa:hover { background: #10b981; color: #ffffff !important; border-color: #10b981; }
+
+    .nbd-act-del { color: #e11d48; border-color: rgba(244, 63, 94, 0.3); }
+    [data-bs-theme="dark"] .nbd-act-del { color: #fb7185; }
+    .nbd-act-del:hover { background: #e11d48; color: #ffffff !important; border-color: #e11d48; }
+
+    .nbd-act-locked {
+        color: var(--nbd-muted);
+        opacity: 0.52;
+        cursor: not-allowed;
+    }
+    .nbd-act-locked:hover { transform: none; }
+
+    /* --- EXECUTIVE MOBILE OPTIMIZATION (<= 768px, ZERO BOOTSTRAP) --- */
+    @media (max-width: 768px) {
+        .nbd-shell {
+            padding: 0.5rem 0.25rem 6.5rem;
+        }
+        .nbd-hero {
+            padding: 1.2rem 1.05rem;
+            border-radius: 20px;
+            margin-bottom: 1rem;
+        }
+        .nbd-hero-row {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 1rem;
+        }
+        .nbd-brand-lockup {
+            align-items: flex-start;
+            gap: 0.85rem;
+        }
+        .nbd-brand-crest {
+            width: 48px;
+            height: 48px;
+            min-width: 48px;
+            border-radius: 14px;
+            padding: 3px;
+        }
+        .nbd-hero-kicker {
+            font-size: 0.58rem;
+            letter-spacing: 0.08em;
+            padding: 3px 9px;
+            line-height: 1.3;
+        }
+        .nbd-hero-title {
+            font-size: 1.22rem;
+            line-height: 1.18;
+        }
+        .nbd-hero-sub {
+            font-size: 0.72rem;
+            line-height: 1.45;
+        }
+        .nbd-hero-actions {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .nbd-hero-actions #bulkDeleteBtn {
+            grid-column: 1 / -1;
+        }
+        .nbd-btn {
+            width: 100%;
+            padding: 0.72rem 0.65rem;
+            font-size: 0.68rem;
+            letter-spacing: 0.03em;
+            border-radius: 11px;
+        }
+        .nbd-kpi-deck {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 1rem;
+        }
+        .nbd-kpi-card {
+            padding: 0.85rem;
+            border-radius: 15px;
+        }
+        .nbd-kpi-val {
+            font-size: 1.05rem;
+        }
+        .nbd-kpi-pending {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .nbd-kpi-pending .nbd-kpi-top {
+            margin-bottom: 0;
+        }
+        .nbd-kpi-pending .nbd-kpi-foot {
+            margin-top: 0;
+        }
+        .nbd-radar-strip {
+            padding: 0.9rem 1rem;
+            border-radius: 15px;
+            margin-bottom: 1rem;
+        }
+        .nbd-vault-card {
+            border-radius: 18px;
+        }
+        .nbd-vault-toolbar {
+            padding: 0.95rem 1rem;
+            gap: 10px;
+        }
+        .nbd-search-form {
+            flex: 1 1 100%;
+            max-width: 100%;
+            border-radius: 12px;
+        }
+        .nbd-search-input {
+            font-size: 16px; /* Prevents iOS auto-zoom */
+            padding: 0.65rem 0.5rem 0.65rem 0.2rem;
+        }
+        .nbd-search-btn {
+            padding: 0 0.95rem;
+            font-size: 0.68rem;
+        }
+        .nbd-bulk-bar {
+            padding: 0.75rem 1rem;
+        }
+        /* Transform wide table into crisp zero-overflow mobile cards */
+        .nbd-table-wrap {
+            overflow-x: visible;
+        }
+        .nbd-table,
+        .nbd-table tbody {
+            display: block;
+            width: 100%;
+            min-width: 0 !important;
+        }
+        .nbd-table thead {
+            display: none;
+        }
+        .nbd-table tbody tr {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 0.85rem;
+            padding: 1rem;
+            border-radius: 16px;
+            background: var(--nbd-surface);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 22px -12px rgba(2, 12, 32, 0.14);
+        }
+        .nbd-table tbody tr:hover td {
+            background-color: transparent;
+        }
+        .nbd-table tbody td {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 0;
+            border-bottom: none;
+            width: 100%;
+            text-align: left !important;
+        }
+        .nbd-table tbody td::before {
+            content: attr(data-label);
+            font-size: 0.63rem;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--nbd-muted);
+            flex-shrink: 0;
+        }
+        .nbd-table tbody td.nbd-td-select::before,
+        .nbd-table tbody td.nbd-td-client::before,
+        .nbd-table tbody td.nbd-td-actions::before {
+            display: none;
+        }
+        .nbd-table tbody td.nbd-td-select {
+            justify-content: flex-start;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--nbd-hairline);
+        }
+        .nbd-table tbody td.nbd-td-client {
+            padding: 6px 0;
+            border-bottom: 1px dashed var(--nbd-hairline);
+        }
+        .nbd-client-cell {
+            min-width: 0;
+            max-width: 100%;
+            width: 100%;
+        }
+        .nbd-type-pill {
+            max-width: 68%;
+            white-space: normal;
+            word-break: normal;
+            overflow-wrap: break-word;
+            text-align: right;
+            line-height: 1.3;
+        }
+        .nbd-money-cell {
+            white-space: normal;
+            align-items: flex-start !important;
+            gap: 10px;
+        }
+        .nbd-money-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            text-align: right;
+            flex: 1;
+            min-width: 0;
+            max-width: 100%;
+            overflow-wrap: break-word;
+            word-break: break-word;
+        }
+        .nbd-money-total,
+        .nbd-money-fx,
+        .nbd-money-split {
+            text-align: right;
+            max-width: 100%;
+        }
+        .nbd-money-split {
+            width: 100%;
+        }
+        .nbd-table tbody td.nbd-td-actions {
+            padding-top: 8px;
+            border-top: 1px solid var(--nbd-hairline);
+        }
+        .nbd-actions {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+        .nbd-act-btn {
+            width: 100%;
+            height: 40px;
+            border-radius: 11px;
+        }
+        #pdfPreviewModal {
+            padding: 0.5rem;
+        }
+        #pdfPreviewModal .pdf-modal-card {
+            width: 100% !important;
+            height: 92vh !important;
+            border-radius: 18px !important;
+        }
+    }
+
+    /* --- ROCK-SOLID CHECKBOX, ROW SELECTION & BULK ACTION BAR --- */
+    .nbd-checkbox {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        accent-color: #d4af37;
+        vertical-align: middle;
+        border-radius: 5px;
+    }
+    .nbd-checkbox:disabled {
+        cursor: not-allowed;
+        opacity: 0.4;
+    }
+    .nbd-table tbody tr.nbd-row-selected td {
+        background-color: rgba(212, 175, 55, 0.12) !important;
+    }
+    [data-bs-theme="dark"] .nbd-table tbody tr.nbd-row-selected td {
+        background-color: rgba(212, 175, 55, 0.16) !important;
+    }
+
+    #bulkDeleteBtn {
+        display: none;
+    }
+    #bulkDeleteBtn.is-visible {
+        display: inline-flex !important;
+    }
+
+    .nbd-bulk-bar {
+        display: none;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 0.8rem 1.4rem;
+        background: linear-gradient(90deg, rgba(220, 38, 38, 0.12) 0%, rgba(212, 175, 55, 0.12) 100%);
+        border-bottom: 1px solid rgba(239, 68, 68, 0.35);
+    }
+    .nbd-bulk-bar.is-visible {
+        display: flex !important;
+    }
+    .nbd-bulk-count-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.8rem;
+        font-weight: 800;
+        color: var(--nbd-ink);
+    }
+    .nbd-bulk-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 26px;
+        height: 26px;
+        padding: 0 8px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        color: #ffffff;
+        font-size: 0.76rem;
+        font-weight: 900;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* --- PORTALED HIGH-Z MODALS (ABOVE SIDEBAR & FLOATING WIDGETS) --- */
+    .nbd-modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 99995;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+    }
+    .nbd-modal-overlay.is-open {
+        display: flex !important;
+    }
+    .nbd-modal-box {
+        animation: modalPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Guaranteed High-Contrast Utility Helpers (Kept for Branch Cards & Radar) */
+    html .dashboard-overview-icon-box,
+    html .dashboard-radar-icon-box {
+        background: var(--brand-primary, #002147) !important;
+        border: 2px solid var(--brand-secondary, #D4AF37) !important;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18) !important;
+    }
+    html .dashboard-overview-icon-box i,
+    html .dashboard-radar-icon-box i {
+        color: var(--brand-primary-text, #FFFFFF) !important;
+    }
+    html[data-bs-theme="light"] #content .dashboard-overview-title,
+    html:not([data-bs-theme="dark"]) #content .dashboard-overview-title {
+        color: var(--brand-primary-ink, #002147) !important;
+    }
+    html[data-bs-theme="dark"] #content .dashboard-overview-title {
+        color: #FFFFFF !important;
+    }
+    html[data-bs-theme="light"] #content .dashboard-overview-subtitle,
+    html:not([data-bs-theme="dark"]) #content .dashboard-overview-subtitle {
+        color: #475569 !important;
+    }
+    html[data-bs-theme="dark"] #content .dashboard-overview-subtitle {
+        color: #CBD5E1 !important;
+    }
+    html[data-bs-theme="light"] #content .dashboard-accent-ink,
+    html:not([data-bs-theme="dark"]) #content .dashboard-accent-ink {
+        color: var(--brand-secondary-ink, #8F6214) !important;
+    }
+    html[data-bs-theme="dark"] #content .dashboard-accent-ink {
+        color: #F3D478 !important;
+    }
+    html .dashboard-client-avatar {
+        background: var(--brand-primary, #002147) !important;
+        color: var(--brand-primary-text, #FFFFFF) !important;
+        border: 1.5px solid var(--brand-secondary, #D4AF37) !important;
+    }
+    [data-bs-theme="dark"] [data-branch-card] {
+        background: rgba(9, 17, 34, 0.72) !important;
+    }
+
+    /* --- FULL VIEWPORT SCROLL LOCK --- */
+    html.lock-scroll,
+    body.lock-scroll {
         overflow: hidden !important;
+        overscroll-behavior: none !important;
         touch-action: none;
+    }
+
+    /* --- CENTERED OBSIDIAN & GOLD PDF MODAL --- */
+    #pdfPreviewModal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 99999;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        margin: 0;
+    }
+    #pdfPreviewModal.is-open {
+        display: flex !important;
+    }
+
+    @keyframes modalPopIn {
+        from { opacity: 0; transform: scale(0.96) translateY(10px); }
+        to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .pdf-modal-card {
+        animation: modalPopIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes pdfSpin {
+        to { transform: rotate(360deg); }
+    }
+    .pdf-vault-spinner {
+        width: 44px;
+        height: 44px;
+        border: 3px solid rgba(212, 175, 55, 0.2);
+        border-top-color: #D4AF37;
+        border-radius: 50%;
+        animation: pdfSpin 0.85s linear infinite;
+    }
+
+    /* --- LIVE REAL-TIME PDF DOWNLOAD STOPWATCH OVERLAY --- */
+    .vault-export-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 100000;
+        background: rgba(0, 11, 24, 0.86);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 1.25rem;
+    }
+    .vault-export-overlay.is-open {
+        display: flex !important;
+    }
+    .vault-export-card {
+        width: 100%;
+        max-width: 400px;
+        background: linear-gradient(145deg, #001630 0%, #000b18 100%);
+        border: 1px solid rgba(212, 175, 55, 0.45);
+        border-radius: 24px;
+        padding: 2.25rem 1.75rem;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), 0 0 35px rgba(212, 175, 55, 0.18);
+        animation: modalPopIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .vault-ring-wrapper {
+        position: relative;
+        width: 96px;
+        height: 96px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+    }
+    .vault-spinner-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+    }
+    .vault-ring-track {
+        fill: none;
+        stroke: rgba(212, 175, 55, 0.15);
+        stroke-width: 5;
+    }
+    .vault-ring-progress {
+        fill: none;
+        stroke: #D4AF37;
+        stroke-width: 5;
+        stroke-linecap: round;
+        stroke-dasharray: 276;
+        stroke-dashoffset: 190;
+        animation: pdfSpin 1.15s linear infinite;
+        transform-origin: 50% 50%;
+    }
+    .vault-logo-circle {
+        width: 68px;
+        height: 68px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid rgba(212, 175, 55, 0.6);
+        box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+    }
+    .vault-export-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.65rem;
+        font-weight: 800;
+        letter-spacing: 2px;
+        color: #D4AF37;
+        background: rgba(212, 175, 55, 0.12);
+        border: 1px solid rgba(212, 175, 55, 0.3);
+        padding: 4px 12px;
+        border-radius: 999px;
+    }
+    .vault-export-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #D4AF37;
+        animation: vaultPulseDot 1s infinite alternate;
+    }
+    @keyframes vaultPulseDot {
+        from { opacity: 0.3; transform: scale(0.85); }
+        to { opacity: 1; transform: scale(1.2); }
+    }
+    .vault-timer-box {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(212, 175, 55, 0.25);
+        border-radius: 14px;
+        padding: 0.6rem 1.75rem;
+    }
+    .vault-timer-label {
+        font-size: 0.6rem;
+        font-weight: 800;
+        letter-spacing: 1.8px;
+        color: rgba(212, 175, 55, 0.75);
+    }
+    .vault-timer-value {
+        font-size: 1.85rem;
+        font-weight: 900;
+        font-variant-numeric: tabular-nums;
+        color: #D4AF37;
+        line-height: 1.2;
+        text-shadow: 0 0 15px rgba(212, 175, 55, 0.4);
+    }
+    .vault-timer-value.completed {
+        color: #10b981;
+        text-shadow: 0 0 15px rgba(16, 185, 129, 0.45);
+    }
+    .vault-shimmer-track {
+        width: 100%;
+        height: 5px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 999px;
+        overflow: hidden;
+    }
+    .vault-shimmer-bar {
+        width: 45%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, #D4AF37, #f5d77f, transparent);
+        border-radius: 999px;
+        animation: vaultShimmerSlide 1.2s ease-in-out infinite;
+    }
+    .vault-shimmer-bar.completed {
+        width: 100%;
+        animation: none;
+        background: #10b981;
+    }
+    @keyframes vaultShimmerSlide {
+        0% { transform: translateX(-120%); }
+        100% { transform: translateX(260%); }
     }
 </style>
 
-<div class="h-auto py-4 md:py-8 px-4 pb-24 animate-page-in transition-colors duration-500">
-    <div class="w-full max-w-6xl mx-auto">
-        
-        {% if messages %}
-            <div id="django-messages">
-                {% for message in messages %}
-                <div class="message-container mb-6 p-4 {% if 'clearance' in message.message|lower %}bg-rose-500{% else %}bg-emerald-500{% endif %} text-white rounded-xl font-bold text-[10px] uppercase tracking-widest shadow-lg flex items-center">
-                    <i class="fas {% if 'clearance' in message.message|lower %}fa-exclamation-triangle{% else %}fa-check-circle{% endif %} mr-3"></i> 
-                    {{ message }}
+<div class="nbd-shell relative z-10">
+
+    <!-- EXECUTIVE COMMAND HERO -->
+    <section class="nbd-hero preserve-colors">
+        <div class="nbd-hero-row">
+            <div class="nbd-brand-lockup">
+                <div class="nbd-brand-crest">
+                    <img src="{% if config.logo %}{{ config.logo.url }}{% else %}{% static 'NanaBill_fintech_logo.jpg' %}{% endif %}"
+                         alt="{{ config.institution_name|default:'NanaBill' }} Logo">
                 </div>
-                {% endfor %}
+                <div class="min-w-0">
+                    <span class="nbd-hero-kicker">
+                        <span class="nbd-live-dot"></span>
+                        {% if active_branch %}
+                            {{ active_branch.name }} ({{ active_branch.code }}) &bull; Isolated Desk
+                        {% elif license_info.is_corporate and available_branches %}
+                            Head Office &bull; All Branches Consolidated
+                        {% else %}
+                            Live Financial Command Center
+                        {% endif %}
+                    </span>
+                    <h1 class="nbd-hero-title">
+                        {{ config.institution_name|default:"NanaBill" }} <span>Invoice Vault</span>
+                    </h1>
+                    <p class="nbd-hero-sub">
+                        {{ total_count }} total invoice{{ total_count|pluralize }} &bull;
+                        {{ pending_count }} open balance{{ pending_count|pluralize }} &bull;
+                        Real-time multi-currency tracking
+                    </p>
+                </div>
             </div>
-        {% endif %}
 
-        <div class="mb-8 text-center">
-            <div class="mb-3 flex justify-center">
-                <img src="{% static '1.png' %}" alt="UGC Logo" class="h-24 md:h-32 w-auto object-contain transition-transform hover:scale-105">
+            <div class="nbd-hero-actions">
+                <button id="bulkDeleteBtn"
+                        type="button"
+                        onclick="openModal('bulk')"
+                        class="nbd-btn nbd-btn-danger">
+                    <i class="fas fa-trash-alt"></i> Delete <span id="selectionCount">0</span> Selected
+                </button>
+                <a href="{% url 'payment_list' %}" class="nbd-btn nbd-btn-ghost-dark">
+                    <i class="fas fa-hand-holding-dollar"></i> Record Payment
+                </a>
+                <a href="{% url 'create_invoice' %}" class="nbd-btn nbd-btn-gold">
+                    <i class="fas fa-plus"></i> New Invoice
+                </a>
             </div>
-            <h2 class="text-xl md:text-2xl font-black text-navy dark:text-white tracking-tight">
-                UGC <span class="text-gold">Invoice Dashboard</span>
-            </h2>
         </div>
+    </section>
 
-        <div class="main-dashboard-card rounded-2xl-plus shadow-2xl overflow-hidden border border-white dark:border-white/10 transition-colors duration-500">
-            <div class="p-6 md:p-12">
-                
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-8 mb-12">
-                    <div class="flex items-center space-x-4">
-                        <div class="h-16 w-16 bg-navy-deep rounded-2xl flex items-center justify-center border dark:border-gold/30">
-                            <i class="fas fa-list-check text-gold text-2xl"></i>
+                <!-- TIER-ADAPTIVE WORKSPACE OPERATIONS DECK (INDIVIDUAL vs. CORPORATE MULTI-BRANCH) -->
+                {% if license_info.is_corporate and active_branch %}
+                <!-- MODE A: CORPORATE — INSIDE AN ISOLATED BRANCH DESK -->
+                <div class="mb-10 preserve-colors rounded-2xl p-5 md:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                     style="background: linear-gradient(135deg, var(--brand-primary, #002147) 0%, #001124 100%); border: 1.5px solid rgba(212, 175, 55, 0.55); box-shadow: 0 18px 40px rgba(0, 21, 46, 0.22);">
+                    <div class="flex items-start gap-4">
+                        <div class="h-12 w-12 rounded-xl flex items-center justify-center flex-shrink-0"
+                             style="background: rgba(212, 175, 55, 0.16); border: 1px solid rgba(212, 175, 55, 0.5); color: #F3D478;">
+                            <i class="fas fa-code-branch text-lg"></i>
                         </div>
                         <div>
-                            <h1 class="text-2xl font-black text-navy dark:text-white tracking-tight">Financial Overview</h1>
-                            <p class="text-gray-400 text-xs uppercase tracking-wide">Financial Database</p>
+                            <div class="flex flex-wrap items-center gap-2 mb-1">
+                                <span class="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest"
+                                      style="background: #D4AF37; color: #00152e;">
+                                    {{ active_branch.code }}
+                                </span>
+                                <span class="text-white font-black text-base tracking-tight">
+                                    {{ active_branch.name }} &mdash; Isolated Billing Desk
+                                </span>
+                            </div>
+                            <p class="text-xs mb-0" style="color: rgba(255, 255, 255, 0.78);">
+                                Every invoice created here carries code <strong style="color: #F3D478;">-{{ active_branch.code }}-</strong>. Clients, receipts, payments &amp; ledgers are strictly sealed from all other branches.
+                            </p>
                         </div>
                     </div>
-
-                    <div class="flex items-center space-x-3">
-                        <button id="bulkDeleteBtn" type="button" onclick="openModal('bulk')" class="hidden items-center justify-center px-6 py-4 bg-red-500 hover:bg-red-600 text-white rounded-xl font-black text-[10px] uppercase tracking-[2px] shadow-lg transition-all">
-                            <i class="fas fa-trash-alt mr-2"></i> Delete <span id="selectionCount" class="mx-1">0</span> Selected
-                        </button>
+                    <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+                        {% if can_switch_branch %}
+                        <form method="post" action="{% url 'switch_branch' %}" class="m-0">
+                            {% csrf_token %}
+                            <input type="hidden" name="branch_id" value="all">
+                            <input type="hidden" name="next" value="{% url 'dashboard' %}">
+                            <button type="submit" class="px-4 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-wider transition-all"
+                                    style="background: linear-gradient(135deg, #f3d478 0%, #D4AF37 100%); color: #00152e; border: none;">
+                                <i class="fas fa-globe mr-1.5"></i>All Branches (Head Office)
+                            </button>
+                        </form>
+                        <a href="{% url 'team_management' %}" class="px-4 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-wider text-decoration-none"
+                           style="background: rgba(255,255,255,0.08); color: #ffffff; border: 1px solid rgba(255,255,255,0.2);">
+                            <i class="fas fa-users-cog mr-1.5"></i>Team &amp; Branches
+                        </a>
+                        {% else %}
+                        <span class="px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider"
+                              style="background: rgba(16, 185, 129, 0.16); color: #6EE7B7; border: 1px solid rgba(52, 211, 153, 0.4);">
+                            <i class="fas fa-lock mr-1.5"></i>Branch Isolation Locked
+                        </span>
+                        {% endif %}
                     </div>
                 </div>
 
-                <div class="mb-12">
-                    <div class="bg-[#fcfdfe] dark:bg-navy-deep/50 border border-[#f1f3f5] dark:border-white/5 rounded-2xl p-2 flex flex-col md:flex-row items-center gap-2">
-                        <div class="px-6 py-3 border-r border-gray-100 dark:border-white/10 hidden md:block">
-                            <p class="text-[9px] font-black text-gold uppercase tracking-[2px]">Overview</p>
-                            <i class="fas fa-chart-line text-navy dark:text-white mt-1"></i>
+                {% elif license_info.is_corporate and is_workspace_owner %}
+                <!-- MODE B: CORPORATE — HEAD OFFICE MULTI-BRANCH COMMAND DECK -->
+                <div class="mb-10 preserve-colors">
+                    <div class="rounded-2xl p-5 md:p-6 glass-panel" style="border: 1.5px solid rgba(212, 175, 55, 0.42);">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 mb-4 border-b border-gray-200 dark:border-white/10">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2 mb-1">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest"
+                                          style="background: #002147; color: #F3D478; border: 1px solid #D4AF37;">
+                                        <i class="fas fa-building mr-1"></i>Corporate License
+                                    </span>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider"
+                                          style="background: rgba(16, 185, 129, 0.14); color: #059669; border: 1px solid rgba(16, 185, 129, 0.35);">
+                                        {{ license_info.used_seats }} Logins Active &bull; Unlimited
+                                    </span>
+                                </div>
+                                <h3 class="text-base md:text-lg font-black dashboard-overview-title mb-0">
+                                    Head Office Multi-Branch Command Deck
+                                </h3>
+                                <p class="text-[11px] dashboard-overview-subtitle mb-0">
+                                    Click any branch desk below to inspect or bill inside that branch's isolated vault with zero cross-branch conflicts.
+                                </p>
+                            </div>
+                            <a href="{% url 'team_management' %}"
+                               class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-wider text-decoration-none flex-shrink-0"
+                               style="background: linear-gradient(135deg, #f3d478 0%, #D4AF37 100%); color: #00152e; box-shadow: 0 8px 18px rgba(212, 175, 55, 0.28);">
+                                <i class="fas fa-plus-circle mr-1.5"></i>Manage Branches &amp; Staff
+                            </a>
                         </div>
-                        
-                        <div class="flex-grow grid grid-cols-2 md:grid-cols-4 gap-2 w-full">
-                            {% for currency_code in "GHS,USD,EUR,GBP"|split:"," %}
-                                <button onclick="openCurrencyModal('{{ currency_code }}')" class="currency-pill p-4 bg-white dark:bg-navy rounded-xl text-left group">
-                                    <div class="flex justify-between items-start mb-1">
-                                        <span class="text-[10px] font-black text-navy dark:text-white/60 uppercase tracking-tighter">{{ currency_code }}</span>
-                                        <i class="fas fa-arrow-pointer text-[8px] text-gold opacity-0 group-hover:opacity-100 transition-opacity"></i>
-                                    </div>
-                                    <div class="flex items-baseline gap-1">
-                                        <span class="text-xs font-black text-navy dark:text-white">
-                                            {{ revenue_metrics|get_currency_total:currency_code|floatformat:0 }}
+
+                        {% if branch_cards %}
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {% for card in branch_cards %}
+                            <div class="rounded-xl p-4 flex flex-col justify-between transition-all hover:-translate-y-1"
+                                 style="background: rgba(255, 255, 255, 0.65); border: 1px solid var(--glass-border);"
+                                 data-branch-card>
+                                <div>
+                                    <div class="flex items-start justify-between gap-2 mb-2">
+                                        <div>
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider"
+                                                      style="background: #002147; color: #F3D478;">
+                                                    {{ card.branch.code }}
+                                                </span>
+                                                {% if card.branch.is_head_office %}
+                                                <span class="px-2 py-0.5 rounded text-[8px] font-black uppercase"
+                                                      style="background: rgba(212, 175, 55, 0.22); color: #92400e;">HQ</span>
+                                                {% endif %}
+                                            </div>
+                                            <h4 class="text-sm font-black dashboard-overview-title mt-1.5 mb-0">
+                                                {{ card.branch.name }}
+                                            </h4>
+                                            {% if card.branch.location %}
+                                            <p class="text-[10px] dashboard-overview-subtitle mb-0">
+                                                <i class="fas fa-map-marker-alt text-gold mr-1"></i>{{ card.branch.location }}
+                                            </p>
+                                            {% endif %}
+                                        </div>
+                                        <span class="px-2 py-1 rounded-lg text-[9px] font-black"
+                                              style="background: {% if card.pending_count > 0 %}rgba(244, 63, 94, 0.12); color: #e11d48;{% else %}rgba(16, 185, 129, 0.14); color: #059669;{% endif %}">
+                                            {{ card.pending_count }} Pending
                                         </span>
-                                        <span class="text-[8px] font-bold text-emerald-500 uppercase">Paid</span>
                                     </div>
-                                </button>
+
+                                    <div class="grid grid-cols-2 gap-2 my-3">
+                                        <div class="p-2.5 rounded-lg" style="background: rgba(16, 185, 129, 0.09); border: 1px solid rgba(16, 185, 129, 0.22);">
+                                            <div class="text-[8px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Collected</div>
+                                            <div class="text-xs font-black text-emerald-700 dark:text-emerald-300 mt-0.5" style="font-variant-numeric: tabular-nums;">
+                                                {{ card.primary_currency }} {{ card.collected_fmt }}
+                                            </div>
+                                        </div>
+                                        <div class="p-2.5 rounded-lg" style="background: rgba(244, 63, 94, 0.08); border: 1px solid rgba(244, 63, 94, 0.2);">
+                                            <div class="text-[8px] font-black uppercase tracking-wider text-rose-700 dark:text-rose-300">Unpaid</div>
+                                            <div class="text-xs font-black text-rose-700 dark:text-rose-300 mt-0.5" style="font-variant-numeric: tabular-nums;">
+                                                {{ card.primary_currency }} {{ card.outstanding_fmt }}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex items-center justify-between text-[10px] font-bold dashboard-overview-subtitle mb-3">
+                                        <span><i class="fas fa-users text-gold mr-1"></i>{{ card.staff_count }} Staff</span>
+                                        <span><i class="fas fa-address-book text-sky-500 mr-1"></i>{{ card.client_count }} Clients</span>
+                                        <span><i class="fas fa-file-invoice text-emerald-500 mr-1"></i>{{ card.invoice_count }} Bills</span>
+                                    </div>
+                                    {% if card.extra_currencies %}
+                                    <div class="text-[9px] font-bold dashboard-accent-ink mb-2">
+                                        + Multi-currency active: {{ card.extra_currencies }}
+                                    </div>
+                                    {% endif %}
+                                </div>
+
+                                <form method="post" action="{% url 'switch_branch' %}" class="m-0 pt-2 border-t border-gray-200/80 dark:border-white/10">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="branch_id" value="{{ card.branch.id }}">
+                                    <input type="hidden" name="next" value="{% url 'dashboard' %}">
+                                    <button type="submit"
+                                            class="w-full py-2 px-3 rounded-lg font-black text-[10px] uppercase tracking-wider transition-all"
+                                            style="background: var(--brand-primary, #002147); color: var(--brand-primary-text, #FFFFFF); border: 1px solid var(--brand-secondary, #D4AF37);">
+                                        Open {{ card.branch.code }} Desk <i class="fas fa-arrow-right ml-1.5"></i>
+                                    </button>
+                                </form>
+                            </div>
                             {% endfor %}
                         </div>
-
-                        <div class="md:w-48 w-full p-4 bg-red-500 rounded-xl flex flex-col justify-center items-center md:items-end">
-                            <p class="text-[8px] font-black text-white/80 uppercase tracking-widest">Pending Invoices</p>
-                            <h3 class="text-xl font-black text-white">{{ pending_count }}</h3>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="mb-10">
-                    <a href="{% url 'activity_log' %}" class="block group">
-                        <div class="activity-card bg-[#fcfdfe] dark:bg-navy-deep/40 rounded-2xl-plus border border-gray-100 dark:border-gold/20 p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
-                            <div class="flex items-center space-x-6">
-                                <div class="h-14 w-14 bg-navy dark:bg-gold/10 rounded-2xl flex items-center justify-center text-gold shadow-xl group-hover:rotate-12 transition-transform duration-500">
-                                    <i class="fas fa-bolt-lightning text-xl"></i>
-                                </div>
-                                <div>
-                                    <h3 class="text-sm font-black text-navy dark:text-white uppercase tracking-widest mb-1">System Activity Log</h3>
-                                    <p class="text-[10px] text-gray-400 uppercase tracking-tighter">Click to view the full audit trail of recent changes</p>
-                                </div>
+                        {% else %}
+                        <div class="p-4 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3"
+                             style="background: rgba(212, 175, 55, 0.08); border: 1px dashed rgba(212, 175, 55, 0.5);">
+                            <div>
+                                <p class="text-xs font-black dashboard-overview-title mb-0.5">Ready to Separate Your Branch Operations?</p>
+                                <p class="text-[11px] dashboard-overview-subtitle mb-0">
+                                    Create Branch Accounts (e.g., <strong>Accra HQ &mdash; ACC</strong>, <strong>Kumasi &mdash; KUM</strong>) so each branch gets isolated invoices, clients, and ledgers.
+                                </p>
                             </div>
-
-                            <div class="flex items-center space-x-8">
-                                <div class="hidden lg:flex items-center -space-x-3">
-                                    {% for activity in recent_activities|slice:":3" %}
-                                        <div class="h-8 w-8 rounded-full border-2 border-white dark:border-navy bg-navy-deep flex items-center justify-center text-[8px] font-black text-gold">
-                                            {{ activity.user.username|slice:":1"|upper }}
-                                        </div>
-                                    {% endfor %}
-                                    <div class="h-8 w-8 rounded-full border-2 border-white dark:border-navy bg-gold flex items-center justify-center text-[8px] font-black text-navy">
-                                        +
-                                    </div>
-                                </div>
-                                <div class="h-10 w-10 rounded-full border border-gold/30 flex items-center justify-center text-gold group-hover:bg-gold group-hover:text-navy transition-all duration-300">
-                                    <i class="fas fa-chevron-right text-xs"></i>
-                                </div>
-                            </div>
-                        </div>
-                    </a>
-                </div>
-
-                <div class="relative group mb-10">
-                    <form method="GET" class="flex">
-                        <div class="relative flex-grow">
-                            <div class="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-gray-300 dark:text-gold">
-                                <i class="fas fa-search"></i>
-                            </div>
-
-                            <input type="text" name="q" id="searchInput" value="{{ query|default:'' }}" class="search-input" placeholder="Find a student...">
-
-                            {% if query %}
-                            <a href="?" class="absolute inset-y-0 right-4 flex items-center text-gray-400 hover:text-red-500 transition-colors">
-                                <i class="fas fa-times-circle text-lg"></i>
+                            <a href="{% url 'team_management' %}"
+                               class="px-4 py-2 rounded-lg font-black text-[10px] uppercase tracking-wider text-decoration-none flex-shrink-0"
+                               style="background: #002147; color: #F3D478; border: 1px solid #D4AF37;">
+                                Create First Branch &rarr;
                             </a>
-                            {% endif %}
                         </div>
-                        <button type="submit" class="search-btn">Search</button>
-                    </form>
-
-                    {% if query and not invoices %}
-                    <div class="mt-6 p-8 text-center border-2 border-dashed border-gray-200 dark:border-white/10 rounded-2xl-plus animate-page-in">
-                        <div class="inline-flex items-center justify-center h-12 w-12 rounded-full bg-rose-500/10 text-rose-500 mb-3">
-                            <i class="fas fa-search-minus text-xl"></i>
-                        </div>
-                        <h3 class="text-navy dark:text-white font-black uppercase text-[10px] tracking-widest">No results found</h3>
-                        <p class="text-gray-400 text-xs mt-1">No data matches your query "<span class="text-gold font-bold">{{ query }}</span>"</p>
-                        <a href="?" class="mt-4 inline-block text-gold hover:underline text-[10px] font-black uppercase tracking-wider">Clear all filters</a>
+                        {% endif %}
                     </div>
-                    {% endif %}
                 </div>
 
-                {% if invoices %}
-                    <form id="bulkDeleteForm" action="{% url 'bulk_delete_invoices' %}" method="POST">
-                        {% csrf_token %}
-                        <div class="overflow-x-auto rounded-xl-plus border border-gray-100 dark:border-white/10">
-                            <table class="w-full text-left min-w-[700px]">
-                                <thead class="bg-[#fcfdfe] dark:bg-navy-deep border-b-2 border-gray-100 dark:border-white/10">
-                                    <tr class="text-[10px] font-black text-navy dark:text-gold uppercase tracking-widest">
-                                        <th class="px-6 py-5 w-10">
-                                            <input type="checkbox" id="selectAll" class="accent-gold h-4 w-4">
-                                        </th>
-                                        <th class="px-8 py-5">Ref No.</th>
-                                        <th class="px-8 py-5">Type</th>
-                                        <th class="px-8 py-5">Student Info</th>
-                                        <th class="px-8 py-5">Total</th>
-                                        <th class="px-8 py-5">Status</th>
-                                        <th class="px-8 py-5 text-center">Manage</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-gray-50 dark:divide-white/10">
-                                    {% for inv in invoices %}
-                                    <tr class="hover:bg-[#fcfdfe] dark:hover:bg-white/5 transition-all">
-                                        <td class="px-6 py-6">
-                                            <input type="checkbox" name="invoice_ids" value="{{ inv.id }}" class="invoice-checkbox accent-gold h-4 w-4">
-                                        </td>
-                                        <td class="px-8 py-6 font-bold text-gray-500">#{{ inv.invoice_number }}</td>
-                                        
-                                        <td class="px-8 py-6">
-                                            <span class="px-2 py-1 bg-navy/5 dark:bg-gold/10 text-navy dark:text-gold rounded font-bold text-[9px] uppercase tracking-wider">
-                                                {{ inv.invoice_type|default:"Fees" }}
-                                            </span>
-                                        </td>
-
-                                        <td class="px-8 py-6">
-                                            <div class="flex items-center space-x-4">
-                                                {% if inv.student.profile_image %}
-                                                    <div class="h-10 w-10 rounded-full overflow-hidden border-2 border-navy-deep dark:border-gold/30">
-                                                        <img src="{{ inv.student.profile_image.url }}" alt="{{ inv.student.full_name }}" class="h-full w-full object-cover">
-                                                    </div>
-                                                {% else %}
-                                                    <div class="h-10 w-10 rounded-full bg-navy-deep text-gold flex items-center justify-center font-black">
-                                                        {{ inv.student.full_name|slice:":1"|upper }}
-                                                    </div>
-                                                {% endif %}
-                                                <div>
-                                                    <p class="student-name-text text-sm font-black">{{ inv.student.full_name }}</p>
-                                                    <p class="text-[10px] text-gray-400">{{ inv.student.index_number }}</p>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td class="px-8 py-6">
-                                            <p class="font-black text-navy dark:text-white text-sm">{{ inv.currency|default:"GHS" }} {{ inv.grand_total|floatformat:2 }}</p>
-                                        </td>
-                                        <td class="px-8 py-6">
-                                            {% if inv.is_paid %}
-                                            <span class="px-3 py-1 bg-emerald-500/10 text-emerald-500 rounded-full text-[9px] font-black uppercase">Paid</span>
-                                            {% else %}
-                                            <span class="px-3 py-1 bg-rose-500/10 text-rose-500 rounded-full text-[9px] font-black uppercase">Unpaid</span>
-                                            {% endif %}
-                                        </td>
-                                        <td class="px-8 py-6">
-                                            <div class="flex justify-center space-x-2">
-                                                <a href="{% url 'generate_pdf' inv.id %}" target="_blank" class="h-9 w-9 flex items-center justify-center rounded-lg border border-gray-100 dark:border-white/10 text-gold hover:bg-gold hover:text-navy transition-all">
-                                                    <i class="fas fa-file-pdf"></i>
-                                                </a>
-                                                <button type="button" onclick="openModal('single', '{{ inv.id }}')" class="h-9 w-9 flex items-center justify-center rounded-lg border border-gray-100 dark:border-white/10 text-red-500 hover:bg-red-500 hover:text-white transition-all">
-                                                    <i class="fas fa-trash-can"></i>
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                    </form>
-
-                    <div class="mt-12 border-t border-gray-100 dark:border-white/10 pt-8">
-                        <div class="flex flex-col md:flex-row items-center justify-between gap-4">
-                            <div class="text-[10px] font-black text-gray-400 uppercase tracking-[2px]">
-                                Records {{ invoices.start_index }} - {{ invoices.end_index }} of {{ total_count }}
+                {% elif not license_info.is_corporate and is_workspace_owner %}
+                <!-- MODE C: INDIVIDUAL LICENSE (6-SEAT SINGLE-DESK COMMAND BAR) -->
+                <div class="mb-10 preserve-colors">
+                    <div class="rounded-2xl p-4 md:p-5 glass-panel flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                         style="border: 1px solid rgba(212, 175, 55, 0.35);">
+                        <div class="flex items-center gap-4 flex-grow">
+                            <div class="h-12 w-12 rounded-xl flex items-center justify-center flex-shrink-0 dashboard-overview-icon-box">
+                                <i class="fas fa-id-badge text-lg"></i>
                             </div>
-                            
-                            {% include 'invoices/pagination.html' with page_obj=invoices query=query %}
+                            <div class="flex-grow max-w-md">
+                                <div class="flex flex-wrap items-center gap-2 mb-1">
+                                    <span class="text-xs font-black dashboard-overview-title uppercase tracking-wider">
+                                        Individual License &bull; Single Workspace
+                                    </span>
+                                    <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider"
+                                          style="background: {% if license_info.can_add_seat %}rgba(16, 185, 129, 0.14); color: #059669;{% else %}rgba(244, 63, 94, 0.14); color: #e11d48;{% endif %}">
+                                        {{ license_info.used_seats }} / {{ license_info.seat_limit }} Logins Active
+                                    </span>
+                                </div>
+                                <div class="w-full h-2 rounded-full overflow-hidden mb-1" style="background: rgba(148, 163, 184, 0.25);">
+                                    <div class="h-full rounded-full transition-all"
+                                         style="width: {{ seat_pct }}%; background: {% if license_info.can_add_seat %}linear-gradient(90deg, #10b981, #D4AF37){% else %}#ef4444{% endif %};"></div>
+                                </div>
+                                <p class="text-[10px] dashboard-overview-subtitle font-semibold mb-0">
+                                    {% if license_info.can_add_seat %}
+                                        {{ license_info.remaining_seats }} licensed team slot{{ license_info.remaining_seats|pluralize }} still available for your staff.
+                                    {% else %}
+                                        All {{ license_info.seat_limit }} logins in use &mdash; suspend a seat or upgrade to Corporate for unlimited logins &amp; Branch Accounts.
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+                            <a href="{% url 'team_management' %}"
+                               class="px-4 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-wider text-decoration-none"
+                               style="background: var(--brand-primary, #002147); color: var(--brand-primary-text, #FFFFFF); border: 1px solid var(--brand-secondary, #D4AF37);">
+                                <i class="fas fa-user-plus mr-1.5"></i>Manage Team Logins
+                            </a>
                         </div>
                     </div>
-                {% elif not query %}
-                    <div class="py-20 text-center animate-page-in">
-                        <div class="inline-flex items-center justify-center h-20 w-20 rounded-3xl bg-gray-50 dark:bg-navy-deep text-gray-300 dark:text-gold/20 mb-6 border border-gray-100 dark:border-white/5">
-                            <i class="fas fa-folder-open text-4xl"></i>
-                        </div>
-                        <h3 class="text-xl font-black text-navy dark:text-white uppercase tracking-tight mb-2">No Records Found</h3>
-                        <p class="text-gray-400 text-sm max-w-xs mx-auto mb-8">Your financial database is currently empty. Start by creating your first invoice.</p>
-                        <a href="{% url 'create_invoice' %}" class="inline-flex items-center px-8 py-4 bg-navy dark:bg-gold text-gold dark:text-navy rounded-xl font-black text-[10px] uppercase tracking-widest shadow-xl transition-all hover:scale-105 active:scale-95 border border-gold/50">
-                            <i class="fas fa-plus mr-2"></i> Create First Invoice
-                        </a>
-                    </div>
+                </div>
                 {% endif %}
 
+                <!-- EXECUTIVE MULTI-CURRENCY KPI DECK -->
+    <section class="nbd-kpi-deck preserve-colors" aria-label="Multi-Currency Collection Overview">
+        {% for currency_code in "GHS,USD,EUR,GBP"|split:"," %}
+        <button type="button" onclick="openCurrencyModal('{{ currency_code }}')" class="nbd-kpi-card">
+            <div class="nbd-kpi-top">
+                <span class="nbd-kpi-code">{{ currency_code }} Ledger</span>
+                <span class="nbd-kpi-tag">Collected</span>
+            </div>
+            <div class="nbd-kpi-val">
+                {{ revenue_metrics|get_currency_total:currency_code|floatformat:2 }}
+            </div>
+            <div class="nbd-kpi-foot">
+                <span>Tap for billed &amp; debt</span>
+                <i class="fas fa-arrow-up-right-from-square" style="color: #d4af37; font-size: 0.65rem;"></i>
+            </div>
+        </button>
+        {% endfor %}
+
+        <div class="nbd-kpi-card nbd-kpi-pending">
+            <div class="nbd-kpi-top">
+                <span class="nbd-kpi-code" style="color: rgba(255, 255, 255, 0.85);">Action Queue</span>
+                <i class="fas fa-clock" style="color: #fda4af; font-size: 0.78rem;"></i>
+            </div>
+            <div class="nbd-kpi-val" style="color: #ffffff; font-size: 1.65rem;">
+                {{ pending_count }}
+            </div>
+            <div class="nbd-kpi-foot" style="color: rgba(255, 255, 255, 0.82);">
+                <span>Unpaid / Partial Invoices</span>
             </div>
         </div>
-    </div>
+    </section>
+
+    {% if is_workspace_owner %}
+    <!-- LIVE SYSTEM RADAR STRIP -->
+    <a href="{% url 'activity_log' %}" class="nbd-radar-strip preserve-colors">
+        <div style="display: flex; align-items: center; gap: 14px; min-width: 0;">
+            <div class="relative dashboard-radar-icon-box" style="width: 46px; height: 46px; min-width: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <div class="radar-pulse"></div>
+                <i class="fas fa-bolt-lightning relative z-10" style="font-size: 1rem;"></i>
+            </div>
+            <div class="min-w-0">
+                <div class="dashboard-overview-title" style="font-size: 0.84rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;">
+                    Live System Radar
+                </div>
+                <div class="dashboard-overview-subtitle" style="font-size: 0.74rem; font-weight: 600;">
+                    Inspect the immutable audit trail of every vault action
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <div class="hidden lg:flex items-center -space-x-2">
+                {% for activity in recent_activities|slice:":3" %}
+                <div class="dashboard-client-avatar" style="width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.68rem; font-weight: 900;">
+                    {{ activity.user.username|slice:":1"|upper }}
+                </div>
+                {% endfor %}
+                <div class="dashboard-client-avatar" style="width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.68rem; font-weight: 900;">
+                    +
+                </div>
+            </div>
+            <span class="dashboard-overview-icon-box" style="width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;">
+                <i class="fas fa-chevron-right" style="font-size: 0.7rem;"></i>
+            </span>
+        </div>
+    </a>
+    {% endif %}
+                <!-- SOVEREIGN INVOICE LEDGER VAULT -->
+    <section id="vault-invoices" class="nbd-vault-card scroll-mt-8">
+        <div class="nbd-vault-toolbar">
+            <div>
+                <h2 style="margin: 0; font-size: 0.98rem; font-weight: 900; color: var(--nbd-ink); letter-spacing: -0.015em;">
+                    <i class="fas fa-file-invoice-dollar mr-2" style="color: #d4af37;"></i>Invoice Ledger
+                </h2>
+                <p style="margin: 2px 0 0; font-size: 0.72rem; font-weight: 600; color: var(--nbd-muted);">
+                    {% if query %}
+                        Filtered by &ldquo;<strong style="color: #d4af37;">{{ query }}</strong>&rdquo;
+                    {% else %}
+                        Showing {{ total_count }} record{{ total_count|pluralize }} &bull; Paid invoices seal read-only automatically
+                    {% endif %}
+                </p>
+            </div>
+
+            <form method="GET" class="nbd-search-form" role="search">
+                <span style="display: inline-flex; align-items: center; padding: 0 0.65rem 0 0.95rem; color: var(--nbd-muted);">
+                    <i class="fas fa-search" style="font-size: 0.85rem;"></i>
+                </span>
+                <input type="text"
+                       name="q"
+                       id="searchInput"
+                       value="{{ query|default:'' }}"
+                       class="nbd-search-input"
+                       placeholder="Search ref #, client name, or client ID...">
+                {% if query %}
+                <a href="?"
+                   title="Clear search"
+                   style="display: inline-flex; align-items: center; padding: 0 0.65rem; color: var(--nbd-muted); text-decoration: none;">
+                    <i class="fas fa-times-circle" style="font-size: 0.95rem;"></i>
+                </a>
+                {% endif %}
+                <button type="submit" class="nbd-search-btn">Search</button>
+            </form>
+        </div>
+
+        {% if query and not invoices %}
+        <div style="padding: 3.5rem 1.5rem; text-align: center;">
+            <div style="width: 54px; height: 54px; margin: 0 auto 1rem; border-radius: 16px; background: rgba(244, 63, 94, 0.12); color: #f43f5e; display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+                <i class="fas fa-search-minus"></i>
+            </div>
+            <h3 style="margin: 0 0 6px; font-size: 0.95rem; font-weight: 900; color: var(--nbd-ink);">No Matching Invoices</h3>
+            <p style="margin: 0 0 1rem; font-size: 0.8rem; color: var(--nbd-muted);">
+                No invoice or client matched &ldquo;<strong style="color: #d4af37;">{{ query }}</strong>&rdquo;.
+            </p>
+            <a href="?" class="nbd-btn nbd-btn-gold" style="padding: 0.55rem 1.1rem; font-size: 0.72rem;">
+                <i class="fas fa-rotate-left"></i> Clear Filter
+            </a>
+        </div>
+        {% elif invoices %}
+        <div id="tableBulkBar" class="nbd-bulk-bar preserve-colors" role="region" aria-live="polite">
+            <div class="nbd-bulk-count-pill">
+                <span id="tableSelectionCount" class="nbd-bulk-badge">0</span>
+                <span id="tableSelectionLabel">invoice selected</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <button type="button"
+                        id="clearSelectionBtn"
+                        class="nbd-btn"
+                        style="padding: 0.5rem 0.95rem; font-size: 0.7rem; background: var(--nbd-surface); color: var(--nbd-ink); border-color: var(--glass-border);">
+                    <i class="fas fa-times"></i> Clear
+                </button>
+                <button type="button"
+                        id="tableBulkDeleteBtn"
+                        onclick="openModal('bulk')"
+                        class="nbd-btn nbd-btn-danger"
+                        style="padding: 0.5rem 1rem; font-size: 0.7rem;">
+                    <i class="fas fa-trash-alt"></i> Delete <span id="tableBulkBtnCount">0</span> Selected
+                </button>
+            </div>
+        </div>
+
+        <form id="bulkDeleteForm" action="{% url 'bulk_delete_invoices' %}" method="POST">
+            {% csrf_token %}
+            <div class="nbd-table-wrap">
+                <table class="nbd-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 46px; text-align: center;">
+                                <input type="checkbox" id="selectAll" class="nbd-checkbox" aria-label="Select all deletable invoices">
+                            </th>
+                            <th>Ref No.</th>
+                            <th>Type</th>
+                            <th>Client</th>
+                            <th>Total / Balance</th>
+                            <th>Status</th>
+                            <th style="text-align: right; padding-right: 1.25rem;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for inv in invoices %}
+                        <tr>
+                            <td class="nbd-td-select" style="text-align: center;">
+                                {% if inv.is_locked %}
+                                <span class="preserve-colors" style="color: #10b981; opacity: 0.85;" title="Paid in Full — Read-Only">
+                                    <i class="fas fa-lock" style="font-size: 0.72rem;"></i>
+                                </span>
+                                {% else %}
+                                <input type="checkbox" name="invoice_ids" value="{{ inv.id }}" class="invoice-checkbox nbd-checkbox" aria-label="Select invoice {{ inv.invoice_number }}">
+                                {% endif %}
+                            </td>
+
+                            <td data-label="Ref No.">
+                                <div>
+                                    <div class="nbd-ref-code">#{{ inv.invoice_number }}</div>
+                                    {% if inv.branch %}
+                                    <span class="nbd-branch-chip preserve-colors">
+                                        <i class="fas fa-code-branch"></i>{{ inv.branch.code }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </td>
+
+                            <td data-label="Type">
+                                <span class="nbd-type-pill preserve-colors">{{ inv.invoice_type|default:"Fees" }}</span>
+                            </td>
+
+                            <td class="nbd-td-client">
+                                <div class="nbd-client-cell">
+                                    {% if inv.student.profile_image %}
+                                    <div class="nbd-avatar preserve-colors">
+                                        <img src="{{ inv.student.profile_image.url }}" alt="{{ inv.student.full_name }}">
+                                    </div>
+                                    {% else %}
+                                    <div class="nbd-avatar preserve-colors">
+                                        {{ inv.student.full_name|slice:":1"|upper }}
+                                    </div>
+                                    {% endif %}
+                                    <div class="nbd-client-meta">
+                                        <p class="nbd-client-name">{{ inv.student.full_name }}</p>
+                                        <p class="nbd-client-id">{{ inv.student.index_number }}</p>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td class="nbd-money-cell" data-label="Total / Balance">
+                                <div class="nbd-money-stack">
+                                    <p class="nbd-money-total">
+                                        {{ inv.currency|default:"GHS" }} {{ inv.disp_total_billed_fmt }}
+                                    </p>
+                                    {% if inv.is_foreign_currency %}
+                                    <p class="nbd-money-fx">&approx; GHS {{ inv.ghs_total_billed_fmt }}</p>
+                                    {% endif %}
+
+                                    {% if inv.wa_paid_amt > 0 %}
+                                    <div class="nbd-money-split preserve-colors">
+                                        <div class="text-emerald-600 dark:text-emerald-400">
+                                            Paid: -{{ inv.currency|default:"GHS" }} {{ inv.disp_total_paid_fmt }}{% if inv.is_foreign_currency %} <span class="opacity-80">(&approx; GHS {{ inv.ghs_total_paid_fmt }})</span>{% endif %}
+                                        </div>
+                                        {% if inv.wa_balance_due > 0 %}
+                                        <div class="text-amber-700 dark:text-amber-300">
+                                            Bal: {{ inv.currency|default:"GHS" }} {{ inv.disp_balance_due_fmt }}{% if inv.is_foreign_currency %} <span class="opacity-85">(&approx; GHS {{ inv.ghs_balance_due_fmt }})</span>{% endif %}
+                                        </div>
+                                        {% else %}
+                                        <div class="text-emerald-600 dark:text-emerald-400">
+                                            Bal: {{ inv.currency|default:"GHS" }} 0.00{% if inv.is_foreign_currency %} <span class="opacity-80">(&approx; GHS 0.00)</span>{% endif %}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </td>
+
+                            <td data-label="Status">
+                                {% if inv.dashboard_status == 'PAID' %}
+                                <span class="nbd-status nbd-status-paid preserve-colors" title="Read-Only">
+                                    <i class="fas fa-lock" style="font-size: 0.62rem;"></i>Paid in Full
+                                </span>
+                                {% elif inv.dashboard_status == 'PARTIALLY PAID' %}
+                                <span class="nbd-status nbd-status-partial preserve-colors">Partially Paid</span>
+                                {% else %}
+                                <span class="nbd-status nbd-status-unpaid preserve-colors">Unpaid</span>
+                                {% endif %}
+                            </td>
+
+                            <td class="nbd-td-actions" style="text-align: right; padding-right: 1.25rem;">
+                                <div class="nbd-actions preserve-colors">
+                                    <button type="button"
+                                            onclick="openPdfPreview('{% url 'generate_pdf' inv.id %}?preview=1', '{% url 'generate_pdf' inv.id %}', '{% if not inv.is_locked %}{% url 'edit_invoice' inv.id %}{% endif %}', '{% url 'send_invoice_pdf_email' inv.id %}', '{{ inv.invoice_number|escapejs }}', '{{ inv.student.full_name|default:'Client'|escapejs }}', '{{ inv.student.phone|default:''|escapejs }}', '{{ inv.currency|default:'GHS'|escapejs }}', '{{ inv.disp_total_billed_fmt|escapejs }}', '{{ inv.disp_total_paid_fmt|escapejs }}', '{{ inv.disp_balance_due_fmt|escapejs }}', '{{ inv.wa_status|escapejs }}', '{{ inv.due_date|date:'d M, Y'|escapejs }}', '{{ config.institution_name|default:'NanaBill'|escapejs }}', '{{ inv.wa_pdf_url|escapejs }}', '{{ inv.wa_pay_url|default:''|escapejs }}', {{ inv.is_locked|yesno:'true,false' }}, { isForeign: {{ inv.is_foreign_currency|yesno:'true,false' }}, ghsTotal: '{{ inv.ghs_total_billed_fmt|default:''|escapejs }}', ghsPaid: '{{ inv.ghs_total_paid_fmt|default:''|escapejs }}', ghsBal: '{{ inv.ghs_balance_due_fmt|default:''|escapejs }}' })"
+                                            title="Preview &amp; Download Stamped PDF"
+                                            class="nbd-act-btn nbd-act-pdf">
+                                        <i class="fas fa-file-pdf"></i>
+                                    </button>
+                                    {% if inv.is_locked %}
+                                    <span title="Paid in Full — Read-Only" aria-disabled="true" class="nbd-act-btn nbd-act-locked">
+                                        <i class="fas fa-lock" style="font-size: 0.72rem;"></i>
+                                    </span>
+                                    {% else %}
+                                    <a href="{% url 'edit_invoice' inv.id %}"
+                                       title="Edit Invoice for {{ inv.student.full_name }}"
+                                       class="nbd-act-btn nbd-act-edit">
+                                        <i class="fas fa-pen-to-square"></i>
+                                    </a>
+                                    {% endif %}
+                                    <button type="button"
+                                            onclick="sendInvoicePdfFromPreview('{% url 'send_invoice_pdf_email' inv.id %}', '{{ inv.invoice_number|escapejs }}', '{{ inv.student.full_name|default:'Client'|escapejs }}')"
+                                            title="Email Stamped Invoice PDF to {{ inv.student.full_name|default:'Client' }}"
+                                            class="nbd-act-btn nbd-act-mail">
+                                        <i class="fas fa-envelope"></i>
+                                    </button>
+                                    <button type="button"
+                                            onclick="launchWhatsAppInvoice('{{ inv.student.phone|default:''|escapejs }}', '{{ inv.student.full_name|default:'Client'|escapejs }}', '{{ inv.invoice_number|escapejs }}', '{{ inv.currency|default:'GHS'|escapejs }}', '{{ inv.disp_total_billed_fmt|escapejs }}', '{{ inv.disp_total_paid_fmt|escapejs }}', '{{ inv.disp_balance_due_fmt|escapejs }}', '{{ inv.wa_status|escapejs }}', '{{ inv.due_date|date:'d M, Y'|escapejs }}', '{{ config.institution_name|default:'NanaBill'|escapejs }}', '{{ inv.wa_pdf_url|escapejs }}', '{{ inv.wa_pay_url|default:''|escapejs }}', { isForeign: {{ inv.is_foreign_currency|yesno:'true,false' }}, ghsTotal: '{{ inv.ghs_total_billed_fmt|default:''|escapejs }}', ghsPaid: '{{ inv.ghs_total_paid_fmt|default:''|escapejs }}', ghsBal: '{{ inv.ghs_balance_due_fmt|default:''|escapejs }}' })"
+                                            title="Share Invoice via WhatsApp"
+                                            class="nbd-act-btn nbd-act-wa">
+                                        <i class="fab fa-whatsapp" style="font-size: 0.96rem;"></i>
+                                    </button>
+                                    {% if inv.is_locked %}
+                                    <span title="Paid in Full — Read-Only" aria-disabled="true" class="nbd-act-btn nbd-act-locked">
+                                        <i class="fas fa-shield-halved" style="font-size: 0.72rem;"></i>
+                                    </span>
+                                    {% else %}
+                                    <button type="button"
+                                            onclick="openModal('single', '{{ inv.id }}', '{{ inv.invoice_number|escapejs }}')"
+                                            title="Delete Invoice #{{ inv.invoice_number }}"
+                                            class="nbd-act-btn nbd-act-del">
+                                        <i class="fas fa-trash-can"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </form>
+
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 1rem 1.4rem; background: var(--nbd-surface-soft); border-top: 1px solid var(--nbd-hairline);">
+            <div style="font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--nbd-muted);">
+                Showing {{ invoices.start_index }}&ndash;{{ invoices.end_index }} of {{ total_count }} Vault Record{{ total_count|pluralize }}
+            </div>
+            {% include 'invoices/pagination.html' with page_obj=invoices query=query %}
+        </div>
+        {% elif not query %}
+        <div style="padding: 4.5rem 1.5rem; text-align: center;">
+            <div style="width: 68px; height: 68px; margin: 0 auto 1.25rem; border-radius: 20px; background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.35); color: #d4af37; display: flex; align-items: center; justify-content: center; font-size: 1.75rem;">
+                <i class="fas fa-vault"></i>
+            </div>
+            <h3 style="margin: 0 0 6px; font-size: 1.15rem; font-weight: 900; color: var(--nbd-ink);">Your Invoice Vault Is Ready</h3>
+            <p style="margin: 0 auto 1.5rem; max-width: 340px; font-size: 0.84rem; color: var(--nbd-muted); line-height: 1.55;">
+                No invoices have been issued yet. Create your first stamped invoice to activate live balances and reminders.
+            </p>
+            <a href="{% url 'create_invoice' %}" class="nbd-btn nbd-btn-gold">
+                <i class="fas fa-plus"></i> Create First Invoice
+            </a>
+        </div>
+        {% endif %}
+    </section>
+
 </div>
 
-<div id="deleteModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4">
-    <div class="absolute inset-0 bg-navy/80 backdrop-blur-sm" onclick="closeModal()"></div>
-    <div class="relative bg-white dark:bg-navy-deep w-full max-w-md rounded-2xl-plus p-8 text-center animate-page-in shadow-2xl">
-        <div class="text-red-500 mb-4">
-            <i class="fas fa-exclamation-circle fa-4x"></i>
+<div id="deleteModal" class="nbd-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div style="position: absolute; inset: 0; background: rgba(0, 8, 20, 0.84); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);" onclick="closeModal()"></div>
+    <div class="relative glass-panel nbd-modal-box w-full max-w-md rounded-2xl-plus p-8 text-center shadow-2xl border-red-500/30" style="z-index: 2;">
+        <div class="text-red-500 mb-5 drop-shadow-[0_0_15px_rgba(239,68,68,0.5)]">
+            <i class="fas fa-shield-halved fa-4x"></i>
         </div>
-        <h3 class="text-2xl font-black text-navy dark:text-white mb-2">Confirm Deletion?</h3>
-        <p class="text-gray-500 dark:text-gray-400 text-sm mb-8">This action is permanent and cannot be undone.</p>
+        <h3 id="deleteModalTitle" class="text-2xl font-black text-navy dark:text-white mb-2 drop-shadow-sm">Authorize Deletion?</h3>
+        <p id="deleteModalDesc" class="text-gray-500 dark:text-gray-300 text-sm mb-8 font-medium">This action will permanently purge the selected record(s) from the vault.</p>
         <div class="flex space-x-4">
-            <button onclick="closeModal()" class="flex-1 px-6 py-4 bg-gray-100 dark:bg-navy text-navy dark:text-white rounded-xl font-black text-[10px] uppercase tracking-widest transition-all hover:bg-gray-200">Cancel</button>
-            <button id="confirmDeleteBtn" class="flex-1 px-6 py-4 bg-red-500 text-white rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-red-500/30 transition-all hover:bg-red-600">Confirm</button>
+            <button type="button" onclick="closeModal()" class="flex-1 px-6 py-4 bg-gray-200/50 dark:bg-black/40 text-navy dark:text-white rounded-xl font-black text-[10px] uppercase tracking-widest transition-all hover:bg-gray-300/50 dark:hover:bg-black/60 border border-transparent dark:border-white/10">Abort</button>
+            <button type="button" id="confirmDeleteBtn" class="flex-1 px-6 py-4 bg-red-500 text-white rounded-xl font-black text-[10px] uppercase tracking-[0.2em] shadow-lg shadow-red-500/40 transition-all hover:bg-red-600 border border-red-400">Purge</button>
         </div>
     </div>
 </div>
 
-<div id="currencyModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4">
-    <div class="absolute inset-0 bg-navy/80 backdrop-blur-sm" onclick="closeCurrencyModal()"></div>
-    <div class="relative bg-white dark:bg-navy-deep w-full max-w-lg rounded-2xl-plus overflow-hidden animate-page-in shadow-2xl">
-        <div class="p-6 border-b border-gray-100 dark:border-white/10 flex justify-between items-center">
-            <h3 class="text-lg font-black text-navy dark:text-white uppercase tracking-tight"><span id="modalCurrencyTitle"></span> Breakdown</h3>
+<div id="currencyModal" class="nbd-modal-overlay" role="dialog" aria-modal="true">
+    <div style="position: absolute; inset: 0; background: rgba(0, 8, 20, 0.84); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);" onclick="closeCurrencyModal()"></div>
+    <div class="relative glass-panel nbd-modal-box w-full max-w-lg rounded-2xl-plus overflow-hidden shadow-2xl border-gold/30" style="z-index: 2;">
+        <div class="p-6 border-b border-gray-200 dark:border-white/10 flex justify-between items-center bg-black/5">
+            <h3 class="text-lg font-black text-navy dark:text-white uppercase tracking-tight drop-shadow-sm">
+                <i class="fas fa-coins text-gold mr-2"></i><span id="modalCurrencyTitle"></span> Ledger
+            </h3>
             <button onclick="closeCurrencyModal()" class="text-gray-400 hover:text-navy dark:hover:text-gold transition-colors">
-                <i class="fas fa-times text-xl"></i>
+                <i class="fas fa-times text-xl drop-shadow-sm"></i>
             </button>
         </div>
-        <div class="p-6 max-h-[60vh] overflow-y-auto">
+        <div class="p-6 max-h-[60vh] overflow-y-auto bg-transparent">
             <div id="modalCurrencyContent" class="space-y-6">
                 {% for item in revenue_metrics %}
-                <div class="currency-item-block hidden p-5 bg-gray-50 dark:bg-navy rounded-xl border border-gray-100 dark:border-white/5" data-currency="{{ item.invoice__currency|default:'GHS' }}">
-                    <div class="flex items-center justify-between mb-4">
-                        <span class="px-4 py-1.5 bg-gold text-navy rounded-lg font-black text-xs uppercase tracking-widest">
-                            {{ item.invoice__currency|default:"GHS" }}
-                        </span>
-                        <i class="fas fa-coins text-gray-300 dark:text-white/20"></i>
-                    </div>
-                    
+                <div class="currency-item-block hidden p-6 bg-white/50 dark:bg-black/20 rounded-xl border border-gray-200 dark:border-white/5 shadow-inner" data-currency="{{ item.invoice__currency|default:'GHS' }}">
                     <div class="space-y-4">
-                        <div class="flex items-center justify-between p-3 bg-white dark:bg-navy-deep rounded-lg border border-gray-100 dark:border-white/5">
-                            <p class="text-[10px] font-black text-gray-400 dark:text-gray-300 uppercase tracking-widest">Total Amount Billed</p>
-                            <p class="text-sm font-black text-navy dark:text-white">
+                        <div class="flex items-center justify-between p-4 bg-white/80 dark:bg-black/40 rounded-xl border border-gray-200 dark:border-white/5 shadow-sm">
+                            <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-[0.15em]">Total Billed</p>
+                            <p class="text-base font-black text-navy dark:text-white drop-shadow-sm">
                                 {{ pending_metrics|get_currency_billed:item.invoice__currency|floatformat:2 }}
                             </p>
                         </div>
 
-                        <div class="flex items-center justify-between p-3 bg-emerald-500/5 rounded-lg border border-emerald-500/10">
-                            <p class="text-[10px] font-black text-emerald-500 uppercase tracking-widest">Total Amount Collected</p>
-                            <p class="text-sm font-black text-emerald-500">{{ item.total|floatformat:2 }}</p>
+                        <div class="flex items-center justify-between p-4 bg-emerald-500/10 rounded-xl border border-emerald-500/20 shadow-[0_0_10px_rgba(16,185,129,0.05)]">
+                            <p class="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-[0.15em]">Total Collected</p>
+                            <p class="text-base font-black text-emerald-600 dark:text-emerald-400 drop-shadow-sm">{{ item.total|floatformat:2 }}</p>
                         </div>
 
-                        <div class="flex items-center justify-between p-3 bg-red-500/5 rounded-lg border border-red-500/10">
-                            <p class="text-[10px] font-black text-red-500 uppercase tracking-widest">Unpaid Debt</p>
-                            <p class="text-sm font-black text-red-500">
+                        <div class="flex items-center justify-between p-4 bg-rose-500/10 rounded-xl border border-rose-500/20 shadow-[0_0_10px_rgba(244,63,94,0.05)]">
+                            <p class="text-[10px] font-black text-rose-600 dark:text-rose-400 uppercase tracking-[0.15em]">Unpaid Debt</p>
+                            <p class="text-base font-black text-rose-600 dark:text-rose-400 drop-shadow-sm">
                                 {{ pending_metrics|get_currency_total:item.invoice__currency|floatformat:2 }}
                             </p>
                         </div>
@@ -419,16 +1901,143 @@
                 </div>
                 {% endfor %}
                 
-                <div id="noDataMessage" class="hidden py-10 text-center">
-                    <div class="text-gray-300 dark:text-white/10 mb-3">
-                        <i class="fas fa-database fa-3x"></i>
+                <div id="noDataMessage" class="hidden py-12 text-center">
+                    <div class="text-navy/20 dark:text-gold/20 mb-4 drop-shadow-md">
+                        <i class="fas fa-server fa-3x"></i>
                     </div>
-                    <p class="text-gray-400 font-bold uppercase text-[10px] tracking-widest">No data available for this currency</p>
+                    <p class="text-gray-500 dark:text-gray-400 font-bold uppercase text-[10px] tracking-[0.2em]">Zero records for this currency</p>
                 </div>
             </div>
         </div>
-        <div class="p-6 bg-gray-50 dark:bg-navy-deep/50 text-center">
-            <button onclick="closeCurrencyModal()" class="w-full px-6 py-4 bg-navy dark:bg-gold text-gold dark:text-navy rounded-xl font-black text-[10px] uppercase tracking-widest transition-all">Close Overview</button>
+        <div class="p-5 bg-black/5 text-center border-t border-gray-200 dark:border-white/10">
+            <button onclick="closeCurrencyModal()" class="w-full px-6 py-4 bg-navy dark:bg-gold text-white dark:text-navy rounded-xl font-black text-[10px] uppercase tracking-[0.2em] transition-all hover:brightness-110 shadow-lg border border-transparent dark:border-gold/50">Close Terminal</button>
+        </div>
+    </div>
+</div>
+
+<!-- LIVE PDF PREVIEW MODAL -->
+<div id="pdfPreviewModal" aria-modal="true" role="dialog">
+    <div id="pdfPreviewBackdrop"
+         style="position: absolute; inset: 0; background: rgba(0, 8, 20, 0.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);"
+         onclick="closePdfPreview()"></div>
+
+    <div class="pdf-modal-card"
+         style="position: relative; z-index: 2; width: min(960px, 94vw); height: 88vh; display: flex; flex-direction: column; overflow: hidden; border-radius: 24px; background: linear-gradient(160deg, #001630 0%, #000b18 100%); border: 1px solid rgba(212, 175, 55, 0.45); box-shadow: 0 30px 70px rgba(0, 0, 0, 0.8), 0 0 40px rgba(212, 175, 55, 0.2);">
+        
+        <!-- Top Vault Bar -->
+        <div class="px-5 py-3.5 flex flex-wrap justify-between items-center gap-3"
+             style="background: rgba(255, 255, 255, 0.03); border-bottom: 1px solid rgba(212, 175, 55, 0.22);">
+            <div class="flex items-center space-x-3">
+                <div class="h-10 w-10 rounded-xl flex items-center justify-center"
+                     style="background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.4); color: #D4AF37;">
+                    <i class="fas fa-file-pdf text-base"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="text-sm md:text-base font-black text-white uppercase tracking-tight mb-0">
+                            Invoice <span id="previewInvoiceNumber" style="color: #D4AF37;"></span>
+                        </h3>
+                        <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest"
+                              style="background: rgba(212, 175, 55, 0.15); color: #D4AF37; border: 1px solid rgba(212, 175, 55, 0.3);">
+                            Live Preview
+                        </span>
+                        <span id="previewReadOnlyBadge"
+                              class="hidden px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest items-center gap-1"
+                              style="background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.45);">
+                            <i class="fas fa-lock text-[8px]"></i> Paid in Full &bull; Read-Only
+                        </span>
+                    </div>
+                    <p id="previewClientName" class="text-xs font-semibold mb-0" style="color: rgba(255, 255, 255, 0.72);"></p>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-2">
+                <button id="previewEmailBtn" type="button"
+                   class="px-4 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center text-decoration-none border-0"
+                   style="color: #38bdf8; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.4) !important;">
+                    <i class="fas fa-envelope text-sm mr-2"></i>Email
+                </button>
+                <button id="previewWhatsAppBtn" type="button"
+                   class="px-4 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center text-decoration-none border-0"
+                   style="color: #10b981; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.4) !important;">
+                    <i class="fab fa-whatsapp text-sm mr-2"></i>WhatsApp
+                </button>
+                <a id="previewEditBtn" href="#"
+                   class="px-4 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center text-decoration-none"
+                   style="color: #D4AF37; background: rgba(212, 175, 55, 0.08); border: 1px solid rgba(212, 175, 55, 0.4);">
+                    <i class="fas fa-pen-to-square mr-2"></i>Edit Invoice
+                </a>
+                <a id="previewDownloadBtn" href="#"
+                   class="px-5 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center text-decoration-none"
+                   style="background: linear-gradient(135deg, #e5be46 0%, #D4AF37 100%); color: #001630; box-shadow: 0 8px 20px rgba(212, 175, 55, 0.35);">
+                    <i class="fas fa-download mr-2"></i>Download PDF
+                </a>
+                <button type="button" onclick="closePdfPreview()" title="Close Preview (Esc)"
+                        class="h-9 w-9 rounded-xl flex items-center justify-center transition-all"
+                        style="background: rgba(255, 255, 255, 0.06); color: rgba(255, 255, 255, 0.8); border: 1px solid rgba(255, 255, 255, 0.12);">
+                    <i class="fas fa-times text-base"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Document Stage -->
+        <div class="flex-grow relative" style="background: #0b1220; min-height: 0;">
+            <div id="pdfPreviewLoading" class="absolute inset-0 flex flex-col items-center justify-center z-10 pointer-events-none">
+                <div class="pdf-vault-spinner mb-3"></div>
+                <p class="text-xs font-black uppercase tracking-widest mb-1" style="color: #D4AF37;">Rendering Invoice PDF</p>
+                <p class="text-[11px]" style="color: rgba(255, 255, 255, 0.6);">Preparing secure document preview...</p>
+            </div>
+            <iframe id="pdfPreviewFrame"
+                    src=""
+                    style="width: 100%; height: 100%; border: 0; position: relative; z-index: 20; transition: opacity 0.25s ease;"
+                    title="Invoice PDF Preview"></iframe>
+        </div>
+
+        {% if not whatsapp_feature_live %}
+        <div class="px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+             style="background: rgba(255, 255, 255, 0.03); border-top: 1px solid rgba(212, 175, 55, 0.2); color: rgba(255, 255, 255, 0.72);">
+            <span><i class="fab fa-whatsapp mr-1" style="color: #25D366;"></i><strong>1-Click Manual WhatsApp</strong> sharing is active now.</span>
+            {% if can_view_settings %}
+            <a href="{% url 'settings_view' %}?tab=whatsapp"
+               class="px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider text-[9px] text-decoration-none"
+               style="background: rgba(212, 175, 55, 0.16); color: #F3D478; border: 1px solid rgba(212, 175, 55, 0.35);">
+                Connect Meta API for Auto-Send &rarr;
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- LIVE REAL-TIME INVOICE PDF DOWNLOAD STOPWATCH LOADER -->
+<div id="invoiceDownloadOverlay" class="vault-export-overlay" aria-live="polite">
+    <div class="vault-export-card text-center">
+        <div class="vault-ring-wrapper">
+            <svg class="vault-spinner-svg" viewBox="0 0 100 100">
+                <circle class="vault-ring-track" cx="50" cy="50" r="44"></circle>
+                <circle class="vault-ring-progress" cx="50" cy="50" r="44"></circle>
+            </svg>
+            <img src="{% if config.logo %}{{ config.logo.url }}{% else %}{% static 'NanaBill_fintech_logo.jpg' %}{% endif %}"
+                 alt="{{ config.institution_name|default:'NanaBill' }}"
+                 class="vault-logo-circle">
+        </div>
+
+        <div class="vault-export-badge mb-3">
+            <span class="vault-export-dot"></span> LIVE VAULT EXPORT
+        </div>
+
+        <h5 id="invoiceDownloadTitle" class="text-base font-black text-white mb-1">Generating Invoice PDF</h5>
+        <p id="invoiceDownloadSubtitle" class="text-xs mb-4" style="color: rgba(255,255,255,0.72);">
+            Compiling executive document &amp; watermark...
+        </p>
+
+        <div class="vault-timer-box mb-4">
+            <span class="vault-timer-label">ELAPSED TIME</span>
+            <span id="invoiceDownloadTimer" class="vault-timer-value">0.0s</span>
+        </div>
+
+        <div class="vault-shimmer-track">
+            <div id="invoiceDownloadShimmer" class="vault-shimmer-bar"></div>
         </div>
     </div>
 </div>
@@ -437,30 +2046,45 @@
 
 <script>
     const selectAll = document.getElementById('selectAll');
-    const checkboxes = document.querySelectorAll('.invoice-checkbox');
     const bulkBtn = document.getElementById('bulkDeleteBtn');
     const selectionCount = document.getElementById('selectionCount');
+    const tableBulkBar = document.getElementById('tableBulkBar');
+    const tableSelectionCount = document.getElementById('tableSelectionCount');
+    const tableSelectionLabel = document.getElementById('tableSelectionLabel');
+    const tableBulkBtnCount = document.getElementById('tableBulkBtnCount');
+    const clearSelectionBtn = document.getElementById('clearSelectionBtn');
     const modal = document.getElementById('deleteModal');
+    const deleteModalTitle = document.getElementById('deleteModalTitle');
+    const deleteModalDesc = document.getElementById('deleteModalDesc');
     const currencyModal = document.getElementById('currencyModal');
     let currentDeleteId = null;
     let deleteMode = 'single';
 
+    function getInvoiceCheckboxes() {
+        return Array.from(document.querySelectorAll('.invoice-checkbox'));
+    }
+
     function toggleBodyLock(lock) {
         if (lock) {
+            document.documentElement.classList.add('lock-scroll');
             document.body.classList.add('lock-scroll');
         } else {
+            document.documentElement.classList.remove('lock-scroll');
             document.body.classList.remove('lock-scroll');
         }
     }
 
     function openCurrencyModal(currencyCode) {
+        if (currencyModal && currencyModal.parentElement !== document.body) {
+            document.body.appendChild(currencyModal);
+        }
         document.getElementById('modalCurrencyTitle').innerText = currencyCode;
         const blocks = document.querySelectorAll('.currency-item-block');
         const noData = document.getElementById('noDataMessage');
         let found = false;
 
         blocks.forEach(block => {
-            if(block.dataset.currency === currencyCode) {
+            if (block.dataset.currency === currencyCode) {
                 block.classList.remove('hidden');
                 found = true;
             } else {
@@ -468,64 +2092,482 @@
             }
         });
 
-        if (!found) {
-            noData.classList.remove('hidden');
-        } else {
-            noData.classList.add('hidden');
-        }
-
-        currencyModal.classList.remove('hidden');
-        currencyModal.classList.add('flex');
+        if (noData) noData.classList.toggle('hidden', found);
+        currencyModal.classList.add('is-open');
         toggleBodyLock(true);
     }
 
     function closeCurrencyModal() {
-        currencyModal.classList.add('hidden');
-        currencyModal.classList.remove('flex');
+        currencyModal.classList.remove('is-open');
         toggleBodyLock(false);
     }
 
-    if (selectAll) {
-        selectAll.addEventListener('change', (e) => {
-            checkboxes.forEach(cb => cb.checked = e.target.checked);
-            toggleBulkButton();
+    function syncSelectionUI() {
+        const allBoxes = getInvoiceCheckboxes();
+        let count = 0;
+
+        allBoxes.forEach(cb => {
+            const isChecked = Boolean(cb.checked);
+            if (isChecked) count += 1;
+            const row = cb.closest('tr');
+            if (row) row.classList.toggle('nbd-row-selected', isChecked);
         });
-    }
 
-    checkboxes.forEach(cb => cb.addEventListener('change', toggleBulkButton));
+        if (selectAll) {
+            selectAll.disabled = allBoxes.length === 0;
+            if (allBoxes.length === 0) {
+                selectAll.checked = false;
+                selectAll.indeterminate = false;
+                selectAll.title = 'All invoices on this page are Paid in Full (read-only)';
+            } else {
+                selectAll.checked = (count === allBoxes.length);
+                selectAll.indeterminate = (count > 0 && count < allBoxes.length);
+            }
+        }
 
-    function toggleBulkButton() {
-        const checked = document.querySelectorAll('.invoice-checkbox:checked');
-        const count = checked.length;
-        if (bulkBtn) {
-            bulkBtn.classList.toggle('hidden', count === 0);
-            bulkBtn.classList.toggle('flex', count > 0);
-            if(selectionCount) selectionCount.innerText = count;
+        if (bulkBtn) bulkBtn.classList.toggle('is-visible', count > 0);
+        if (selectionCount) selectionCount.textContent = String(count);
+
+        if (tableBulkBar) tableBulkBar.classList.toggle('is-visible', count > 0);
+        if (tableSelectionCount) tableSelectionCount.textContent = String(count);
+        if (tableBulkBtnCount) tableBulkBtnCount.textContent = String(count);
+        if (tableSelectionLabel) {
+            tableSelectionLabel.textContent = count === 1 ? 'invoice selected for deletion' : 'invoices selected for deletion';
         }
     }
 
-    function openModal(mode, id = null) {
-        deleteMode = mode; 
-        currentDeleteId = id;
-        modal.classList.remove('hidden'); 
-        modal.classList.add('flex');
+    if (selectAll) {
+        selectAll.addEventListener('change', function(e) {
+            const checked = Boolean(e.target.checked);
+            getInvoiceCheckboxes().forEach(cb => { cb.checked = checked; });
+            syncSelectionUI();
+        });
+    }
+
+    document.addEventListener('change', function(e) {
+        if (e.target && e.target.classList && e.target.classList.contains('invoice-checkbox')) {
+            syncSelectionUI();
+        }
+    });
+
+    if (clearSelectionBtn) {
+        clearSelectionBtn.addEventListener('click', function() {
+            getInvoiceCheckboxes().forEach(cb => { cb.checked = false; });
+            syncSelectionUI();
+        });
+    }
+
+    syncSelectionUI();
+
+    function openModal(mode, id = null, invNumber = '') {
+        deleteMode = mode;
+        currentDeleteId = id ? String(id).trim() : null;
+
+        if (mode === 'bulk') {
+            const checkedCount = document.querySelectorAll('.invoice-checkbox:checked').length;
+            if (checkedCount === 0) {
+                syncSelectionUI();
+                return;
+            }
+            if (deleteModalTitle) {
+                deleteModalTitle.textContent = `Purge ${checkedCount} Invoice${checkedCount === 1 ? '' : 's'}?`;
+            }
+            if (deleteModalDesc) {
+                deleteModalDesc.textContent = `This will permanently delete ${checkedCount} selected unpaid invoice${checkedCount === 1 ? '' : 's'} and restock any linked inventory items.`;
+            }
+        } else {
+            if (!currentDeleteId || !/^\d+$/.test(currentDeleteId)) return;
+            const refLabel = invNumber ? `Invoice #${invNumber}` : 'this invoice';
+            if (deleteModalTitle) deleteModalTitle.textContent = 'Authorize Deletion?';
+            if (deleteModalDesc) {
+                deleteModalDesc.textContent = `This will permanently purge ${refLabel} from the vault and restock any linked inventory items.`;
+            }
+        }
+
+        if (modal && modal.parentElement !== document.body) {
+            document.body.appendChild(modal);
+        }
+        modal.classList.add('is-open');
         toggleBodyLock(true);
     }
 
-    function closeModal() { 
-        modal.classList.add('hidden'); 
-        modal.classList.remove('flex'); 
+    function closeModal() {
+        modal.classList.remove('is-open');
         toggleBodyLock(false);
     }
 
     document.getElementById('confirmDeleteBtn').addEventListener('click', function(e) {
-        e.preventDefault(); 
+        e.preventDefault();
         if (deleteMode === 'bulk') {
-            document.getElementById('bulkDeleteForm').submit();
+            const bulkForm = document.getElementById('bulkDeleteForm');
+            const checkedCount = document.querySelectorAll('.invoice-checkbox:checked').length;
+            if (!bulkForm || checkedCount === 0) {
+                closeModal();
+                return;
+            }
+            bulkForm.submit();
         } else {
+            if (!currentDeleteId || !/^\d+$/.test(currentDeleteId)) {
+                closeModal();
+                return;
+            }
             const form = document.getElementById('singleDeleteForm');
-            form.action = `/delete/${currentDeleteId}/`; 
+            form.action = `/delete/${currentDeleteId}/`;
             form.submit();
+        }
+    });
+
+    function formatWhatsAppPhone(phone) {
+        if (!phone || phone === 'None') return '';
+        const trimmed = String(phone).trim();
+        if (!trimmed) return '';
+        const hasPlus = trimmed.startsWith('+');
+        let digits = trimmed.replace(/\D/g, '');
+        if (!digits) return '';
+        if (digits.startsWith('00')) {
+            digits = digits.substring(2);
+        } else if (!hasPlus && digits.startsWith('0') && digits.length === 10) {
+            digits = '233' + digits.substring(1);
+        } else if (!hasPlus && digits.length === 9 && ['2', '3', '5'].includes(digits[0])) {
+            digits = '233' + digits;
+        }
+        return (digits.length >= 10 && digits.length <= 15) ? digits : '';
+    }
+
+    function sanitizeWaText(val, fallback = '', maxLen = 120) {
+        const cleaned = String(val ?? '')
+            .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+            .replace(/\s{2,}/g, ' ')
+            .trim();
+        return (cleaned || fallback).slice(0, maxLen);
+    }
+
+    function sanitizeWaUrl(rawUrl) {
+        const clean = String(rawUrl || '').trim();
+        if (!clean || /[\u0000-\u001F\u007F\s]/.test(clean)) return '';
+        try {
+            const parsed = new URL(clean);
+            if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+                return parsed.href;
+            }
+        } catch (err) {
+            return '';
+        }
+        return '';
+    }
+
+    function formatWaAmount(rawAmt) {
+        const str = String(rawAmt ?? '0.00').trim();
+        if (!str) return '0.00';
+        const num = parseFloat(str.replace(/,/g, ''));
+        if (!Number.isFinite(num)) return str;
+        return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function launchWhatsAppInvoice(phone, clientName, invoiceNumber, currency, totalBilled, paidAmt, balanceDue, status, dueDate, institution, pdfUrl, payUrl, fxMeta = null) {
+        const cleanPhone = formatWhatsAppPhone(phone);
+        if (!cleanPhone) {
+            alert("No valid WhatsApp phone number is recorded for this client.");
+            return;
+        }
+
+        const safeBiz = sanitizeWaText(institution, 'Our Business', 80);
+        const safeClient = sanitizeWaText(clientName, 'Valued Client', 80);
+        const safeInvNo = sanitizeWaText(invoiceNumber, 'N/A', 40);
+        const safeCurr = sanitizeWaText(currency, 'GHS', 10).toUpperCase();
+        const safeDue = sanitizeWaText(dueDate, 'Upon Receipt', 32);
+        const state = sanitizeWaText(status, 'ISSUED', 24).toUpperCase();
+
+        const fmtTotal = formatWaAmount(totalBilled);
+        const fmtPaid = formatWaAmount(paidAmt);
+        const fmtBal = state === 'PAID' ? '0.00' : formatWaAmount(balanceDue);
+
+        const showFx = Boolean(fxMeta && fxMeta.isForeign && safeCurr !== 'GHS');
+        const totalLine = `${safeCurr} ${fmtTotal}` + (showFx && fxMeta.ghsTotal ? ` _(≈ GHS ${formatWaAmount(fxMeta.ghsTotal)})_` : '');
+        const paidLine = `${safeCurr} ${fmtPaid}` + (showFx && fxMeta.ghsPaid ? ` _(≈ GHS ${formatWaAmount(fxMeta.ghsPaid)})_` : '');
+        const balLine = state === 'PAID'
+            ? `${safeCurr} 0.00` + (showFx ? ` _(≈ GHS 0.00)_` : '')
+            : `${safeCurr} ${fmtBal}` + (showFx && fxMeta.ghsBal ? ` _(≈ GHS ${formatWaAmount(fxMeta.ghsBal)})_` : '');
+
+        const safePayUrl = state === 'PAID' ? '' : sanitizeWaUrl(payUrl);
+        const safePdfUrl = sanitizeWaUrl(pdfUrl);
+        const divider = '────────────────────';
+
+        let subtitle = 'Official Invoice Statement';
+        let introLine = `Your official invoice *#${safeInvNo}* from *${safeBiz}* is ready for your review.`;
+        let statusDisplay = 'ISSUED';
+        let payCtaTitle = '*Pay Securely Online (MoMo / Card):*';
+        let payCtaPrompt = 'Tap the secure link below to pay in full or in flexible installments:';
+
+        if (state === 'PAID') {
+            subtitle = 'Official Payment Confirmation — Paid in Full';
+            introLine = `Thank you for your business. Your invoice \`#${safeInvNo}\` with *${safeBiz}* is now settled in full.`;
+            statusDisplay = 'PAID IN FULL';
+        } else if (state === 'OVERDUE') {
+            subtitle = 'Payment Reminder — Overdue Notice';
+            introLine = `This is a polite reminder from *${safeBiz}* that invoice \`#${safeInvNo}\` is past its due date (*${safeDue}*).`;
+            statusDisplay = 'OVERDUE';
+            payCtaTitle = '*Settle Overdue Balance Now (MoMo / Card):*';
+            payCtaPrompt = 'Tap the secure link below for instant balance clearance and automatic receipt delivery:';
+        } else if (state === 'PARTIALLY PAID') {
+            subtitle = 'Installment Update — Official Statement';
+            introLine = `Thank you for your payment towards invoice \`#${safeInvNo}\` with *${safeBiz}*. Here is your updated statement:`;
+            statusDisplay = 'PARTIALLY PAID';
+            payCtaTitle = '*Settle Remaining Balance Online (MoMo / Card):*';
+            payCtaPrompt = 'Tap the secure link below to clear the remaining balance or pay your next installment:';
+        }
+
+        const lines = [
+            `*${safeBiz.toUpperCase()}*`,
+            `_${subtitle}_`,
+            divider,
+            `Hello *${safeClient}*,`,
+            '',
+            introLine,
+            '',
+            `> *Invoice No:* *#${safeInvNo}*`,
+            `> *Total Billed:* ${totalLine}`,
+            `> *Paid to Date:* ${paidLine}`,
+            `> *Balance Due:* *${balLine}*`,
+            `> *Due Date:* ${safeDue}`,
+            `> *Status:* *${statusDisplay}*`,
+        ];
+
+        if (safePayUrl) {
+            lines.push('', payCtaTitle, payCtaPrompt, safePayUrl);
+        }
+
+        if (safePdfUrl) {
+            lines.push('', '*View Stamped Invoice PDF:*', safePdfUrl);
+        }
+
+        lines.push(
+            divider,
+            `_Thank you for choosing ${safeBiz}._`
+        );
+
+        const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(lines.join('\n'))}`;
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
+    let invoiceDownloadInterval = null;
+
+    async function downloadInvoicePdfWithStopwatch(downloadUrl, invoiceNumber, clientName) {
+        const overlay = document.getElementById('invoiceDownloadOverlay');
+        if (overlay.parentElement !== document.body) {
+            document.body.appendChild(overlay);
+        }
+
+        closePdfPreview();
+
+        const titleEl = document.getElementById('invoiceDownloadTitle');
+        const subtitleEl = document.getElementById('invoiceDownloadSubtitle');
+        const timerEl = document.getElementById('invoiceDownloadTimer');
+        const barEl = document.getElementById('invoiceDownloadShimmer');
+
+        titleEl.textContent = 'Generating Invoice PDF';
+        subtitleEl.textContent = `Preparing Invoice_${invoiceNumber}.pdf for ${clientName}...`;
+        timerEl.textContent = '0.0s';
+        timerEl.classList.remove('completed');
+        barEl.classList.remove('completed');
+
+        overlay.classList.add('is-open');
+        toggleBodyLock(true);
+        window.isSuppressingRoyalLoader = true;
+
+        const startTime = performance.now();
+        clearInterval(invoiceDownloadInterval);
+        invoiceDownloadInterval = setInterval(() => {
+            const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
+            timerEl.textContent = `${elapsed}s`;
+        }, 50);
+
+        try {
+            const response = await fetch(downloadUrl, { credentials: 'same-origin' });
+            if (!response.ok) throw new Error('Failed to generate PDF');
+            const blob = await response.blob();
+            const blobUrl = window.URL.createObjectURL(blob);
+
+            const tempLink = document.createElement('a');
+            tempLink.href = blobUrl;
+            tempLink.download = `Invoice_${invoiceNumber}.pdf`;
+            document.body.appendChild(tempLink);
+            tempLink.click();
+            tempLink.remove();
+            setTimeout(() => window.URL.revokeObjectURL(blobUrl), 2000);
+
+            clearInterval(invoiceDownloadInterval);
+            const finalTime = ((performance.now() - startTime) / 1000).toFixed(1);
+            timerEl.textContent = `${finalTime}s`;
+            timerEl.classList.add('completed');
+            barEl.classList.add('completed');
+            titleEl.innerHTML = `<i class="fas fa-check-circle mr-2" style="color: #10b981;"></i>PDF Downloaded`;
+            subtitleEl.textContent = `Invoice_${invoiceNumber}.pdf ready in ${finalTime}s`;
+
+            setTimeout(() => {
+                overlay.classList.remove('is-open');
+                toggleBodyLock(false);
+                window.isSuppressingRoyalLoader = false;
+            }, 650);
+        } catch (err) {
+            clearInterval(invoiceDownloadInterval);
+            overlay.classList.remove('is-open');
+            toggleBodyLock(false);
+            window.isSuppressingRoyalLoader = false;
+            alert('Could not download the Invoice PDF. Please try again.');
+        }
+    }
+
+    async function sendInvoicePdfFromPreview(emailUrl, invoiceNumber, clientName) {
+        if (!emailUrl) return;
+        const overlay = document.getElementById('invoiceDownloadOverlay');
+        if (overlay.parentElement !== document.body) {
+            document.body.appendChild(overlay);
+        }
+
+        closePdfPreview();
+
+        const badgeEl = overlay.querySelector('.vault-export-badge');
+        const origBadgeHtml = badgeEl ? badgeEl.innerHTML : '';
+        const titleEl = document.getElementById('invoiceDownloadTitle');
+        const subtitleEl = document.getElementById('invoiceDownloadSubtitle');
+        const timerEl = document.getElementById('invoiceDownloadTimer');
+        const barEl = document.getElementById('invoiceDownloadShimmer');
+
+        if (badgeEl) badgeEl.innerHTML = `<span class="vault-export-dot"></span> LIVE EMAIL DISPATCH`;
+        titleEl.textContent = 'Emailing Stamped Invoice PDF';
+        subtitleEl.textContent = `Sending Invoice_${invoiceNumber}.pdf to ${clientName}...`;
+        timerEl.textContent = '0.0s';
+        timerEl.classList.remove('completed');
+        barEl.classList.remove('completed');
+
+        overlay.classList.add('is-open');
+        toggleBodyLock(true);
+        window.isSuppressingRoyalLoader = true;
+
+        const startTime = performance.now();
+        clearInterval(invoiceDownloadInterval);
+        invoiceDownloadInterval = setInterval(() => {
+            const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
+            timerEl.textContent = `${elapsed}s`;
+        }, 50);
+
+        try {
+            const response = await fetch(emailUrl, {
+                method: 'GET',
+                redirect: 'manual',
+                credentials: 'same-origin'
+            });
+            if (response.status >= 400) {
+                const serverErr = (await response.text()).trim();
+                throw new Error(serverErr || `Server returned HTTP ${response.status}`);
+            }
+
+            clearInterval(invoiceDownloadInterval);
+            const finalTime = ((performance.now() - startTime) / 1000).toFixed(1);
+            timerEl.textContent = `${finalTime}s`;
+            timerEl.classList.add('completed');
+            barEl.classList.add('completed');
+            titleEl.innerHTML = `<i class="fas fa-check-circle mr-2" style="color: #10b981;"></i>Invoice Emailed`;
+            subtitleEl.textContent = `Invoice_${invoiceNumber}.pdf dispatched in ${finalTime}s — opening Mailing Center...`;
+
+            setTimeout(() => {
+                window.location.href = "{% url 'mailing_center' %}";
+            }, 300);
+        } catch (err) {
+            clearInterval(invoiceDownloadInterval);
+            overlay.classList.remove('is-open');
+            if (badgeEl && origBadgeHtml) badgeEl.innerHTML = origBadgeHtml;
+            toggleBodyLock(false);
+            window.isSuppressingRoyalLoader = false;
+            alert(err.message || 'Could not email the Invoice PDF. Please check your mail settings and try again.');
+        }
+    }
+
+    function openPdfPreview(previewUrl, downloadUrl, editUrl, emailUrl, invoiceNumber, clientName, phone, currency, totalBilled, paidAmt, balanceDue, status, dueDate, institution, publicPdfUrl, payUrl, isLocked = false, fxMeta = null) {
+        const previewModal = document.getElementById('pdfPreviewModal');
+        const frame = document.getElementById('pdfPreviewFrame');
+        const loader = document.getElementById('pdfPreviewLoading');
+
+        if (previewModal.parentElement !== document.body) {
+            document.body.appendChild(previewModal);
+        }
+
+        document.getElementById('previewInvoiceNumber').innerText = '#' + invoiceNumber;
+        document.getElementById('previewClientName').innerText = clientName;
+
+        const emailBtn = document.getElementById('previewEmailBtn');
+        if (emailBtn) {
+            emailBtn.onclick = function() {
+                sendInvoicePdfFromPreview(emailUrl, invoiceNumber, clientName);
+            };
+        }
+
+        const downloadBtn = document.getElementById('previewDownloadBtn');
+        downloadBtn.setAttribute('href', downloadUrl);
+        downloadBtn.onclick = function(e) {
+            e.preventDefault();
+            downloadInvoicePdfWithStopwatch(downloadUrl, invoiceNumber, clientName);
+        };
+
+        const editBtn = document.getElementById('previewEditBtn');
+        const readOnlyBadge = document.getElementById('previewReadOnlyBadge');
+        if (isLocked || !editUrl) {
+            if (editBtn) {
+                editBtn.style.display = 'none';
+                editBtn.removeAttribute('href');
+            }
+            if (readOnlyBadge) {
+                readOnlyBadge.classList.remove('hidden');
+                readOnlyBadge.classList.add('inline-flex');
+            }
+        } else {
+            if (editBtn) {
+                editBtn.style.display = 'flex';
+                editBtn.setAttribute('href', editUrl);
+            }
+            if (readOnlyBadge) {
+                readOnlyBadge.classList.add('hidden');
+                readOnlyBadge.classList.remove('inline-flex');
+            }
+        }
+        
+        const waBtn = document.getElementById('previewWhatsAppBtn');
+        waBtn.onclick = function() {
+            launchWhatsAppInvoice(phone, clientName, invoiceNumber, currency, totalBilled, paidAmt, balanceDue, status, dueDate, institution, publicPdfUrl, payUrl, fxMeta);
+        };
+        loader.style.display = 'flex';
+        frame.style.opacity = '0';
+        frame.onload = function() {
+            loader.style.display = 'none';
+            frame.style.opacity = '1';
+        };
+        frame.setAttribute('src', previewUrl + '#toolbar=0&navpanes=0&view=FitH');
+
+        previewModal.classList.add('is-open');
+        toggleBodyLock(true);
+    }
+
+    function closePdfPreview() {
+        const previewModal = document.getElementById('pdfPreviewModal');
+        const frame = document.getElementById('pdfPreviewFrame');
+        frame.onload = null;
+        frame.setAttribute('src', '');
+        previewModal.classList.remove('is-open');
+        toggleBodyLock(false);
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const previewModal = document.getElementById('pdfPreviewModal');
+            if (previewModal && previewModal.classList.contains('is-open')) {
+                closePdfPreview();
+            }
+            if (modal && modal.classList.contains('is-open')) {
+                closeModal();
+            }
+            if (currencyModal && currencyModal.classList.contains('is-open')) {
+                closeCurrencyModal();
+            }
         }
     });
 
@@ -537,6 +2579,22 @@
                 setTimeout(() => msg.remove(), 500); 
             }, 3000); 
         });
+
+        // Auto-scroll smoothly to the PDFs/Invoices section when arriving from Mailing
+        const params = new URLSearchParams(window.location.search);
+        if (window.location.hash === '#vault-invoices' || params.get('q')) {
+            const vaultSection = document.getElementById('vault-invoices');
+            if (vaultSection) {
+                setTimeout(() => {
+                    vaultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    const tableBox = vaultSection.querySelector('.glass-panel') || vaultSection;
+                    if (tableBox) {
+                        tableBox.classList.add('vault-highlight-pulse');
+                        setTimeout(() => tableBox.classList.remove('vault-highlight-pulse'), 2200);
+                    }
+                }, 150);
+            }
+        }
     });
 </script>
 {% endblock %}

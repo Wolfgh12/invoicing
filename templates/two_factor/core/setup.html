@@ -1,0 +1,109 @@
+{% extends "two_factor/_base.html" %}
+
+{% block two_factor_content %}
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <a href="{% url 'settings_view' %}?tab=account" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold">
+        <i class="fas fa-arrow-left me-1"></i> Back to Settings
+    </a>
+    <span class="nb-2fa-kicker">
+        <i class="fas fa-shield-alt"></i> Account Security Setup
+    </span>
+</div>
+
+<div class="nb-2fa-card">
+    <div class="mb-4">
+        <h4 class="nb-2fa-title mb-1">Pair Your Authenticator App</h4>
+        <p class="nb-2fa-sub mb-0">
+            Scan the QR code below with <strong>Google Authenticator</strong>, <strong>Authy</strong>, or <strong>Microsoft Authenticator</strong>, then enter the live 6-digit code it generates.
+        </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <span class="nb-2fa-app-chip"><i class="fab fa-google text-warning"></i> Google Authenticator</span>
+        <span class="nb-2fa-app-chip"><i class="fas fa-shield-halved text-danger"></i> Twilio Authy</span>
+        <span class="nb-2fa-app-chip"><i class="fab fa-microsoft text-info"></i> Microsoft Authenticator</span>
+        <span class="nb-2fa-app-chip"><i class="fas fa-key text-success"></i> 1Password / Apple Passwords</span>
+    </div>
+
+    <div class="row g-4 align-items-center mb-2">
+        <!-- Left: Crisp Inline PNG QR Code -->
+        <div class="col-md-5 text-center">
+            <div class="nb-2fa-qr-frame preserve-colors mb-2">
+                <img src="{{ qr_data_uri }}" alt="Scan QR Code with Authenticator App">
+            </div>
+            <div class="small fw-semibold nb-2fa-sub" style="font-size: 0.74rem;">
+                <i class="fas fa-camera me-1 text-warning"></i> Point your authenticator camera here
+            </div>
+        </div>
+
+        <!-- Right: Manual Secret Key + 6-Digit Verification Form -->
+        <div class="col-md-7">
+            <div class="nb-2fa-panel mb-3">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                    <span class="small fw-bold">Can't scan? Enter setup key manually:</span>
+                    <button type="button" id="copy2faSecretBtn" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" style="font-size: 0.7rem;">
+                        <i class="fas fa-copy me-1"></i> Copy Key
+                    </button>
+                </div>
+                <div id="nb2faSecretText" class="nb-2fa-secret-box">{{ secret_key }}</div>
+                <small class="nb-2fa-sub d-block mt-1" style="font-size: 0.71rem;">
+                    Issuer: <strong>{{ issuer_name }}</strong> &bull; Account: <strong>{{ user.username }}</strong> &bull; <strong>6-Digit TOTP</strong>
+                </small>
+            </div>
+
+            <form method="post" action="" autocomplete="off">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="nb2faTokenInput" class="form-label small fw-bold mb-2">
+                        Enter 6-Digit Verification Code *
+                    </label>
+                    <input type="text"
+                           name="token"
+                           id="nb2faTokenInput"
+                           value=""
+                           class="form-control nb-2fa-otp-input"
+                           inputmode="numeric"
+                           pattern="[0-9]{6}"
+                           maxlength="8"
+                           oninput="this.value = this.value.replace(/\D+/g, '').slice(0, 6);"
+                           autocomplete="one-time-code"
+                           placeholder="000000"
+                           required
+                           autofocus>
+                    {% if error_message %}
+                        <div class="text-danger small fw-semibold mt-2">
+                            <i class="fas fa-times-circle me-1"></i>{{ error_message }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2">
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'settings_view' %}?tab=account" class="btn btn-outline-secondary rounded-3 px-3 fw-bold" style="font-size: 0.82rem;">
+                            Cancel
+                        </a>
+                        <a href="?reset=1" class="btn btn-outline-secondary rounded-3 px-3 fw-bold" style="font-size: 0.82rem;" title="Generate a brand-new secret key">
+                            <i class="fas fa-rotate me-1"></i> New Key
+                        </a>
+                    </div>
+                    <button type="submit" class="btn nb-2fa-btn-primary">
+                        <i class="fas fa-check-circle me-2"></i>Verify &amp; Activate 2FA
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('copy2faSecretBtn')?.addEventListener('click', function() {
+        const secretEl = document.getElementById('nb2faSecretText');
+        if (!secretEl) return;
+        navigator.clipboard?.writeText(secretEl.textContent.trim());
+        const orig = this.innerHTML;
+        this.innerHTML = '<i class="fas fa-check me-1"></i> Copied!';
+        setTimeout(() => { this.innerHTML = orig; }, 1600);
+    });
+</script>
+{% endblock %}

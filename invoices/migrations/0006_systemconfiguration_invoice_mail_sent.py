@@ -14,7 +14,7 @@ class Migration(migrations.Migration):
             name='SystemConfiguration',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('institution_name', models.CharField(default='UGC Finance', max_length=255)),
+                ('institution_name', models.CharField(default='NanaBill', max_length=255)),
                 ('institution_email', models.EmailField(default='finance@ugc.edu.gh', max_length=254)),
                 ('institution_address', models.TextField(default='P.O. Box 123, Accra, Ghana')),
                 ('base_currency', models.CharField(default='GHS', max_length=10)),

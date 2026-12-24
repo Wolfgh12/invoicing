@@ -1,8 +1,7 @@
-{% extends 'invoices/base.html' %}
+{{% extends 'invoices/base.html' %}
+{% load static %}
 
 {% block content %}
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
   window.tailwind.config = {
@@ -61,6 +60,245 @@
     [data-bs-theme="dark"] .table tbody td { border-bottom: 1px solid rgba(255,255,255,0.05); }
 
     .icon-stack { position: relative; display: inline-block; width: 2em; height: 2em; line-height: 2em; vertical-align: middle; margin-right: 8px; }
+
+    html { scroll-behavior: smooth; }
+
+    .vault-highlight-pulse {
+        box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.65), 0 20px 45px rgba(212, 175, 55, 0.25) !important;
+        transition: box-shadow 0.5s ease;
+    }
+
+    /* --- FULL VIEWPORT SCROLL LOCK --- */
+    html.lock-scroll,
+    body.lock-scroll {
+        overflow: hidden !important;
+        overscroll-behavior: none !important;
+        touch-action: none;
+    }
+
+    /* --- CENTERED OBSIDIAN & GOLD RECEIPT PDF MODAL --- */
+    #receiptPdfPreviewModal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 99999;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        margin: 0;
+    }
+    #receiptPdfPreviewModal.is-open {
+        display: flex !important;
+    }
+
+    @keyframes modalPopIn {
+        from { opacity: 0; transform: scale(0.96) translateY(10px); }
+        to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .pdf-modal-card {
+        animation: modalPopIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes pdfSpin {
+        to { transform: rotate(360deg); }
+    }
+    .pdf-vault-spinner {
+        width: 44px;
+        height: 44px;
+        border: 3px solid rgba(212, 175, 55, 0.2);
+        border-top-color: #D4AF37;
+        border-radius: 50%;
+        animation: pdfSpin 0.85s linear infinite;
+    }
+
+    /* --- CENTERED CLIENT INSTALLMENT HISTORY MODAL --- */
+    #paymentHistoryModal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 99999;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        margin: 0;
+    }
+    #paymentHistoryModal.is-open {
+        display: flex !important;
+    }
+
+    .history-page-btn {
+        min-width: 32px;
+        height: 32px;
+        padding: 0 10px;
+        border-radius: 8px;
+        font-size: 0.75rem;
+        font-weight: 800;
+        border: 1px solid rgba(212, 175, 55, 0.28);
+        background: rgba(255, 255, 255, 0.05);
+        color: rgba(255, 255, 255, 0.85);
+        transition: all 0.2s ease;
+    }
+    .history-page-btn:hover:not(:disabled) {
+        border-color: #D4AF37;
+        color: #D4AF37;
+    }
+    .history-page-btn.active {
+        background: linear-gradient(135deg, #e5be46 0%, #D4AF37 100%);
+        color: #001630;
+        border-color: #D4AF37;
+    }
+    .history-page-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+    }
+
+    /* --- LIVE REAL-TIME RECEIPT DISPATCH LOADER --- */
+    .dispatch-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 100000;
+        background: rgba(0, 11, 24, 0.86);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.25rem;
+    }
+    .dispatch-overlay.d-none {
+        display: none !important;
+    }
+    .dispatch-vault-card {
+        width: 100%;
+        max-width: 400px;
+        background: linear-gradient(145deg, #001630 0%, #000b18 100%);
+        border: 1px solid rgba(212, 175, 55, 0.45);
+        border-radius: 24px;
+        padding: 2.25rem 1.75rem;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), 0 0 35px rgba(212, 175, 55, 0.18);
+    }
+    .dispatch-ring-wrapper {
+        position: relative;
+        width: 96px;
+        height: 96px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .dispatch-spinner-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+    }
+    .dispatch-ring-track {
+        fill: none;
+        stroke: rgba(212, 175, 55, 0.15);
+        stroke-width: 5;
+    }
+    .dispatch-ring-progress {
+        fill: none;
+        stroke: #D4AF37;
+        stroke-width: 5;
+        stroke-linecap: round;
+        stroke-dasharray: 276;
+        stroke-dashoffset: 190;
+        animation: spinGoldRing 1.15s linear infinite;
+    }
+    @keyframes spinGoldRing {
+        0% { transform: rotate(0deg); transform-origin: 50% 50%; }
+        100% { transform: rotate(360deg); transform-origin: 50% 50%; }
+    }
+    .dispatch-logo-circle {
+        width: 68px;
+        height: 68px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid rgba(212, 175, 55, 0.6);
+        box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+    }
+    .dispatch-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.65rem;
+        font-weight: 800;
+        letter-spacing: 2px;
+        color: #D4AF37;
+        background: rgba(212, 175, 55, 0.12);
+        border: 1px solid rgba(212, 175, 55, 0.3);
+        padding: 4px 12px;
+        border-radius: 999px;
+    }
+    .dispatch-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #D4AF37;
+        animation: pulseDot 1s infinite alternate;
+    }
+    @keyframes pulseDot {
+        from { opacity: 0.3; transform: scale(0.85); }
+        to { opacity: 1; transform: scale(1.2); }
+    }
+    .dispatch-timer-box {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(212, 175, 55, 0.25);
+        border-radius: 14px;
+        padding: 0.6rem 1.75rem;
+    }
+    .dispatch-timer-label {
+        font-size: 0.6rem;
+        font-weight: 800;
+        letter-spacing: 1.8px;
+        color: rgba(212, 175, 55, 0.75);
+    }
+    .dispatch-timer-value {
+        font-size: 1.85rem;
+        font-weight: 900;
+        font-variant-numeric: tabular-nums;
+        color: #D4AF37;
+        line-height: 1.2;
+        text-shadow: 0 0 15px rgba(212, 175, 55, 0.4);
+    }
+    .dispatch-timer-value.completed {
+        color: #10b981;
+        text-shadow: 0 0 15px rgba(16, 185, 129, 0.45);
+    }
+    .dispatch-shimmer-track {
+        width: 100%;
+        height: 5px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 999px;
+        overflow: hidden;
+    }
+    .dispatch-shimmer-bar {
+        width: 45%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, #D4AF37, #f5d77f, transparent);
+        border-radius: 999px;
+        animation: shimmerSlide 1.2s ease-in-out infinite;
+    }
+    .dispatch-shimmer-bar.completed {
+        width: 100%;
+        animation: none;
+        background: #10b981;
+    }
+    @keyframes shimmerSlide {
+        0% { transform: translateX(-120%); }
+        100% { transform: translateX(260%); }
+    }
 </style>
 
 <div class="container-fluid py-4 animate-page-in">
@@ -124,14 +362,14 @@
         </div>
     </div>
 
-    <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+    <div id="vault-receipts" class="card shadow-sm border-0 rounded-4 overflow-hidden" style="scroll-margin-top: 2rem;">
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead style="background-color: #417690; color: white;">
                         <tr>
-                            <th class="ps-4 py-3 text-uppercase small">Date/Receipt</th>
-                            <th class="py-3 text-uppercase small">Student & Invoice</th>
+                            <th class="ps-4 py-3 text-uppercase small">Date / Receipt</th>
+                            <th class="py-3 text-uppercase small">Client &amp; Invoice</th>
                             <th class="py-3 text-uppercase small">Method</th>
                             <th class="py-3 text-uppercase small">Total Invoiced</th>
                             <th class="py-3 text-uppercase small">Amount Paid</th>
@@ -144,27 +382,31 @@
                         <tr>
                             <td class="ps-4">
                                 <div class="fw-bold text-dark">{{ payment.date|date:"d M, Y" }}</div>
+                                {% if payment.can_issue_receipt %}
                                 <span class="badge bg-light text-dark border font-monospace mt-1">
                                     #{{ payment.receipt_number|default:"N/A" }}
                                 </span>
+                                {% else %}
+                                <span class="badge rounded-pill mt-1 fw-bold"
+                                      style="font-size: 0.65rem; background: rgba(245, 158, 11, 0.16); color: #92400e; border: 1px solid rgba(245, 158, 11, 0.4);">
+                                    <i class="fas fa-clock me-1"></i>Pending Clearance
+                                </span>
+                                {% endif %}
                             </td>
                             <td>
                                 <button type="button" 
-                                        class="btn btn-link p-0 text-start text-decoration-none group d-block"
-                                        data-bs-toggle="modal" 
-                                        data-bs-target="#paymentHistoryModal"
-                                        data-student="{{ payment.invoice.student.full_name|addslashes }}"
-                                        data-invoice="{{ payment.invoice.invoice_number }}"
-                                        data-type="{{ payment.invoice.invoice_type|default:'Fees' }}"
-                                        data-currency="{{ payment.invoice.currency|default:'GHS' }}"
-                                        data-total-invoiced="{{ payment.invoice.grand_total|floatformat:2 }}"
-                                        data-log="{{ payment.payment_log|linebreaksbr }}"
-                                        onclick="showHistory(this)">
-                                    <div class="fw-bold text-dark group-hover:text-blue-600 transition-colors">
+                                        class="btn btn-link p-0 text-start text-decoration-none group d-inline-flex align-items-center gap-2"
+                                        onclick="openStudentHistoryModal('{{ payment.invoice.student.id }}')"
+                                        title="Click to view full installment history">
+                                    <span class="fw-bold text-dark group-hover:text-amber-500 transition-colors">
                                         {{ payment.invoice.student.full_name }}
-                                    </div>
+                                    </span>
+                                    <span class="badge rounded-pill"
+                                          style="font-size: 0.62rem; background: rgba(212, 175, 55, 0.14); color: #b48a1e; border: 1px solid rgba(212, 175, 55, 0.35);">
+                                        <i class="fas fa-layer-group me-1"></i>History
+                                    </span>
                                 </button>
-                                <div class="small text-info fw-bold">
+                                <div class="small text-info fw-bold mt-1">
                                     <i class="fas fa-file-invoice-dollar me-1"></i>Inv: #{{ payment.invoice.invoice_number }}
                                 </div>
                             </td>
@@ -174,7 +416,12 @@
                                         <div class="icon-stack text-warning">
                                             <i class="fas fa-mobile-alt fa-lg"></i>
                                         </div>
-                                        <small class="fw-bold text-uppercase">Momo</small>
+                                        <small class="fw-bold text-uppercase">MoMo</small>
+                                    {% elif payment.method == 'card' %}
+                                        <div class="icon-stack text-primary">
+                                            <i class="fas fa-credit-card fa-lg"></i>
+                                        </div>
+                                        <small class="fw-bold text-uppercase">Card</small>
                                     {% elif payment.method == 'bank' %}
                                         <div class="icon-stack text-info">
                                             <i class="fas fa-university fa-lg"></i>
@@ -199,7 +446,11 @@
                                     <span class="fw-black text-dark h5 mb-0">
                                         {{ payment.invoice.currency|default:"GHS" }} {{ payment.amount|floatformat:2 }}
                                     </span>
-                                    <span class="text-success small fw-bold"><i class="fas fa-check-double me-1"></i>Verified</span>
+                                    {% if payment.can_issue_receipt %}
+                                    <span class="text-success small fw-bold"><i class="fas fa-check-double me-1"></i>Cleared</span>
+                                    {% else %}
+                                    <span class="small fw-bold" style="color: #d97706;"><i class="fas fa-history me-1"></i>Installment Logged</span>
+                                    {% endif %}
                                 </div>
                             </td>
                             <td>
@@ -208,21 +459,70 @@
                                 </div>
                             </td>
                             <td class="text-end pe-4">
-                                <div class="btn-group">
-                                    <a href="{% url 'generate_receipt_pdf' payment.id %}" class="btn btn-link text-dark p-0 me-3" title="Print Receipt">
-                                        <i class="fas fa-print fa-lg"></i>
-                                    </a>
-                                    <a href="{% url 'send_receipt_pdf_email' payment.id %}" class="btn btn-link text-success p-0" title="Email Receipt">
+                                {% if payment.can_issue_receipt %}
+                                <div class="btn-group align-items-center">
+                                    <button type="button"
+                                            onclick="openReceiptPdfPreview('{% url 'generate_receipt_pdf' payment.id %}?preview=1', '{% url 'generate_receipt_pdf' payment.id %}', '{% url 'send_receipt_pdf_email' payment.id %}', '{{ payment.receipt_number|default:'N/A'|escapejs }}', '{{ payment.invoice.invoice_number|default:'N/A'|escapejs }}', '{{ payment.invoice.student.full_name|default:'Client'|escapejs }}', '{{ payment.invoice.student.phone|default:''|escapejs }}', '{{ payment.invoice.currency|default:'GHS'|escapejs }}', '{{ payment.wa_total_billed|floatformat:2 }}', '{{ payment.wa_total_paid|floatformat:2 }}', '{{ payment.wa_balance_due|floatformat:2 }}', '{{ payment.wa_status|escapejs }}', '{{ config.institution_name|default:'NanaBill'|escapejs }}', '{{ payment.wa_pdf_url|escapejs }}', { isForeign: {{ payment.is_foreign_currency|yesno:'true,false' }}, ghsTotal: '{{ payment.ghs_total_billed_fmt|default:''|escapejs }}', ghsPaid: '{{ payment.ghs_total_paid_fmt|default:''|escapejs }}', ghsBal: '{{ payment.ghs_balance_due_fmt|default:''|escapejs }}' })"
+                                            class="btn btn-link text-dark p-0 me-3"
+                                            title="Preview Official Receipt PDF">
+                                        <i class="fas fa-file-pdf fa-lg text-warning"></i>
+                                    </button>
+                                    <a href="{% url 'send_receipt_pdf_email' payment.id %}"
+                                       class="btn btn-link text-success p-0 receipt-dispatch-trigger"
+                                       data-dispatch-title="Dispatching Official Receipt PDF"
+                                       data-dispatch-subtitle="Generating Receipt_{{ payment.receipt_number|default:'N/A' }}.pdf & sending to {{ payment.invoice.student.full_name|default:'Client' }}..."
+                                       title="Email Official Receipt">
                                         <i class="fas fa-paper-plane fa-lg"></i>
                                     </a>
+                                    <button type="button"
+                                            onclick="launchWhatsAppReceipt('{{ payment.invoice.student.phone|default:''|escapejs }}', '{{ payment.invoice.student.full_name|default:'Client'|escapejs }}', '{{ payment.receipt_number|default:'N/A'|escapejs }}', '{{ payment.invoice.invoice_number|default:'N/A'|escapejs }}', '{{ payment.invoice.currency|default:'GHS'|escapejs }}', '{{ payment.wa_total_billed|floatformat:2 }}', '{{ payment.wa_total_paid|floatformat:2 }}', '{{ payment.wa_balance_due|floatformat:2 }}', '{{ payment.wa_status|escapejs }}', '{{ config.institution_name|default:'NanaBill'|escapejs }}', '{{ payment.wa_pdf_url|escapejs }}', { isForeign: {{ payment.is_foreign_currency|yesno:'true,false' }}, ghsTotal: '{{ payment.ghs_total_billed_fmt|default:''|escapejs }}', ghsPaid: '{{ payment.ghs_total_paid_fmt|default:''|escapejs }}', ghsBal: '{{ payment.ghs_balance_due_fmt|default:''|escapejs }}' })"
+                                            class="btn btn-link text-success p-0 ms-3"
+                                            title="Share Official Receipt Manually via WhatsApp">
+                                        <i class="fab fa-whatsapp fa-lg"></i>
+                                    </button>
                                 </div>
+                                {% else %}
+                                <span class="badge rounded-pill px-3 py-2 fw-bold"
+                                      style="font-size: 0.68rem; background: rgba(100, 116, 139, 0.14); color: #64748b; border: 1px solid rgba(100, 116, 139, 0.35); cursor: not-allowed;"
+                                      title="Official receipt is locked until the remaining balance ({{ payment.invoice.currency|default:'GHS' }} {{ payment.invoice.balance_due|floatformat:2 }}) is cleared in full.">
+                                    <i class="fas fa-lock me-1 text-warning"></i>Clear Balance First
+                                </span>
+                                {% endif %}
                             </td>
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="7" class="text-center py-5">
-                                <img src="https://cdn-icons-png.flaticon.com/512/4076/4076432.png" style="width: 80px; opacity: 0.2;" class="mb-3">
-                                <p class="text-muted fw-bold">No transactions found.</p>
+                            <td colspan="7" class="text-center py-5 px-3">
+                                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                                     style="width: 64px; height: 64px; background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.35); color: #D4AF37;">
+                                    <i class="fas fa-receipt fa-2x"></i>
+                                </div>
+                                {% if request.GET.q or request.GET.start_date or request.GET.end_date %}
+                                    <h6 class="fw-bold mb-1">No Matching Receipts Found</h6>
+                                    <p class="text-muted small mx-auto mb-3" style="max-width: 460px;">
+                                        In order to see any receipt here, you need to
+                                        <a href="{% url 'payment_list' %}" class="fw-bold text-decoration-underline" style="color: #D4AF37;">record a payment</a>
+                                        first.
+                                    </p>
+                                    <div class="d-flex justify-content-center gap-2 flex-wrap">
+                                        <a href="{% url 'receipt_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-4">
+                                            Clear Filter
+                                        </a>
+                                        <a href="{% url 'payment_list' %}" class="btn btn-dark btn-sm rounded-pill px-4 border-warning fw-bold shadow-sm">
+                                            <i class="fas fa-money-bill-wave me-2 text-warning"></i>Record a Payment
+                                        </a>
+                                    </div>
+                                {% else %}
+                                    <h6 class="fw-bold mb-1">No Receipts Available Yet</h6>
+                                    <p class="text-muted small mx-auto mb-3" style="max-width: 460px;">
+                                        In order to see any receipt here, you need to
+                                        <a href="{% url 'payment_list' %}" class="fw-bold text-decoration-underline" style="color: #D4AF37;">record a payment</a>
+                                        first.
+                                    </p>
+                                    <a href="{% url 'payment_list' %}" class="btn btn-dark btn-sm rounded-pill px-4 py-2 border-warning fw-bold shadow-sm">
+                                        <i class="fas fa-money-bill-wave me-2 text-warning"></i>Record a Payment
+                                    </a>
+                                {% endif %}
                             </td>
                         </tr>
                         {% endfor %}
@@ -233,52 +533,732 @@
     </div>
 </div>
 
-<div class="modal fade" id="paymentHistoryModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4">
-            <div class="modal-header border-0 bg-dark text-white rounded-top-4">
-                <div>
-                    <h5 class="modal-title fw-black text-uppercase" id="modalStudentName">History</h5>
-                    <span id="modalPaymentType" class="badge bg-warning text-dark text-uppercase" style="font-size: 0.7rem;"></span>
+<!-- CLIENT INSTALLMENT PAYMENT HISTORY MODAL (SEARCH + 5-ITEM PAGINATION) -->
+<div id="paymentHistoryModal" aria-modal="true" role="dialog">
+    <div style="position: absolute; inset: 0; background: rgba(0, 8, 20, 0.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);"
+         onclick="closeStudentHistoryModal()"></div>
+
+    <div class="pdf-modal-card"
+         style="position: relative; z-index: 2; width: min(760px, 95vw); max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; border-radius: 24px; background: linear-gradient(160deg, #001630 0%, #000b18 100%); border: 1px solid rgba(212, 175, 55, 0.45); box-shadow: 0 30px 70px rgba(0, 0, 0, 0.85), 0 0 40px rgba(212, 175, 55, 0.2);">
+        
+        <!-- Header -->
+        <div class="px-4 py-3.5 d-flex justify-content-between align-items-center gap-3"
+             style="background: rgba(255, 255, 255, 0.03); border-bottom: 1px solid rgba(212, 175, 55, 0.22);">
+            <div class="d-flex align-items-center gap-3">
+                <div id="modalStudentAvatar"
+                     class="rounded-3 d-flex align-items-center justify-content-center fw-black"
+                     style="width: 44px; height: 44px; background: rgba(212, 175, 55, 0.14); border: 1px solid rgba(212, 175, 55, 0.45); color: #D4AF37; font-size: 1.1rem;">
+                    U
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <h5 class="fw-black text-white text-uppercase mb-0" id="modalStudentName" style="letter-spacing: 0.5px;">Client History</h5>
+                        <span id="modalStudentIndex" class="px-2 py-0.5 rounded-pill fw-bold"
+                              style="font-size: 0.65rem; background: rgba(212, 175, 55, 0.15); color: #D4AF37; border: 1px solid rgba(212, 175, 55, 0.3);"></span>
+                    </div>
+                    <p class="mb-0" style="font-size: 0.72rem; color: rgba(255, 255, 255, 0.65);">
+                        Installment Ledger • Showing 5 records per page
+                    </p>
+                </div>
             </div>
-            <div class="modal-body p-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <p id="modalInvoiceNum" class="text-muted small fw-bold text-uppercase mb-0"></p>
-                    <div class="text-end">
-                        <span class="text-muted small fw-bold text-uppercase d-block">Total Invoiced</span>
-                        <span id="modalTotalInvoiced" class="fw-black text-primary"></span>
+            <button type="button" onclick="closeStudentHistoryModal()" title="Close (Esc)"
+                    class="rounded-3 d-flex align-items-center justify-content-center border-0"
+                    style="width: 38px; height: 38px; background: rgba(255, 255, 255, 0.06); color: rgba(255, 255, 255, 0.8); border: 1px solid rgba(255, 255, 255, 0.12) !important;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <!-- Financial Summary Strip -->
+        <div class="px-4 pt-3 pb-2">
+            <div class="row g-2 text-center">
+                <div class="col-4">
+                    <div class="p-2.5 rounded-3" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);">
+                        <span class="d-block text-uppercase fw-bold" style="font-size: 0.6rem; letter-spacing: 1px; color: rgba(255,255,255,0.6);">Total Billed</span>
+                        <span id="modalSummaryBilled" class="fw-black text-white" style="font-size: 0.85rem;">GHS 0.00</span>
                     </div>
                 </div>
-                <hr class="my-3 opacity-10">
-                <div id="historyContainer" class="p-2 bg-light rounded text-dark" style="font-family: monospace; white-space: pre-wrap;">
+                <div class="col-4">
+                    <div class="p-2.5 rounded-3" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25);">
+                        <span class="d-block text-uppercase fw-bold" style="font-size: 0.6rem; letter-spacing: 1px; color: #34d399;">Total Paid</span>
+                        <span id="modalSummaryPaid" class="fw-black" style="font-size: 0.85rem; color: #10b981;">GHS 0.00</span>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div id="modalBalanceBox" class="p-2.5 rounded-3" style="background: rgba(212, 175, 55, 0.1); border: 1px solid rgba(212, 175, 55, 0.3);">
+                        <span class="d-block text-uppercase fw-bold" style="font-size: 0.6rem; letter-spacing: 1px; color: #D4AF37;">Balance Owed</span>
+                        <span id="modalSummaryBalance" class="fw-black" style="font-size: 0.85rem; color: #D4AF37;">GHS 0.00</span>
+                    </div>
                 </div>
             </div>
-            <div class="modal-footer border-0">
-                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+        </div>
+
+        <!-- Instant Search Input -->
+        <div class="px-4 py-2">
+            <div class="position-relative">
+                <i class="fas fa-search position-absolute" style="left: 14px; top: 50%; transform: translateY(-50%); color: rgba(212, 175, 55, 0.7); font-size: 0.8rem;"></i>
+                <input type="text"
+                       id="historyModalSearch"
+                       placeholder="Search installments by method (MoMo, Card, Bank, Cash), date, amount, or invoice #..."
+                       class="w-100 rounded-3 py-2.5 ps-5 pe-5 text-white fw-semibold"
+                       style="font-size: 0.8rem; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(212, 175, 55, 0.3); outline: none;">
+                <button type="button" id="clearHistorySearchBtn" onclick="clearHistorySearch()"
+                        class="btn btn-link p-0 position-absolute d-none"
+                        style="right: 12px; top: 50%; transform: translateY(-50%); color: rgba(255,255,255,0.6);">
+                    <i class="fas fa-times-circle"></i>
+                </button>
             </div>
+        </div>
+
+        <!-- Paginated Installment List -->
+        <div id="historyListBody" class="px-4 py-2 overflow-y-auto flex-grow-1" style="min-height: 240px;"></div>
+
+        <!-- Pagination Footer -->
+        <div class="px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-2"
+             style="background: rgba(255, 255, 255, 0.03); border-top: 1px solid rgba(212, 175, 55, 0.22);">
+            <small id="historyPageInfo" class="fw-bold" style="font-size: 0.72rem; color: rgba(255, 255, 255, 0.65);">
+                Showing 0 - 0 of 0
+            </small>
+            <div id="historyPaginationControls" class="d-flex align-items-center gap-1 flex-wrap"></div>
+        </div>
+    </div>
+</div>
+
+<!-- LIVE RECEIPT PDF PREVIEW MODAL -->
+<div id="receiptPdfPreviewModal" aria-modal="true" role="dialog">
+    <div style="position: absolute; inset: 0; background: rgba(0, 8, 20, 0.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);"
+         onclick="closeReceiptPdfPreview()"></div>
+
+    <div class="pdf-modal-card"
+         style="position: relative; z-index: 2; width: min(960px, 94vw); height: 88vh; display: flex; flex-direction: column; overflow: hidden; border-radius: 24px; background: linear-gradient(160deg, #001630 0%, #000b18 100%); border: 1px solid rgba(212, 175, 55, 0.45); box-shadow: 0 30px 70px rgba(0, 0, 0, 0.8), 0 0 40px rgba(212, 175, 55, 0.2);">
+        
+        <!-- Top Vault Bar -->
+        <div class="px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-3"
+             style="background: rgba(255, 255, 255, 0.03); border-bottom: 1px solid rgba(212, 175, 55, 0.22);">
+            <div class="d-flex align-items-center gap-3">
+                <div class="rounded-3 d-flex align-items-center justify-content-center"
+                     style="width: 42px; height: 42px; background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.4); color: #D4AF37;">
+                    <i class="fas fa-receipt"></i>
+                </div>
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <h6 class="fw-black text-white text-uppercase mb-0" style="letter-spacing: 0.5px;">
+                            Receipt <span id="previewReceiptNumber" style="color: #D4AF37;"></span>
+                        </h6>
+                        <span class="px-2 py-0.5 rounded-pill fw-bold text-uppercase"
+                              style="font-size: 0.6rem; letter-spacing: 1.5px; background: rgba(212, 175, 55, 0.15); color: #D4AF37; border: 1px solid rgba(212, 175, 55, 0.3);">
+                            Live Preview
+                        </span>
+                    </div>
+                    <p id="previewReceiptClient" class="small fw-semibold mb-0" style="color: rgba(255, 255, 255, 0.72);"></p>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <button id="previewReceiptWhatsAppBtn" type="button"
+                        class="px-3 py-2 rounded-3 fw-bold text-uppercase d-flex align-items-center border-0"
+                        style="font-size: 0.68rem; letter-spacing: 1.2px; color: #10b981; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.4) !important;">
+                    <i class="fab fa-whatsapp me-2"></i>WhatsApp
+                </button>
+                <a id="previewReceiptEmailBtn" href="#"
+                   class="px-3 py-2 rounded-3 fw-bold text-uppercase text-decoration-none d-flex align-items-center receipt-dispatch-trigger"
+                   data-dispatch-title="Dispatching Receipt PDF"
+                   data-dispatch-subtitle="Generating Receipt PDF & sending via SMTP..."
+                   style="font-size: 0.68rem; letter-spacing: 1.2px; color: #D4AF37; background: rgba(212, 175, 55, 0.08); border: 1px solid rgba(212, 175, 55, 0.4);">
+                    <i class="fas fa-paper-plane me-2"></i>Email Receipt
+                </a>
+                <a id="previewReceiptDownloadBtn" href="#"
+                   class="px-4 py-2 rounded-3 fw-black text-uppercase text-decoration-none d-flex align-items-center"
+                   style="font-size: 0.68rem; letter-spacing: 1.2px; background: linear-gradient(135deg, #e5be46 0%, #D4AF37 100%); color: #001630; box-shadow: 0 8px 20px rgba(212, 175, 55, 0.35);">
+                    <i class="fas fa-download me-2"></i>Download PDF
+                </a>
+                <button type="button" onclick="closeReceiptPdfPreview()" title="Close Preview (Esc)"
+                        class="rounded-3 d-flex align-items-center justify-content-center border-0"
+                        style="width: 38px; height: 38px; background: rgba(255, 255, 255, 0.06); color: rgba(255, 255, 255, 0.8); border: 1px solid rgba(255, 255, 255, 0.12) !important;">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Document Stage -->
+        <div class="flex-grow-1 position-relative" style="background: #0b1220; min-height: 0;">
+            <div id="receiptPdfLoading" class="position-absolute top-0 start-0 w-100 h-100 flex-column align-items-center justify-content-center" style="display: flex; z-index: 10; pointer-events: none;">
+                <div class="pdf-vault-spinner mb-3"></div>
+                <p class="small fw-black text-uppercase mb-1" style="letter-spacing: 1.5px; color: #D4AF37;">Rendering Receipt PDF</p>
+                <p class="mb-0" style="font-size: 0.75rem; color: rgba(255, 255, 255, 0.6);">Preparing verified payment receipt...</p>
+            </div>
+            <iframe id="receiptPdfFrame"
+                    src=""
+                    style="width: 100%; height: 100%; border: 0; position: relative; z-index: 20; transition: opacity 0.25s ease;"
+                    title="Receipt PDF Preview"></iframe>
+        </div>
+
+        {% if not whatsapp_feature_live %}
+        <div class="px-4 py-2 d-flex flex-wrap align-items-center justify-content-between gap-2"
+             style="background: rgba(255, 255, 255, 0.03); border-top: 1px solid rgba(212, 175, 55, 0.2); font-size: 0.72rem; color: rgba(255, 255, 255, 0.72);">
+            <span><i class="fab fa-whatsapp me-1" style="color: #25D366;"></i><strong>1-Click Manual WhatsApp</strong> receipt sharing is active now.</span>
+            {% if can_view_settings %}
+            <a href="{% url 'settings_view' %}?tab=whatsapp"
+               class="px-2 py-0.5 rounded-pill fw-bold text-uppercase text-decoration-none"
+               style="font-size: 0.6rem; letter-spacing: 1px; background: rgba(212, 175, 55, 0.16); color: #F3D478; border: 1px solid rgba(212, 175, 55, 0.35);">
+                Connect Meta API for Auto-Send &rarr;
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- LIVE REAL-TIME RECEIPT DISPATCH LOADER -->
+<div id="receiptDispatchOverlay" class="dispatch-overlay d-none" aria-live="polite">
+    <div class="dispatch-vault-card text-center">
+        <div class="dispatch-ring-wrapper mx-auto mb-3">
+            <svg class="dispatch-spinner-svg" viewBox="0 0 100 100">
+                <circle class="dispatch-ring-track" cx="50" cy="50" r="44"></circle>
+                <circle class="dispatch-ring-progress" cx="50" cy="50" r="44"></circle>
+            </svg>
+            <img src="{% if config.logo %}{{ config.logo.url }}{% else %}{% static 'NanaBill_fintech_logo.jpg' %}{% endif %}" alt="{{ config.institution_name|default:'NanaBill' }}" class="dispatch-logo-circle">
+        </div>
+
+        <div id="receiptDispatchBadge" class="dispatch-badge mb-2">
+            <span class="dispatch-dot"></span> LIVE VAULT DISPATCH
+        </div>
+        <h5 id="receiptDispatchTitle" class="fw-bold text-white mb-1">Dispatching Receipt PDF</h5>
+        <p id="receiptDispatchSubtitle" class="small mb-3" style="color: rgba(255,255,255,0.72);">
+            Generating PDF & authenticating SMTP server...
+        </p>
+
+        <div class="dispatch-timer-box mx-auto mb-3">
+            <span class="dispatch-timer-label">ELAPSED TIME</span>
+            <span id="receiptDispatchTimer" class="dispatch-timer-value">0.0s</span>
+        </div>
+
+        <div class="dispatch-shimmer-track">
+            <div id="receiptDispatchShimmer" class="dispatch-shimmer-bar"></div>
         </div>
     </div>
 </div>
 
 <script>
-    function showHistory(btn) {
-        const name = btn.getAttribute('data-student');
-        const invoice = btn.getAttribute('data-invoice');
-        const pType = btn.getAttribute('data-type');
-        const currency = btn.getAttribute('data-currency');
-        const totalInvoiced = btn.getAttribute('data-total-invoiced');
-        const log = btn.getAttribute('data-log');
-
-        document.getElementById('modalStudentName').innerText = name;
-        document.getElementById('modalPaymentType').innerText = pType;
-        document.getElementById('modalInvoiceNum').innerText = "Invoice: #" + invoice;
-        document.getElementById('modalTotalInvoiced').innerText = currency + " " + parseFloat(totalInvoiced).toFixed(2);
-
-        const container = document.getElementById('historyContainer');
-        container.innerHTML = log;
+    function toggleReceiptBodyLock(lock) {
+        if (lock) {
+            document.documentElement.classList.add('lock-scroll');
+            document.body.classList.add('lock-scroll');
+        } else {
+            document.documentElement.classList.remove('lock-scroll');
+            document.body.classList.remove('lock-scroll');
+        }
     }
+
+    function formatWhatsAppPhone(phone) {
+        if (!phone || phone === 'None') return '';
+        const trimmed = String(phone).trim();
+        if (!trimmed) return '';
+        const hasPlus = trimmed.startsWith('+');
+        let digits = trimmed.replace(/\D/g, '');
+        if (!digits) return '';
+        if (digits.startsWith('00')) {
+            digits = digits.substring(2);
+        } else if (!hasPlus && digits.startsWith('0') && digits.length === 10) {
+            digits = '233' + digits.substring(1);
+        } else if (!hasPlus && digits.length === 9 && ['2', '3', '5'].includes(digits[0])) {
+            digits = '233' + digits;
+        }
+        return (digits.length >= 10 && digits.length <= 15) ? digits : '';
+    }
+
+    function sanitizeWaText(val, fallback = '', maxLen = 120) {
+        const cleaned = String(val ?? '')
+            .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+            .replace(/\s{2,}/g, ' ')
+            .trim();
+        return (cleaned || fallback).slice(0, maxLen);
+    }
+
+    function sanitizeWaUrl(rawUrl) {
+        const clean = String(rawUrl || '').trim();
+        if (!clean || /[\u0000-\u001F\u007F\s]/.test(clean)) return '';
+        try {
+            const parsed = new URL(clean);
+            if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+                return parsed.href;
+            }
+        } catch (err) {
+            return '';
+        }
+        return '';
+    }
+
+    function formatWaAmount(rawAmt) {
+        const str = String(rawAmt ?? '0.00').trim();
+        if (!str) return '0.00';
+        const num = parseFloat(str.replace(/,/g, ''));
+        if (!Number.isFinite(num)) return str;
+        return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function launchWhatsAppReceipt(phone, clientName, receiptNumber, invoiceNumber, currency, totalBilled, amountPaid, balanceDue, status, institution, pdfUrl, fxMeta = null) {
+        const cleanPhone = formatWhatsAppPhone(phone);
+        if (!cleanPhone) {
+            alert("No valid WhatsApp phone number is recorded for this client.");
+            return;
+        }
+
+        const safeBiz = sanitizeWaText(institution, 'Our Business', 80);
+        const safeClient = sanitizeWaText(clientName, 'Valued Client', 80);
+        const safeRecNo = sanitizeWaText(receiptNumber, 'N/A', 40);
+        const safeInvNo = sanitizeWaText(invoiceNumber, 'N/A', 40);
+        const safeCurr = sanitizeWaText(currency, 'GHS', 10).toUpperCase();
+        const isFullyPaid = sanitizeWaText(status, 'PAID', 24).toUpperCase() === 'PAID';
+
+        const fmtTotal = formatWaAmount(totalBilled);
+        const fmtPaid = formatWaAmount(amountPaid);
+        const fmtBal = isFullyPaid ? '0.00' : formatWaAmount(balanceDue);
+
+        const showFx = Boolean(fxMeta && fxMeta.isForeign && safeCurr !== 'GHS');
+        const totalLine = `${safeCurr} ${fmtTotal}` + (showFx && fxMeta.ghsTotal ? ` _(≈ GHS ${formatWaAmount(fxMeta.ghsTotal)})_` : '');
+        const paidLine = `${safeCurr} ${fmtPaid}` + (showFx && fxMeta.ghsPaid ? ` _(≈ GHS ${formatWaAmount(fxMeta.ghsPaid)})_` : '');
+        const balLine = isFullyPaid
+            ? `${safeCurr} 0.00` + (showFx ? ` _(≈ GHS 0.00)_` : '')
+            : `${safeCurr} ${fmtBal}` + (showFx && fxMeta.ghsBal ? ` _(≈ GHS ${formatWaAmount(fxMeta.ghsBal)})_` : '');
+
+        const safePdfUrl = sanitizeWaUrl(pdfUrl);
+        const divider = '────────────────────';
+
+        const lines = [
+            `*${safeBiz.toUpperCase()}*`,
+            isFullyPaid ? '_Official Payment Receipt — Paid in Full_' : '_Payment Confirmation — Installment Receipt_',
+            divider,
+            `Hello *${safeClient}*,`,
+            '',
+            isFullyPaid
+                ? `Thank you for your payment. Your invoice \`#${safeInvNo}\` with *${safeBiz}* is settled in full and your official receipt is ready.`
+                : `Thank you for your installment payment towards invoice \`#${safeInvNo}\` with *${safeBiz}*.`,
+            '',
+            `> *Receipt No:* \`#${safeRecNo}\``,
+            `> *Invoice No:* \`#${safeInvNo}\``,
+            `> *Total Billed:* ${totalLine}`,
+            `> *Total Paid:* *${paidLine}*`,
+            `> *Remaining Balance:* ${balLine}`,
+            `> *Status:* *${isFullyPaid ? 'PAID IN FULL' : 'PARTIALLY PAID'}*`,
+        ];
+
+        if (safePdfUrl) {
+            lines.push(
+                '',
+                '*Download Your Official Stamped Receipt PDF:*',
+                'Tap the secure link below to view or save your official copy:',
+                safePdfUrl
+            );
+        }
+
+        lines.push(
+            divider,
+            `_We appreciate your business — ${safeBiz}_`
+        );
+
+        const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(lines.join('\n'))}`;
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    function openReceiptPdfPreview(previewUrl, downloadUrl, emailUrl, receiptNumber, invoiceNumber, clientName, phone, currency, totalBilled, amountPaid, balanceDue, status, institution, publicPdfUrl, fxMeta = null) {
+        const previewModal = document.getElementById('receiptPdfPreviewModal');
+        const frame = document.getElementById('receiptPdfFrame');
+        const loader = document.getElementById('receiptPdfLoading');
+
+        // Portal modal onto document.body so parent CSS transforms never offset fixed centering
+        if (previewModal.parentElement !== document.body) {
+            document.body.appendChild(previewModal);
+        }
+
+        document.getElementById('previewReceiptNumber').innerText = '#' + receiptNumber;
+        document.getElementById('previewReceiptClient').innerText = clientName;
+        const modalDownloadBtn = document.getElementById('previewReceiptDownloadBtn');
+        modalDownloadBtn.setAttribute('href', downloadUrl);
+        modalDownloadBtn.onclick = function(e) {
+            e.preventDefault();
+            downloadReceiptPdfWithStopwatch(downloadUrl, receiptNumber, clientName);
+        };
+
+        const modalEmailBtn = document.getElementById('previewReceiptEmailBtn');
+        modalEmailBtn.setAttribute('href', emailUrl);
+        modalEmailBtn.dataset.dispatchSubtitle = `Generating Receipt_${receiptNumber}.pdf & sending to ${clientName}...`;
+
+        const modalWhatsAppBtn = document.getElementById('previewReceiptWhatsAppBtn');
+        if (modalWhatsAppBtn) {
+            modalWhatsAppBtn.onclick = function() {
+                launchWhatsAppReceipt(phone, clientName, receiptNumber, invoiceNumber, currency, totalBilled, amountPaid, balanceDue, status, institution, publicPdfUrl, fxMeta);
+            };
+        }
+
+        loader.style.display = 'flex';
+        frame.style.opacity = '0';
+        frame.onload = function() {
+            loader.style.display = 'none';
+            frame.style.opacity = '1';
+        };
+        frame.setAttribute('src', previewUrl + '#toolbar=0&navpanes=0&view=FitH');
+
+        previewModal.classList.add('is-open');
+        toggleReceiptBodyLock(true);
+    }
+
+    function closeReceiptPdfPreview() {
+        const previewModal = document.getElementById('receiptPdfPreviewModal');
+        const frame = document.getElementById('receiptPdfFrame');
+        frame.onload = null;
+        frame.setAttribute('src', '');
+        previewModal.classList.remove('is-open');
+        toggleReceiptBodyLock(false);
+    }
+
+    const STUDENT_HISTORIES = {{ student_histories_json|default:"{}"|safe }};
+    const HISTORY_PER_PAGE = 5;
+    let activeInstallments = [];
+    let filteredInstallments = [];
+    let historyCurrentPage = 1;
+
+    function openStudentHistoryModal(studentId) {
+        const data = STUDENT_HISTORIES[String(studentId)];
+        if (!data) return;
+
+        const historyModal = document.getElementById('paymentHistoryModal');
+        if (historyModal.parentElement !== document.body) {
+            document.body.appendChild(historyModal);
+        }
+
+        document.getElementById('modalStudentAvatar').innerText = (data.name || 'U').charAt(0).toUpperCase();
+        document.getElementById('modalStudentName').innerText = data.name;
+        document.getElementById('modalStudentIndex').innerText = data.index_number || 'CLIENT';
+        document.getElementById('modalSummaryBilled').innerText = data.total_billed;
+        document.getElementById('modalSummaryPaid').innerText = data.total_paid;
+        document.getElementById('modalSummaryBalance').innerText = data.balance_due;
+
+        const searchInput = document.getElementById('historyModalSearch');
+        const clearBtn = document.getElementById('clearHistorySearchBtn');
+        searchInput.value = '';
+        clearBtn.classList.add('d-none');
+
+        activeInstallments = data.installments || [];
+        filteredInstallments = [...activeInstallments];
+        historyCurrentPage = 1;
+
+        renderInstallmentPage();
+        historyModal.classList.add('is-open');
+        toggleReceiptBodyLock(true);
+    }
+
+    function closeStudentHistoryModal() {
+        const historyModal = document.getElementById('paymentHistoryModal');
+        historyModal.classList.remove('is-open');
+        toggleReceiptBodyLock(false);
+    }
+
+    function clearHistorySearch() {
+        const searchInput = document.getElementById('historyModalSearch');
+        searchInput.value = '';
+        document.getElementById('clearHistorySearchBtn').classList.add('d-none');
+        filteredInstallments = [...activeInstallments];
+        historyCurrentPage = 1;
+        renderInstallmentPage();
+    }
+
+    function getMethodBadgeHtml(method) {
+        const m = (method || '').toUpperCase();
+        if (m === 'MOMO') {
+            return `<span class="px-2.5 py-1 rounded-pill fw-black text-uppercase d-inline-flex align-items-center gap-1"
+                          style="font-size: 0.65rem; background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35);">
+                        <i class="fas fa-mobile-alt"></i> MoMo
+                    </span>`;
+        }
+        if (m === 'BANK') {
+            return `<span class="px-2.5 py-1 rounded-pill fw-black text-uppercase d-inline-flex align-items-center gap-1"
+                          style="font-size: 0.65rem; background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35);">
+                        <i class="fas fa-university"></i> Bank
+                    </span>`;
+        }
+        return `<span class="px-2.5 py-1 rounded-pill fw-black text-uppercase d-inline-flex align-items-center gap-1"
+                      style="font-size: 0.65rem; background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35);">
+                    <i class="fas fa-money-bill-wave"></i> ${m || 'Cash'}
+                </span>`;
+    }
+
+    function renderInstallmentPage() {
+        const listEl = document.getElementById('historyListBody');
+        const infoEl = document.getElementById('historyPageInfo');
+        const controlsEl = document.getElementById('historyPaginationControls');
+
+        const total = filteredInstallments.length;
+        const totalPages = Math.ceil(total / HISTORY_PER_PAGE) || 1;
+        if (historyCurrentPage > totalPages) historyCurrentPage = totalPages;
+        if (historyCurrentPage < 1) historyCurrentPage = 1;
+
+        const startIdx = (historyCurrentPage - 1) * HISTORY_PER_PAGE;
+        const endIdx = startIdx + HISTORY_PER_PAGE;
+        const slice = filteredInstallments.slice(startIdx, endIdx);
+
+        if (total === 0) {
+            listEl.innerHTML = `
+                <div class="text-center py-5">
+                    <i class="fas fa-search-minus fa-2x mb-2" style="color: rgba(212, 175, 55, 0.45);"></i>
+                    <p class="fw-bold text-white mb-1" style="font-size: 0.85rem;">No matching installments found</p>
+                    <p class="mb-0" style="font-size: 0.72rem; color: rgba(255,255,255,0.55);">Try another payment method, date, or invoice number.</p>
+                </div>`;
+            infoEl.innerText = 'Showing 0 of 0 installments';
+            controlsEl.innerHTML = '';
+            return;
+        }
+
+        listEl.innerHTML = slice.map(item => `
+            <div class="p-3 mb-2 rounded-3 d-flex flex-wrap justify-content-between align-items-center gap-2"
+                 style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-2 d-flex align-items-center justify-content-center fw-black"
+                         style="width: 34px; height: 34px; font-size: 0.72rem; background: rgba(212, 175, 55, 0.12); color: #D4AF37; border: 1px solid rgba(212, 175, 55, 0.3);">
+                        #${item.installment_no}
+                    </div>
+                    <div>
+                        <div class="fw-bold text-white d-flex align-items-center gap-2 flex-wrap" style="font-size: 0.84rem;">
+                            <span>${item.date}</span>
+                            ${item.time ? `<span class="px-2 py-0.5 rounded-pill fw-bold d-inline-flex align-items-center gap-1" style="font-size: 0.65rem; background: rgba(212, 175, 55, 0.14); color: #D4AF37; border: 1px solid rgba(212, 175, 55, 0.3);"><i class="far fa-clock"></i> ${item.time}</span>` : ''}
+                        </div>
+                        <div style="font-size: 0.7rem; color: rgba(255, 255, 255, 0.65); margin-top: 2px;">
+                            Inv: <span style="color: #D4AF37; font-weight: 700;">#${item.invoice_number}</span>
+                            • Rec: <span class="font-monospace">${item.receipt_number}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-3 ms-auto">
+                    ${getMethodBadgeHtml(item.method)}
+                    <div class="text-end">
+                        <span class="fw-black text-white d-block" style="font-size: 0.92rem;">${item.currency} ${item.amount}</span>
+                        <span style="font-size: 0.62rem; color: #10b981; font-weight: 700;">VERIFIED</span>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+
+        infoEl.innerText = `Showing ${startIdx + 1} - ${Math.min(endIdx, total)} of ${total} installments`;
+
+        let btnsHtml = `<button type="button" class="history-page-btn" ${historyCurrentPage === 1 ? 'disabled' : ''} onclick="goToHistoryPage(${historyCurrentPage - 1})">«</button>`;
+        for (let p = 1; p <= totalPages; p++) {
+            btnsHtml += `<button type="button" class="history-page-btn ${p === historyCurrentPage ? 'active' : ''}" onclick="goToHistoryPage(${p})">${p}</button>`;
+        }
+        btnsHtml += `<button type="button" class="history-page-btn" ${historyCurrentPage === totalPages ? 'disabled' : ''} onclick="goToHistoryPage(${historyCurrentPage + 1})">»</button>`;
+        controlsEl.innerHTML = btnsHtml;
+    }
+
+    function goToHistoryPage(page) {
+        historyCurrentPage = page;
+        renderInstallmentPage();
+    }
+
+    document.getElementById('historyModalSearch').addEventListener('input', function(e) {
+        const q = e.target.value.trim().toLowerCase();
+        const clearBtn = document.getElementById('clearHistorySearchBtn');
+        if (q) {
+            clearBtn.classList.remove('d-none');
+            filteredInstallments = activeInstallments.filter(item =>
+                item.date.toLowerCase().includes(q) ||
+                (item.time && item.time.toLowerCase().includes(q)) ||
+                item.method.toLowerCase().includes(q) ||
+                item.amount.toLowerCase().includes(q) ||
+                item.currency.toLowerCase().includes(q) ||
+                item.invoice_number.toLowerCase().includes(q) ||
+                item.receipt_number.toLowerCase().includes(q)
+            );
+        } else {
+            clearBtn.classList.add('d-none');
+            filteredInstallments = [...activeInstallments];
+        }
+        historyCurrentPage = 1;
+        renderInstallmentPage();
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const previewModal = document.getElementById('receiptPdfPreviewModal');
+            if (previewModal && previewModal.classList.contains('is-open')) {
+                closeReceiptPdfPreview();
+            }
+            const historyModal = document.getElementById('paymentHistoryModal');
+            if (historyModal && historyModal.classList.contains('is-open')) {
+                closeStudentHistoryModal();
+            }
+        }
+    });
+
+    let receiptDispatchInterval = null;
+
+    async function downloadReceiptPdfWithStopwatch(downloadUrl, receiptNumber, clientName) {
+        const overlay = document.getElementById('receiptDispatchOverlay');
+        if (overlay.parentElement !== document.body) {
+            document.body.appendChild(overlay);
+        }
+
+        closeReceiptPdfPreview();
+
+        const badgeEl = document.getElementById('receiptDispatchBadge');
+        const titleEl = document.getElementById('receiptDispatchTitle');
+        const subtitleEl = document.getElementById('receiptDispatchSubtitle');
+        const timerEl = document.getElementById('receiptDispatchTimer');
+        const barEl = document.getElementById('receiptDispatchShimmer');
+
+        if (badgeEl) badgeEl.innerHTML = `<span class="dispatch-dot"></span> LIVE VAULT EXPORT`;
+        titleEl.textContent = 'Generating Receipt PDF';
+        subtitleEl.textContent = `Preparing Receipt_${receiptNumber}.pdf for ${clientName}...`;
+        timerEl.textContent = '0.0s';
+        timerEl.classList.remove('completed');
+        barEl.classList.remove('completed');
+
+        overlay.classList.remove('d-none');
+        toggleReceiptBodyLock(true);
+        window.isSuppressingRoyalLoader = true;
+
+        const startTime = performance.now();
+        clearInterval(receiptDispatchInterval);
+        receiptDispatchInterval = setInterval(() => {
+            const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
+            timerEl.textContent = `${elapsed}s`;
+        }, 50);
+
+        try {
+            const response = await fetch(downloadUrl, { credentials: 'same-origin' });
+            if (!response.ok) throw new Error('Failed to generate Receipt PDF');
+            const blob = await response.blob();
+            const blobUrl = window.URL.createObjectURL(blob);
+
+            const tempLink = document.createElement('a');
+            tempLink.href = blobUrl;
+            tempLink.download = `Receipt_${receiptNumber}.pdf`;
+            document.body.appendChild(tempLink);
+            tempLink.click();
+            tempLink.remove();
+            setTimeout(() => window.URL.revokeObjectURL(blobUrl), 2000);
+
+            clearInterval(receiptDispatchInterval);
+            const finalTime = ((performance.now() - startTime) / 1000).toFixed(1);
+            timerEl.textContent = `${finalTime}s`;
+            timerEl.classList.add('completed');
+            barEl.classList.add('completed');
+            titleEl.innerHTML = `<i class="fas fa-check-circle me-2" style="color: #10b981;"></i>PDF Downloaded`;
+            subtitleEl.textContent = `Receipt_${receiptNumber}.pdf ready in ${finalTime}s`;
+
+            setTimeout(() => {
+                overlay.classList.add('d-none');
+                if (badgeEl) badgeEl.innerHTML = `<span class="dispatch-dot"></span> LIVE VAULT DISPATCH`;
+                toggleReceiptBodyLock(false);
+                window.isSuppressingRoyalLoader = false;
+            }, 650);
+        } catch (err) {
+            clearInterval(receiptDispatchInterval);
+            overlay.classList.add('d-none');
+            if (badgeEl) badgeEl.innerHTML = `<span class="dispatch-dot"></span> LIVE VAULT DISPATCH`;
+            toggleReceiptBodyLock(false);
+            window.isSuppressingRoyalLoader = false;
+            alert('Could not download the Receipt PDF. Please try again.');
+        }
+    }
+
+    function startReceiptDispatch(title, subtitle) {
+        const overlay = document.getElementById('receiptDispatchOverlay');
+        if (overlay.parentElement !== document.body) {
+            document.body.appendChild(overlay);
+        }
+
+        const titleEl = document.getElementById('receiptDispatchTitle');
+        const subtitleEl = document.getElementById('receiptDispatchSubtitle');
+        const timerEl = document.getElementById('receiptDispatchTimer');
+        const barEl = document.getElementById('receiptDispatchShimmer');
+
+        titleEl.textContent = title || 'Dispatching Receipt PDF';
+        subtitleEl.textContent = subtitle || 'Generating PDF & sending via SMTP...';
+        timerEl.textContent = '0.0s';
+        timerEl.classList.remove('completed');
+        barEl.classList.remove('completed');
+        overlay.classList.remove('d-none');
+        toggleReceiptBodyLock(true);
+
+        const startTime = performance.now();
+        clearInterval(receiptDispatchInterval);
+        receiptDispatchInterval = setInterval(() => {
+            const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
+            timerEl.textContent = `${elapsed}s`;
+        }, 50);
+
+        return startTime;
+    }
+
+    function finishReceiptDispatch(startTime) {
+        clearInterval(receiptDispatchInterval);
+        const finalTime = ((performance.now() - startTime) / 1000).toFixed(1);
+        const timerEl = document.getElementById('receiptDispatchTimer');
+        const titleEl = document.getElementById('receiptDispatchTitle');
+        const subtitleEl = document.getElementById('receiptDispatchSubtitle');
+        const barEl = document.getElementById('receiptDispatchShimmer');
+
+        timerEl.textContent = `${finalTime}s`;
+        timerEl.classList.add('completed');
+        barEl.classList.add('completed');
+        titleEl.innerHTML = `<i class="fas fa-check-circle me-2" style="color: #10b981;"></i>Dispatch Processed`;
+        subtitleEl.textContent = `Completed in ${finalTime}s — syncing mailing log...`;
+
+        setTimeout(() => {
+            window.location.href = "{% url 'mailing_center' %}";
+        }, 550);
+    }
+
+    document.querySelectorAll('.receipt-dispatch-trigger').forEach(trigger => {
+        trigger.addEventListener('click', async function(e) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+
+            const url = this.getAttribute('href');
+            if (!url || url === '#') return;
+
+            const previewModal = document.getElementById('receiptPdfPreviewModal');
+            if (previewModal && previewModal.classList.contains('is-open')) {
+                closeReceiptPdfPreview();
+            }
+
+            const title = this.dataset.dispatchTitle;
+            const subtitle = this.dataset.dispatchSubtitle;
+            const startTime = startReceiptDispatch(title, subtitle);
+
+            try {
+                const res = await fetch(url, {
+                    method: 'GET',
+                    redirect: 'manual',
+                    credentials: 'same-origin'
+                });
+                if (res.status >= 400) {
+                    throw new Error(`Server returned HTTP ${res.status}`);
+                }
+                finishReceiptDispatch(startTime);
+            } catch (err) {
+                clearInterval(receiptDispatchInterval);
+                console.error('Receipt dispatch error:', err);
+                const overlay = document.getElementById('receiptDispatchOverlay');
+                if (overlay) overlay.classList.add('d-none');
+                toggleReceiptBodyLock(false);
+                alert('Receipt email failed to send. Please check the server console and try again.');
+            }
+        });
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const params = new URLSearchParams(window.location.search);
+        if (window.location.hash === '#vault-receipts' || params.get('q')) {
+            const vaultCard = document.getElementById('vault-receipts');
+            if (vaultCard) {
+                setTimeout(() => {
+                    vaultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    vaultCard.classList.add('vault-highlight-pulse');
+                    setTimeout(() => vaultCard.classList.remove('vault-highlight-pulse'), 2200);
+                }, 150);
+            }
+        }
+    });
 </script>
 
 <style>

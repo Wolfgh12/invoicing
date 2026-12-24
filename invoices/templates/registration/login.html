@@ -3,379 +3,1152 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/png" href="{% static '1.png' %}">
-    <title>UGC Portal | Accountant Login</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="{{ pwa_meta.theme_color|default:'#002147' }}">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="{{ pwa_meta.short_name|default:'NanaBill' }}">
+    <link rel="manifest" href="{{ pwa_meta.manifest_url|default:'/manifest.webmanifest' }}" crossorigin="use-credentials">
+    <link rel="icon" type="image/png" href="{{ pwa_meta.icon_192_url|default:'/pwa/icon/192/any/' }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ pwa_meta.icon_180_url|default:'/pwa/icon/180/any/' }}">
+    <link rel="preload" as="image" href="{% static 'hacker.png' %}?v=2">
+    <title>{{ pwa_meta.name|default:"NanaBill" }} | Sign In to Your Financial &amp; Collections Suite</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         :root {
-            --ugc-maroon: #800000; 
-            --ugc-gold: #d6a329; 
-            --ugc-off-white: #fcfaf5; 
-            
-            /* Theme Variables - Light */
-            --bg-color: var(--ugc-off-white);
-            --card-bg: var(--ugc-gold);
-            --text-main: #ffffff;
-            --input-bg: rgba(255, 255, 255, 0.95);
-            --btn-text: var(--ugc-maroon);
-            --shape-opacity-1: 0.08;
-            --shape-opacity-2: 0.15;
-            --input-text: #1a1a1a;
-            --modal-bg: #ffffff;
-            --modal-text: #333;
-            --accent-glow: rgba(214, 163, 41, 0.3);
-            --watermark-color: rgba(255, 255, 255, 0.15);
+            --nb-navy: #002147;
+            --nb-navy-deep: #001329;
+            --nb-gold: #C59B27;
+            --nb-gold-soft: rgba(197, 155, 39, 0.14);
+            --bg-page: #f1f5f9;
+            --bg-card: #ffffff;
+            --bg-input: #f8fafc;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --border-subtle: rgba(0, 33, 71, 0.1);
+            --shell-shadow: 0 30px 70px rgba(0, 33, 71, 0.14);
         }
 
-        /* Night Mode Overrides */
         body.dark-mode {
-            --bg-color: #050a14;
-            --card-bg: #002147;
-            --input-bg: #001630;
-            --text-main: #D4AF37; 
-            --btn-text: #002147;
-            --shape-opacity-1: 0.4;
-            --shape-opacity-2: 0.4;
-            --input-text: #ffffff;
-            --modal-bg: #002147;
-            --modal-text: #ffffff;
-            --accent-glow: rgba(212, 175, 55, 0.2);
-            --watermark-color: rgba(212, 175, 55, 0.08);
+            --bg-page: #050a14;
+            --bg-card: #0b1324;
+            --bg-input: #0f1a30;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border-subtle: rgba(197, 155, 39, 0.2);
+            --shell-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
         }
 
-        /* FIX: Prevents layout shift when modal opens */
         body.modal-open {
             padding-right: 0 !important;
             overflow: hidden;
         }
 
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            background-color: var(--bg-color);
-            background-image: radial-gradient(circle at 20% 30%, rgba(128, 0, 0, 0.05) 0%, transparent 40%),
-                              radial-gradient(circle at 80% 70%, rgba(214, 163, 41, 0.1) 0%, transparent 40%);
-            height: 100vh; /* Fixed height for desktop */
-            width: 100vw;
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-page);
+            background-image:
+                radial-gradient(circle at 12% 18%, rgba(197, 155, 39, 0.12) 0%, transparent 42%),
+                radial-gradient(circle at 88% 82%, rgba(0, 33, 71, 0.14) 0%, transparent 45%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            margin: 0;
+            padding: 1.5rem;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0;
-            padding: 20px; 
-            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-            overflow: hidden; /* Remove scroll for desktop */
+            position: relative;
+            overflow-x: hidden;
+            transition: background-color 0.6s ease, color 0.35s ease;
         }
 
-        /* Allow scrolling only on small screens if the card is taller than the viewport */
-        @media (max-height: 700px), (max-width: 480px) {
-            body {
-                height: auto;
-                min-height: 100vh;
-                overflow-y: auto;
+        /* --- DAYTIME GLOWING GRADIENT GOLD SUN --- */
+        .day-sun {
+            position: fixed;
+            top: 6%;
+            right: 8%;
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #9E721E 0%, #D4AF37 28%, #F7E29C 50%, #C59B27 74%, #8A5E10 100%);
+            box-shadow:
+                0 0 35px rgba(247, 226, 156, 0.85),
+                0 0 75px rgba(212, 175, 55, 0.55),
+                0 0 125px rgba(197, 155, 39, 0.35);
+            pointer-events: none;
+            z-index: 1;
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            animation: sunPulse 4s infinite ease-in-out;
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        @keyframes sunPulse {
+            0%, 100% {
+                box-shadow:
+                    0 0 32px rgba(247, 226, 156, 0.8),
+                    0 0 70px rgba(212, 175, 55, 0.5),
+                    0 0 115px rgba(197, 155, 39, 0.3);
+                transform: scale(1);
+            }
+            50% {
+                box-shadow:
+                    0 0 46px rgba(247, 226, 156, 0.98),
+                    0 0 95px rgba(212, 175, 55, 0.7),
+                    0 0 150px rgba(197, 155, 39, 0.45);
+                transform: scale(1.05);
             }
         }
 
-        #stars-container {
+        body.dark-mode .day-sun {
+            opacity: 0;
+            transform: translateY(25px) scale(0.82);
+        }
+
+        /* --- NIGHTTIME MOON, STARS & CURRENCY RAIN --- */
+        .night-moon {
+            position: fixed;
+            top: 6%;
+            right: 8%;
+            width: 82px;
+            height: 82px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 32% 32%, #fffef2 0%, #f5eccd 62%, #d8c894 100%);
+            box-shadow:
+                0 0 35px rgba(253, 250, 229, 0.45),
+                0 0 80px rgba(212, 175, 55, 0.22);
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0;
+            transform: translateY(-20px) scale(0.85);
+            transition: opacity 0.9s ease, transform 0.9s ease;
+        }
+
+        body.dark-mode .night-moon {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        #stars-container,
+        #currency-rain {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0;
+            transition: opacity 0.9s ease;
+            overflow: hidden;
+        }
+
+        body.dark-mode #stars-container,
+        body.dark-mode #currency-rain {
+            opacity: 1;
+        }
+
+        .star {
+            position: absolute;
+            background: #ffffff;
+            border-radius: 50%;
+            opacity: 0.55;
+            animation: twinkle var(--duration) infinite ease-in-out;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.25; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.25); }
+        }
+
+        .currency-drop {
+            position: absolute;
+            top: -10%;
+            font-weight: 800;
+            color: #F3D478;
+            text-shadow: 0 0 10px rgba(212, 175, 55, 0.45);
+            user-select: none;
+            animation: currencyFall var(--fall-duration) linear infinite;
+            animation-delay: var(--fall-delay);
+        }
+
+        @keyframes currencyFall {
+            0% {
+                transform: translateY(-10vh) rotate(0deg);
+                opacity: 0;
+            }
+            12% {
+                opacity: var(--drop-opacity);
+            }
+            88% {
+                opacity: var(--drop-opacity);
+            }
+            100% {
+                transform: translateY(112vh) rotate(20deg);
+                opacity: 0;
+            }
+        }
+
+        /* --- MAIN SPLIT AUTH CONTAINER --- */
+        .auth-shell {
+            position: relative;
+            z-index: 50;
+            width: 100%;
+            max-width: 960px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 28px;
+            overflow: hidden;
+            box-shadow: var(--shell-shadow);
+            display: grid;
+            grid-template-columns: 1.05fr 1fr;
+            animation: cardReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes cardReveal {
+            from { opacity: 0; transform: translateY(24px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- LEFT BRAND PANEL --- */
+        .auth-brand-panel {
+            background: linear-gradient(155deg, var(--nb-navy) 0%, var(--nb-navy-deep) 100%);
+            color: #ffffff;
+            padding: 3rem 2.75rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+            border-right: 1px solid rgba(197, 155, 39, 0.25);
+        }
+
+        .auth-brand-panel::before {
+            content: "";
+            position: absolute;
+            top: -90px;
+            right: -90px;
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(247, 226, 156, 0.16) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .brand-logo-wrap {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 2.25rem;
+        }
+
+        .brand-logo-img {
+            width: 62px;
+            height: 62px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid rgba(243, 212, 120, 0.65);
+            background: #ffffff;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+        }
+
+        .brand-wordmark {
+            font-size: 1.4rem;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            line-height: 1.1;
+        }
+
+        .brand-wordmark span {
+            color: #F3D478;
+        }
+
+        .brand-tagline {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            color: rgba(255, 255, 255, 0.68);
+            font-weight: 700;
+        }
+
+        .brand-headline {
+            font-size: 1.75rem;
+            font-weight: 800;
+            line-height: 1.25;
+            letter-spacing: -0.02em;
+            margin-bottom: 1rem;
+        }
+
+        .brand-headline span {
+            color: #F3D478;
+        }
+
+        .brand-copy {
+            font-size: 0.92rem;
+            line-height: 1.65;
+            color: rgba(255, 255, 255, 0.76);
+            margin-bottom: 2rem;
+        }
+
+        .feature-pills {
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+
+        .feature-pill-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.84rem;
+            color: rgba(255, 255, 255, 0.88);
+            font-weight: 500;
+        }
+
+        .feature-pill-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            background: rgba(197, 155, 39, 0.18);
+            border: 1px solid rgba(243, 212, 120, 0.3);
+            color: #F3D478;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.82rem;
+            flex-shrink: 0;
+        }
+
+        /* --- RIGHT FORM PANEL --- */
+        .auth-form-panel {
+            padding: 2.75rem 2.75rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .form-top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.75rem;
+        }
+
+        .gateway-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--nb-gold);
+            background: var(--nb-gold-soft);
+            border: 1px solid rgba(197, 155, 39, 0.3);
+            padding: 0.38rem 0.85rem;
+            border-radius: 999px;
+        }
+
+        .theme-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-input);
+            color: var(--text-primary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .theme-btn:hover {
+            border-color: var(--nb-gold);
+            color: var(--nb-gold);
+        }
+
+        .form-heading {
+            font-size: 1.65rem;
+            font-weight: 900;
+            letter-spacing: -0.025em;
+            margin-bottom: 0.35rem;
+        }
+
+        .form-subtext {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.75rem;
+        }
+
+        .field-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-secondary);
+            margin-bottom: 0.45rem;
+            display: block;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon-left {
+            position: absolute;
+            left: 15px;
+            color: var(--text-secondary);
+            font-size: 0.92rem;
+            pointer-events: none;
+        }
+
+        .form-control-modern {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1.5px solid var(--border-subtle);
+            color: var(--text-primary);
+            border-radius: 13px;
+            padding: 0.82rem 2.75rem 0.82rem 2.65rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.25s ease;
+        }
+
+        .form-control-modern::placeholder {
+            color: var(--text-secondary);
+            opacity: 0.65;
+        }
+
+        .form-control-modern:focus {
+            outline: none;
+            border-color: var(--nb-gold);
+            background: var(--bg-card);
+            box-shadow: 0 0 0 4px rgba(197, 155, 39, 0.16);
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 14px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.92rem;
+            transition: color 0.2s ease;
+        }
+
+        .password-toggle:hover {
+            color: var(--nb-gold);
+        }
+
+        .forgot-link {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--nb-gold);
+            text-decoration: none;
+        }
+
+        .forgot-link:hover {
+            text-decoration: underline;
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, #e0b038 0%, #C59B27 100%);
+            color: #001833;
+            font-weight: 800;
+            font-size: 0.9rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            padding: 0.92rem 1.5rem;
+            border-radius: 13px;
+            border: none;
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .btn-gold:hover {
+            transform: translateY(-2px);
+            color: #001833;
+        }
+
+        .divider-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 1.35rem 0;
+            color: var(--text-secondary);
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .divider-row::before,
+        .divider-row::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--border-subtle);
+        }
+
+        .btn-home-outline {
+            width: 100%;
+            padding: 0.78rem 1.25rem;
+            border-radius: 13px;
+            border: 1.5px solid var(--border-subtle);
+            background: transparent;
+            color: var(--text-primary);
+            font-weight: 700;
+            font-size: 0.84rem;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.25s ease;
+        }
+
+        .btn-home-outline:hover {
+            border-color: var(--nb-gold);
+            color: var(--nb-gold);
+            transform: translateY(-1px);
+        }
+
+        /* --- MODAL --- */
+        .modal-content {
+            background-color: var(--bg-card);
+            color: var(--text-primary);
+            border-radius: 22px;
+            border: 1px solid var(--border-subtle);
+        }
+
+        /* --- 1.5s LOADER --- */
+        #royal-loader {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            pointer-events: none;
-            opacity: 0;
-            transition: opacity 1s ease;
-        }
-
-        body.dark-mode #stars-container { opacity: 1; }
-
-        .star {
-            position: absolute;
-            background: white;
-            border-radius: 50%;
-            opacity: 0.5;
-            animation: twinkle var(--duration) infinite ease-in-out;
-        }
-
-        @keyframes twinkle {
-            0%, 100% { opacity: 0.3; transform: scale(1); }
-            50% { opacity: 1; transform: scale(1.2); }
-        }
-
-        .moon {
-            position: absolute;
-            top: 10%;
-            right: 15%;
-            width: 80px;
-            height: 80px;
-            background: #fdfae5;
-            border-radius: 50%;
-            box-shadow: 0 0 40px rgba(255, 255, 255, 0.2);
-            opacity: 0;
-            transition: all 1s ease;
-            transform: translateY(-20px);
-        }
-
-        body.dark-mode .moon { opacity: 1; transform: translateY(0); }
-
-        .cloud {
-            position: absolute;
-            background: rgba(255, 255, 255, 0.05);
-            filter: blur(40px);
-            border-radius: 50%;
-            pointer-events: none;
-            opacity: 0;
-            transition: opacity 1s ease;
-        }
-        body.dark-mode .cloud { opacity: 0.4; }
-
-        .theme-toggle {
-            position: relative; 
-            margin-bottom: 20px;
-            z-index: 100;
-            background: var(--card-bg);
-            border: 2px solid var(--text-main);
-            color: var(--text-main);
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            cursor: pointer;
-            display: flex !important; 
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            font-size: 1.2rem;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
-            transition: all 0.4s ease;
+            z-index: 10000;
+            transition: opacity 0.35s ease, visibility 0.35s;
         }
 
-        .shape {
-            position: absolute;
-            filter: blur(80px);
-            z-index: 0;
-            border-radius: 50%;
-            animation: float 12s infinite ease-in-out;
-            transition: background 0.5s ease;
-        }
-        
-        .shape-1 { width: 450px; height: 450px; background: rgba(128, 0, 0, var(--shape-opacity-1)); top: -100px; left: -100px; }
-        .shape-2 { width: 550px; height: 550px; background: rgba(214, 163, 41, var(--shape-opacity-2)); bottom: -150px; right: -100px; animation-delay: -6s; }
-
-        @keyframes float {
-            0%, 100% { transform: translate(0, 0); }
-            50% { transform: translate(40px, 60px); }
-        }
-
-        .login-card {
+        .loader-shield {
             position: relative;
-            background: var(--card-bg); 
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 30px;
-            padding: 40px 30px; 
-            width: 100%;
-            max-width: 420px;
-            z-index: 10;
-            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.2);
-            animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-            transition: all 0.5s ease;
-            overflow: hidden;
-        }
-
-        .watermark {
-            position: absolute;
-            top: 20px; /* Moved to top */
-            right: 20px;
-            font-size: 0.75rem;
-            font-weight: 900;
-            letter-spacing: 3px;
-            color: var(--watermark-color);
-            pointer-events: none;
-            user-select: none;
-            z-index: 1;
-        }
-
-        @keyframes slideUp {
-            from { opacity: 0; transform: translateY(40px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .logo-circle {
-            width: 100%; max-width: 220px; height: 70px;
-            background: white; border-radius: 12px; margin: 0 auto 20px;
-            display: flex; align-items: center; justify-content: center; padding: 10px;
-            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
-        }
-
-        .logo-circle img { max-width: 100%; max-height: 100%; object-fit: contain; }
-
-        .form-control {
-            background: var(--input-bg);
-            border: 2px solid transparent;
-            color: var(--input-text) !important;
-            border-radius: 14px;
-            padding: 14px 18px;
-            font-weight: 500;
-            transition: all 0.3s;
-            font-size: 16px; 
-        }
-
-        .form-control:focus {
-            background: #ffffff;
-            color: #000000 !important;
-            border-color: var(--ugc-gold);
-            box-shadow: 0 0 0 4px var(--accent-glow);
-        }
-
-        .btn-login {
-            background: #ffffff; border: none; color: var(--btn-text); 
-            font-weight: 800; letter-spacing: 1.5px; padding: 16px;
-            border-radius: 14px; width: 100%; margin-top: 20px;
-            transition: 0.4s; text-transform: uppercase;
-        }
-
-        .btn-admin {
             background: transparent;
-            border: 2px solid #ffffff;
-            color: #ffffff;
-            font-weight: 700;
-            letter-spacing: 1px;
-            padding: 12px;
-            border-radius: 14px;
-            width: 100%;
-            margin-top: 15px;
-            transition: 0.4s;
-            text-transform: uppercase;
-            text-decoration: none;
-            display: block;
+            padding: 2rem;
             text-align: center;
         }
 
-        .btn-admin:hover {
-            background: rgba(255, 255, 255, 0.1);
-            color: #ffffff;
+        .glowing-logo {
+            width: 160px;
+            height: 160px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 2px solid rgba(197, 155, 39, 0.45);
+            filter: drop-shadow(0 0 10px rgba(195, 155, 94, 0.2));
+            animation: logo-glow 2s infinite ease-in-out;
         }
 
-        body.dark-mode .btn-login { background: var(--text-main); color: #002147; }
-        body.dark-mode .btn-admin { border-color: var(--text-main); color: var(--text-main); }
-        body.dark-mode .btn-admin:hover { background: rgba(212, 175, 55, 0.1); }
-
-        .forgot-password-link, .portal-title, .footer-text, .text-muted, .input-group-text {
-            color: var(--text-main) !important;
-            transition: color 0.5s ease;
-            text-decoration: none;
+        @keyframes logo-glow {
+            0% { filter: drop-shadow(0 0 5px rgba(195, 155, 94, 0.4)); transform: scale(1); }
+            50% { filter: drop-shadow(0 0 25px rgba(195, 155, 94, 0.8)); transform: scale(1.05); }
+            100% { filter: drop-shadow(0 0 5px rgba(195, 155, 94, 0.4)); transform: scale(1); }
         }
 
-        .forgot-password-link:hover { text-decoration: underline; }
-
-        .fa-heart {
-            color: #ff4d4d;
-            display: inline-block;
-            animation: heartBeat 1.2s infinite;
+        .loading-active {
+            overflow: hidden !important;
         }
 
-        @keyframes heartBeat {
-            0% { transform: scale(1); }
-            14% { transform: scale(1.3); }
-            28% { transform: scale(1); }
-            42% { transform: scale(1.3); }
-            70% { transform: scale(1); }
+        /* --- RESPONSIVE --- */
+        @media (max-width: 820px) {
+            .auth-shell {
+                grid-template-columns: 1fr;
+                max-width: 460px;
+            }
+            .auth-brand-panel {
+                padding: 2rem 2rem 1.75rem;
+                border-right: none;
+                border-bottom: 1px solid rgba(197, 155, 39, 0.25);
+            }
+            .brand-copy,
+            .feature-pills {
+                display: none;
+            }
+            .brand-logo-wrap {
+                margin-bottom: 1rem;
+            }
+            .brand-headline {
+                font-size: 1.35rem;
+                margin-bottom: 0;
+            }
+            .auth-form-panel {
+                padding: 2rem;
+            }
         }
 
-        .modal-content {
-            background-color: var(--modal-bg);
-            color: var(--modal-text);
-            border-radius: 25px;
-            border: 2px solid var(--accent-glow);
-            margin: 10px; 
+        /* --- CLICKABLE WOLVATARR ACTIVE INTERCEPT BADGE --- */
+        .wolvatarr-bottom-badge-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            margin: 1.75rem auto 0.25rem;
+            padding: 0 1rem;
+            position: relative;
+            z-index: 10;
         }
 
-        .password-toggle {
+        .wolvatarr-trust-badge {
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+            display: inline-flex;
+            align-items: center;
+            gap: 11px;
+            background: linear-gradient(180deg, #1a0407 0%, #070102 100%);
+            border: 1.5px solid #EF4444;
+            border-radius: 9999px;
+            padding: 5px 8px 5px 6px;
+            text-decoration: none !important;
+            box-shadow: 0 0 22px rgba(239, 68, 68, 0.45), 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(239, 68, 68, 0.65);
+            user-select: none;
             cursor: pointer;
-            pointer-events: auto !important;
+            animation: wolvatarrBadgePulse 2.6s ease-out infinite;
+            transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.22s ease;
         }
 
-        .portal-title {
-            font-size: 1.5rem;
-            margin-bottom: 5px;
+        .wolvatarr-trust-badge::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -135%;
+            width: 72%;
+            height: 100%;
+            background: linear-gradient(110deg, transparent 15%, rgba(254, 202, 202, 0.26) 50%, transparent 85%);
+            transform: skewX(-22deg);
+            animation: wolvatarrBadgeSweep 3.4s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .wolvatarr-trust-badge > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        .wolvatarr-trust-badge:hover {
+            transform: translateY(-3px) scale(1.02);
+            border-color: #F87171;
+            box-shadow: 0 0 34px rgba(239, 68, 68, 0.8), 0 14px 32px rgba(0, 0, 0, 0.72);
+        }
+
+        .wolvatarr-trust-badge:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .wolvatarr-trust-badge:focus-visible {
+            outline: 2.5px solid #FCA5A5;
+            outline-offset: 4px;
+        }
+
+        .wolvatarr-badge-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 1.5px solid #EF4444;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.75);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            background: #000000;
+        }
+
+        .wolvatarr-badge-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .wolvatarr-badge-text {
+            font-size: 0.86rem;
+            font-weight: 800;
+            letter-spacing: -0.2px;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: baseline;
+            gap: 5px;
+        }
+
+        .wolvatarr-text-prefix {
+            color: #FFFFFF;
+            font-weight: 800;
+        }
+
+        .wolvatarr-text-brand {
+            color: #EF4444;
+            font-weight: 900;
+            letter-spacing: 0.2px;
+            text-shadow: 0 0 10px rgba(239, 68, 68, 0.55);
+        }
+
+        .wolvatarr-text-tm {
+            color: #EF4444;
+            font-size: 0.62em;
+            font-weight: 900;
+            margin-left: 1px;
+        }
+
+        .wolvatarr-badge-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            background: linear-gradient(135deg, #EF4444 0%, #B91C1C 100%);
+            color: #FFFFFF;
+            font-size: 0.69rem;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            border: 1px solid rgba(254, 202, 202, 0.45);
+            box-shadow: 0 0 14px rgba(239, 68, 68, 0.55);
+            transition: background 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .wolvatarr-badge-cta i {
+            font-size: 0.68rem;
+            transition: transform 0.22s ease;
+        }
+
+        .wolvatarr-trust-badge:hover .wolvatarr-badge-cta {
+            background: linear-gradient(135deg, #F87171 0%, #DC2626 100%);
+            box-shadow: 0 0 18px rgba(248, 113, 113, 0.85);
+        }
+
+        .wolvatarr-trust-badge:hover .wolvatarr-badge-cta i {
+            transform: translate(2px, -2px);
+        }
+
+        @keyframes wolvatarrBadgePulse {
+            0% {
+                box-shadow: 0 0 22px rgba(239, 68, 68, 0.45), 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(239, 68, 68, 0.72);
+            }
+            70% {
+                box-shadow: 0 0 22px rgba(239, 68, 68, 0.45), 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 10px rgba(239, 68, 68, 0);
+            }
+            100% {
+                box-shadow: 0 0 22px rgba(239, 68, 68, 0.45), 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(239, 68, 68, 0);
+            }
+        }
+
+        @keyframes wolvatarrBadgeSweep {
+            0%, 18% { left: -135%; }
+            55%, 100% { left: 155%; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .wolvatarr-trust-badge,
+            .wolvatarr-trust-badge::before {
+                animation: none !important;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .wolvatarr-bottom-badge-wrapper {
+                margin: 1.35rem auto 0.25rem;
+            }
+            .wolvatarr-trust-badge {
+                padding: 4px 6px 4px 5px;
+                gap: 8px;
+                max-width: 100%;
+                flex-wrap: wrap;
+                justify-content: center;
+                border-radius: 20px;
+            }
+            .wolvatarr-badge-avatar {
+                width: 28px;
+                height: 28px;
+            }
+            .wolvatarr-badge-text {
+                font-size: 0.75rem;
+            }
+            .wolvatarr-badge-cta {
+                padding: 4px 10px;
+                font-size: 0.64rem;
+            }
+        }
+
+        /* --- PWA INSTALL BUTTON & IOS GUIDE MODAL (PURE CSS) --- */
+        .nb-pwa-login-btn {
+            display: none;
+            width: 100%;
+            padding: 0.78rem 1.25rem;
+            border-radius: 13px;
+            border: 1.5px solid #C59B27;
+            background: linear-gradient(135deg, #001a3a 0%, #002b5c 55%, #001228 100%);
+            color: #FEF08A;
+            font-family: inherit;
+            font-weight: 800;
+            font-size: 0.82rem;
+            letter-spacing: 0.03em;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0, 24, 51, 0.22);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+        .nb-pwa-login-btn.is-visible {
+            display: inline-flex;
+        }
+        .nb-pwa-login-btn:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.08);
+            box-shadow: 0 12px 26px rgba(0, 24, 51, 0.32);
+        }
+        .nb-pwa-ios-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 10075;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 1rem;
+            background: rgba(2, 8, 22, 0.8);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .nb-pwa-ios-modal.is-open {
+            display: flex;
+        }
+        .nb-pwa-ios-card {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 22px;
+            padding: 1.5rem 1.35rem;
+            background: linear-gradient(155deg, #06152c 0%, #030a17 100%);
+            border: 1.5px solid rgba(212, 175, 55, 0.55);
+            color: #F8FAFC;
+            box-shadow: 0 28px 65px rgba(0, 0, 0, 0.72);
+            margin-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        .nb-pwa-ios-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 1rem;
+        }
+        .nb-pwa-ios-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .nb-pwa-ios-brand img {
+            width: 42px;
+            height: 42px;
+            border-radius: 11px;
+            object-fit: cover;
+            border: 1.5px solid #D4AF37;
+            flex-shrink: 0;
+        }
+        .nb-pwa-ios-brand h3 {
+            margin: 0;
+            font-size: 0.96rem;
+            font-weight: 800;
+            color: #FFFFFF;
+        }
+        .nb-pwa-ios-brand span {
+            display: block;
+            font-size: 0.7rem;
+            color: #F3D478;
+            font-weight: 700;
+        }
+        .nb-pwa-ios-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.08);
+            color: #F8FAFC;
+            font-size: 1rem;
+            line-height: 1;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .nb-pwa-ios-steps {
+            list-style: none;
+            margin: 0 0 1.15rem;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+        .nb-pwa-ios-steps li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0.65rem 0.75rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.045);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            font-size: 0.8rem;
+            line-height: 1.4;
+            color: #E2E8F0;
+        }
+        .nb-pwa-ios-num {
+            width: 24px;
+            height: 24px;
+            min-width: 24px;
+            border-radius: 7px;
+            background: linear-gradient(135deg, #f3d478 0%, #D4AF37 100%);
+            color: #030a17;
+            font-size: 0.72rem;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .nb-pwa-ios-note {
+            display: none;
+            margin: 0 0 1rem;
+            padding: 0.6rem 0.75rem;
+            border-radius: 10px;
+            background: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            color: #FDE68A;
+            font-size: 0.74rem;
+            line-height: 1.45;
+        }
+        .nb-pwa-ios-note.is-visible {
+            display: block;
+        }
+        .nb-pwa-ios-done {
+            width: 100%;
+            padding: 0.72rem 1rem;
+            border: none;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #f3d478 0%, #D4AF37 100%);
+            color: #030a17;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        @media (min-width: 576px) {
+            .nb-pwa-ios-modal {
+                align-items: center;
+            }
         }
     </style>
+    <link rel="stylesheet" href="{% static 'css/global_theme.css' %}">
 </head>
-<body> 
-    <div id="stars-container"></div>
-    <div class="moon"></div>
-    <div class="cloud" style="width: 400px; height: 150px; top: 20%; left: -10%;"></div>
-    <div class="cloud" style="width: 500px; height: 200px; bottom: 10%; right: -5%;"></div>
+<body class="loading-active">
 
-    <button class="theme-toggle" onclick="toggleTheme()" id="themeSwitcher">
-        <i class="fas fa-sun" id="theme-icon"></i>
-    </button>
-
-    <div class="shape shape-1"></div>
-    <div class="shape shape-2"></div>
-
-    <div class="login-card">
-        <div class="watermark">UGC|ABS</div>
-
-        <div class="text-center mb-4">
-            <div class="logo-circle">
-                <img src="{% static '1.png' %}" alt="UGC Logo">
-            </div>
-            <h3 class="portal-title">UGC PORTAL</h3>
-            <p class="text-muted fw-bold small text-uppercase" style="letter-spacing: 2px;">Accounts Invoicing Gateway</p>
+    <!-- 1.5s NANABILL LOADER -->
+    <div id="royal-loader">
+        <div class="loader-shield">
+            <img src="{% static 'NanaBill_fintech_logo.jpg' %}" alt="NanaBill Logo" class="mb-4 d-block mx-auto glowing-logo">
+            <h1 style="color: #002147; font-family: serif; letter-spacing: 0.3em; font-weight: bold; font-size: 1.4rem; text-transform: uppercase; margin: 0;">NanaBill</h1>
         </div>
-
-        <form method="post">
-            {% csrf_token %}
-            
-            {% if form.errors %}
-                <div class="alert alert-danger py-2 small mb-3">
-                    Invalid ID or Password.
-                </div>
-            {% endif %}
-            
-            <div class="mb-3">
-                <div class="input-group">
-                    <span class="input-group-text bg-transparent border-0"><i class="fas fa-user-shield"></i></span>
-                    <input type="text" name="username" class="form-control" placeholder="Accountant ID" required autofocus>
-                </div>
+        <div class="mt-5 text-center">
+            <p style="color: #002147; font-family: serif; font-style: italic; letter-spacing: 0.1em; font-size: 0.9rem;">Securing Gateway...</p>
+            <div style="width: 200px; height: 2px; background: rgba(0,33,71,0.1); border-radius: 10px; overflow: hidden; margin: 0 auto;">
+                <div id="loader-progress" style="width: 0%; height: 100%; background: #002147; transition: width 1.1s linear;"></div>
             </div>
-            <div class="mb-2 text-end"> 
-                <div class="input-group mb-1">
-                    <span class="input-group-text bg-transparent border-0"><i class="fas fa-lock"></i></span>
-                    <input type="password" name="password" id="passwordInput" class="form-control" placeholder="Secure Password" required>
-                    <span class="input-group-text bg-transparent border-0 password-toggle" onclick="togglePassword()">
-                        <i class="fas fa-eye" id="passwordIcon"></i>
-                    </span>
-                </div>
-                <a href="#" class="forgot-password-link small me-2" data-bs-toggle="modal" data-bs-target="#itSupportModal">Forgot Password?</a>
-            </div>
-
-            <button type="submit" class="btn btn-login">
-                Authorize Entry <i class="fas fa-fingerprint ms-2"></i>
-            </button>
-
-            <a href="/admin/" class="btn btn-admin">
-                Admin Panel <i class="fas fa-user-cog ms-2"></i>
-            </a>
-        </form>
-
-        <div class="footer-text mt-4 text-center">
-            <div class="small opacity-75">University of Gold Coast</div>
-            <small class="mt-3 d-block opacity-50">Handcrafted with <i class="fas fa-heart"></i> by Nana Yaw of the I.T. Dept</small>
         </div>
     </div>
 
-    <div class="modal fade" id="itSupportModal" tabindex="-1" aria-hidden="true">
+    <!-- DAY & NIGHT CELESTIAL + CURRENCY RAIN BACKDROP -->
+    <div id="stars-container"></div>
+    <div id="currency-rain"></div>
+    <div class="day-sun"></div>
+    <div class="night-moon"></div>
+
+    <div class="auth-shell">
+        <!-- LEFT SHOWCASE PANEL -->
+        <div class="auth-brand-panel">
+            <div>
+                <div class="brand-logo-wrap">
+                    <img src="{% static 'NanaBill_fintech_logo.jpg' %}" alt="NanaBill Logo" class="brand-logo-img">
+                    <div>
+                        <div class="brand-wordmark">NANA<span>BILL</span></div>
+                        <div class="brand-tagline">White-Label Business Finance Suite</div>
+                    </div>
+                </div>
+
+                <h2 class="brand-headline">
+                    Polite Auto-Chasing, <span>Stock Control</span> &amp; Audit-Ready Books.
+                </h2>
+                <p class="brand-copy">
+                    Run branded invoicing, collect directly into your own Paystack &amp; WhatsApp with 0% platform cut, guard every unit of stock, and reconcile multi-branch accounts from one secure vault.
+                </p>
+
+                <div class="feature-pills">
+                    <div class="feature-pill-item">
+                        <span class="feature-pill-icon"><i class="fas fa-bell-concierge"></i></span>
+                        <span>Polite automated reminders &amp; instant MoMo/Card checkout</span>
+                    </div>
+                    <div class="feature-pill-item">
+                        <span class="feature-pill-icon"><i class="fas fa-boxes-stacked"></i></span>
+                        <span>Auto-deducting inventory, branch transfers &amp; stock-take audits</span>
+                    </div>
+                    <div class="feature-pill-item">
+                        <span class="feature-pill-icon"><i class="fas fa-scale-balanced"></i></span>
+                        <span>Double-entry ledger, AskNanaBill AI &amp; 2FA vault security</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-3 mt-4" style="border-top: 1px solid rgba(243, 212, 120, 0.22); font-size: 0.78rem; color: rgba(255, 255, 255, 0.78);">
+                <i class="fas fa-shield-check me-1" style="color: #F3D478;"></i>
+                Protected by 2FA, 15-minute idle lock &amp; immutable audit logs.
+            </div>
+        </div>
+
+        <!-- RIGHT SIGN-IN PANEL -->
+        <div class="auth-form-panel">
+            <div class="form-top-bar">
+                <span class="gateway-badge">
+                    <i class="fas fa-lock"></i> Secure Workspace
+                </span>
+                <button type="button" class="theme-btn" onclick="toggleTheme()" id="themeSwitcher" title="Switch Theme">
+                    <i class="fas fa-moon" id="theme-icon"></i>
+                </button>
+            </div>
+
+            <h1 class="form-heading">Welcome Back</h1>
+            <p class="form-subtext">Enter your credentials to access your NanaBill portal.</p>
+
+            <div id="inactivityLogoutBanner"
+                 style="display: none; background: var(--nb-gold-soft); border: 1.5px solid var(--nb-gold); color: var(--text-primary); border-radius: 13px; padding: 12px 15px; margin-bottom: 1.25rem; font-size: 0.84rem; font-weight: 600; line-height: 1.5;">
+                <i class="fas fa-shield-alt me-2" style="color: var(--nb-gold);"></i>
+                <strong>Session Expired:</strong> You were automatically logged out after 15 minutes of inactivity for your security. Please sign in again.
+            </div>
+
+            <form method="post" autocomplete="off">
+                {% csrf_token %}
+
+                {% if form.errors %}
+                    <div class="alert alert-danger py-2 px-3 small rounded-3 mb-3 d-flex align-items-center gap-2">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <span>Invalid username or password. Please try again.</span>
+                    </div>
+                {% endif %}
+
+                <div class="mb-3">
+                    <label for="usernameInput" class="field-label">Username or Account ID</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-user input-icon-left"></i>
+                        <input type="text" name="username" id="usernameInput" class="form-control-modern" placeholder="Enter your username" autocomplete="username" required autofocus>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label for="passwordInput" class="field-label mb-0">Password</label>
+                        <a href="#" class="forgot-link" data-bs-toggle="modal" data-bs-target="#recoveryModal">Forgot Password?</a>
+                    </div>
+                    <div class="input-wrapper">
+                        <i class="fas fa-key input-icon-left"></i>
+                        <input type="password" name="password" id="passwordInput" class="form-control-modern" placeholder="Enter your password" autocomplete="current-password" required>
+                        <span class="password-toggle" onclick="togglePassword()" title="Show/Hide Password">
+                            <i class="fas fa-eye" id="passwordIcon"></i>
+                        </span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-gold">
+                    Sign In to Workspace <i class="fas fa-arrow-right"></i>
+                </button>
+
+                <div class="divider-row">Navigation</div>
+
+                <div class="d-grid gap-2" style="position: relative; z-index: 5;">
+                    <button type="button"
+                            class="nb-pwa-login-btn"
+                            data-nb-pwa-install="1"
+                            aria-label="Install {{ pwa_meta.short_name|default:'NanaBill' }} app on your phone">
+                        <i class="fas fa-mobile-screen-button"></i> Install {{ pwa_meta.short_name|default:"NanaBill" }} App
+                    </button>
+                    <a href="{% url 'landing' %}#trial-setup" class="btn-home-outline" style="border-color: rgba(197, 155, 39, 0.45); color: var(--nb-gold);">
+                        <i class="fas fa-rocket"></i> New Here? Start 30-Day Free Trial
+                    </a>
+                    <a href="{% url 'landing' %}" class="btn-home-outline">
+                        <i class="fas fa-arrow-left"></i> Back to Home
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Centered In-Flow Bottom-of-Page Clickable Trust Badge -->
+    <div class="wolvatarr-bottom-badge-wrapper">
+        <a href="https://wolvatarr.com/active-intercept/"
+           target="_blank"
+           rel="noopener noreferrer"
+           data-no-loader="1"
+           class="wolvatarr-trust-badge"
+           title="Learn how Wolvatarr Active Intercept™ protects this platform"
+           aria-label="Protected by Wolvatarr Active Intercept — Click to learn more">
+            <span class="wolvatarr-badge-avatar">
+                <img src="{% static 'hacker.png' %}?v=2" alt="Wolvatarr Active Intercept" onerror="this.onerror=null;this.src='{% static 'NanaBill_fintech_logo.jpg' %}';">
+            </span>
+            <span class="wolvatarr-badge-text">
+                <span class="wolvatarr-text-prefix">Protected by</span>
+                <span class="wolvatarr-text-brand">Wolvatarr Active Intercept<sup class="wolvatarr-text-tm">™</sup></span>
+            </span>
+            <span class="wolvatarr-badge-cta">
+                Learn More <i class="fas fa-arrow-up-right-from-square"></i>
+            </span>
+        </a>
+    </div>
+
+    <!-- PASSWORD RECOVERY MODAL -->
+    <div class="modal fade" id="recoveryModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content shadow-lg">
-                <div class="modal-header">
-                    <h5 class="modal-title fw-black">Security Protocol</h5>
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold">Account Recovery</h5>
                     <button type="button" class="btn-close" id="modalCloseBtn" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body text-center p-4 p-md-5">
-                    <div class="mb-4"><i class="fas fa-shield-alt fa-4x text-warning"></i></div>
-                    <h4 class="fw-bold">Credential Recovery</h4>
-                    <p class="opacity-75">For security reasons, password resets must be initiated by the <strong>Information Technology Department</strong>. Please contact the helpdesk or visit the I.T. Operations Center for assistance.</p>
+                    <div class="mb-3">
+                        <i class="fas fa-shield-alt fa-3x" style="color: #C59B27;"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2">Password &amp; 2FA Reset Assistance</h4>
+                    <p class="small mb-4" style="color: var(--text-secondary); line-height: 1.65;">
+                        To protect your financial and inventory records, staff password resets are issued inside <strong>Team &amp; Licenses</strong> by your <strong>Workspace Owner</strong>. If you are a Workspace Owner needing an identity-verified reset, message our engineering desk directly on WhatsApp.
+                    </p>
+                    <a href="https://wa.me/233560708067?text=Hello%20Wolvatarr%20Support%2C%20I%20am%20a%20NanaBill%20Workspace%20Owner%20requesting%20verified%20account%20recovery%20assistance."
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="btn w-100 fw-bold d-inline-flex align-items-center justify-content-center gap-2"
+                       style="background: #25D366; color: #FFFFFF; border-radius: 12px; padding: 0.82rem 1.25rem; border: none;">
+                        <i class="fab fa-whatsapp fa-lg"></i> Chat @Wolvatarr Support (+233 56 070 8067)
+                    </a>
                 </div>
             </div>
         </div>
@@ -383,37 +1156,138 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        const container = document.getElementById('stars-container');
-        for (let i = 0; i < 100; i++) {
-            const star = document.createElement('div');
-            star.className = 'star';
-            star.style.left = Math.random() * 100 + '%';
-            star.style.top = Math.random() * 100 + '%';
-            const size = Math.random() * 3 + 'px';
-            star.style.width = size;
-            star.style.height = size;
-            star.style.setProperty('--duration', (Math.random() * 3 + 2) + 's');
-            container.appendChild(star);
+        /* --- 1.5s LOADER LOGIC --- */
+        function showRoyalLoader(durationMs, callback) {
+            const loader = document.getElementById('royal-loader');
+            const progressBar = document.getElementById('loader-progress');
+            document.body.classList.add('loading-active');
+
+            if (loader) {
+                loader.style.display = 'flex';
+                loader.style.opacity = '1';
+            }
+
+            if (progressBar) {
+                progressBar.style.transition = 'none';
+                progressBar.style.width = '0%';
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        progressBar.style.transition = `width ${durationMs}ms linear`;
+                        progressBar.style.width = '100%';
+                    });
+                });
+            }
+
+            if (typeof callback === 'function') {
+                setTimeout(callback, durationMs);
+            }
         }
 
-        function toggleTheme() {
+        function hideRoyalLoader(instant = false) {
+            const loader = document.getElementById('royal-loader');
+            if (!loader) return;
+            if (instant) {
+                loader.style.display = 'none';
+                document.body.classList.remove('loading-active');
+                return;
+            }
+            loader.style.opacity = '0';
+            setTimeout(() => {
+                loader.style.display = 'none';
+                document.body.classList.remove('loading-active');
+            }, 350);
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            const alreadyRan = sessionStorage.getItem('nb_loader_ran') === '1';
+            if (alreadyRan) {
+                sessionStorage.removeItem('nb_loader_ran');
+                hideRoyalLoader(true);
+            } else {
+                const progressBar = document.getElementById('loader-progress');
+                setTimeout(() => { if (progressBar) progressBar.style.width = '100%'; }, 50);
+                setTimeout(() => hideRoyalLoader(false), 1150);
+            }
+
+            document.querySelectorAll('a[data-loader-link]').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+                    e.preventDefault();
+                    const destination = this.href;
+                    showRoyalLoader(1500, () => {
+                        sessionStorage.setItem('nb_loader_ran', '1');
+                        window.location.href = destination;
+                    });
+                });
+            });
+        });
+
+        window.addEventListener('pageshow', function(event) {
+            if (event.persisted) hideRoyalLoader(true);
+        });
+
+        /* --- NIGHT STARS & FALLING CURRENCIES (₵, €, £, $) --- */
+        const starsContainer = document.getElementById('stars-container');
+        if (starsContainer) {
+            for (let i = 0; i < 85; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                const size = (Math.random() * 2.5 + 1) + 'px';
+                star.style.width = size;
+                star.style.height = size;
+                star.style.setProperty('--duration', (Math.random() * 3 + 2) + 's');
+                starsContainer.appendChild(star);
+            }
+        }
+
+        const rainContainer = document.getElementById('currency-rain');
+        if (rainContainer) {
+            const currencies = ['₵', '€', '£', '$'];
+            for (let i = 0; i < 36; i++) {
+                const drop = document.createElement('span');
+                drop.className = 'currency-drop';
+                drop.textContent = currencies[i % currencies.length];
+                drop.style.left = (Math.random() * 98) + '%';
+                drop.style.fontSize = (Math.random() * 12 + 13) + 'px';
+                drop.style.setProperty('--drop-opacity', (Math.random() * 0.28 + 0.14).toFixed(2));
+                drop.style.setProperty('--fall-duration', (Math.random() * 6 + 6) + 's');
+                drop.style.setProperty('--fall-delay', (-Math.random() * 10) + 's');
+                rainContainer.appendChild(drop);
+            }
+        }
+
+        /* --- SYNCED THEME TOGGLE --- */
+        function applyTheme(theme) {
             const body = document.body;
             const icon = document.getElementById('theme-icon');
             const closeBtn = document.getElementById('modalCloseBtn');
-            body.classList.toggle('dark-mode');
-            if (body.classList.contains('dark-mode')) {
-                icon.classList.replace('fa-sun', 'fa-moon');
-                if(closeBtn) closeBtn.classList.add('btn-close-white');
-            } else {
+            if (theme === 'dark') {
+                body.classList.add('dark-mode');
                 icon.classList.replace('fa-moon', 'fa-sun');
-                if(closeBtn) closeBtn.classList.remove('btn-close-white');
+                if (closeBtn) closeBtn.classList.add('btn-close-white');
+            } else {
+                body.classList.remove('dark-mode');
+                icon.classList.replace('fa-sun', 'fa-moon');
+                if (closeBtn) closeBtn.classList.remove('btn-close-white');
             }
+        }
+
+        const savedTheme = localStorage.getItem('landingTheme') || 'light';
+        applyTheme(savedTheme);
+
+        function toggleTheme() {
+            const isDark = document.body.classList.contains('dark-mode');
+            const nextTheme = isDark ? 'light' : 'dark';
+            localStorage.setItem('landingTheme', nextTheme);
+            applyTheme(nextTheme);
         }
 
         function togglePassword() {
             const passwordInput = document.getElementById('passwordInput');
             const passwordIcon = document.getElementById('passwordIcon');
-            
+            if (!passwordInput || !passwordIcon) return;
             if (passwordInput.type === "password") {
                 passwordInput.type = "text";
                 passwordIcon.classList.replace('fa-eye', 'fa-eye-slash');
@@ -422,6 +1296,367 @@
                 passwordIcon.classList.replace('fa-eye-slash', 'fa-eye');
             }
         }
+
+        (function() {
+            const params = new URLSearchParams(window.location.search);
+            const wasTimedOut = params.get('timeout') === '1' || sessionStorage.getItem('nb_inactivity_logout') === '1';
+            if (wasTimedOut) {
+                const banner = document.getElementById('inactivityLogoutBanner');
+                sessionStorage.removeItem('nb_inactivity_logout');
+
+                // Strip ?timeout=1 from the URL so refreshing clears the banner
+                if (params.has('timeout')) {
+                    params.delete('timeout');
+                    const cleanQuery = params.toString();
+                    const cleanUrl = window.location.pathname + (cleanQuery ? `?${cleanQuery}` : '') + window.location.hash;
+                    window.history.replaceState({}, document.title, cleanUrl);
+                }
+
+                if (banner) {
+                    banner.style.display = 'block';
+                    banner.style.transition = 'opacity 0.5s ease';
+                    setTimeout(() => {
+                        banner.style.opacity = '0';
+                        setTimeout(() => { banner.style.display = 'none'; }, 500);
+                    }, 60000);
+                }
+            }
+        })();
     </script>
+
+  <!-- ====================================================
+       Sovereign Anti-Tamper, Active Lockdown & DOM Poisoning Shield
+  ==================================================== -->
+  {% if request.wai_active %}
+  <div id="wolvatarr-lockdown-shield" style="display: none; position: fixed; inset: 0; z-index: 2147483647; background: #030712; align-items: center; justify-content: center; padding: 1.25rem; overflow: hidden; pointer-events: all;">
+    <div style="position: absolute; inset: 0; background: radial-gradient(circle at 50% 28%, rgba(239, 68, 68, 0.28) 0%, #030712 85%); pointer-events: none;"></div>
+    <div style="position: relative; z-index: 10; background: rgba(11, 25, 44, 0.98); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); border: 2.5px solid #EF4444; border-radius: 28px; padding: 2.25rem 2rem; max-width: 520px; width: 100%; text-align: center; box-shadow: 0 0 70px rgba(239, 68, 68, 0.55), 0 25px 60px rgba(0, 0, 0, 0.95);">
+      <div style="width: 210px; height: 210px; margin: 0 auto 1.35rem; border-radius: 50%; padding: 4.5px; background: linear-gradient(135deg, #EF4444 0%, #DC2626 40%, #06B6D4 100%); box-shadow: 0 0 45px rgba(239, 68, 68, 0.8), 0 0 25px rgba(6, 182, 212, 0.55); overflow: hidden; display: flex; align-items: center; justify-content: center;">
+        <img
+          src="{% static 'hacker.png' %}?v=2"
+          alt="Wolvatarr Cyber Wolf"
+          style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; filter: contrast(1.25) brightness(1.05); transform: scale(1.03);"
+          onerror="this.onerror=null; this.src='{% static 'NanaBill_fintech_logo.jpg' %}';"
+        >
+      </div>
+      <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(239, 68, 68, 0.22); border: 1.5px solid #EF4444; color: #FCA5A5; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.74rem; font-weight: 900; padding: 5px 16px; border-radius: 6px; text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 0.95rem;">
+        ⚡ WOLVATARR ACTIVE INTERCEPT ⚡
+      </div>
+      <h1 style="font-size: clamp(1.45rem, 4.2vw, 1.95rem); font-weight: 950; line-height: 1.22; letter-spacing: -0.5px; color: #ffffff; margin: 0 0 0.85rem; text-shadow: 0 0 30px rgba(239, 68, 68, 0.65);">
+        <span style="background: linear-gradient(135deg, #F87171 0%, #EF4444 60%, #DC2626 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Wolvatarr</span> is 100 times ahead of you, stop this now!!!
+      </h1>
+      <p style="font-size: 0.86rem; color: #94A3B8; line-height: 1.6; margin: 0 0 1.65rem;">
+        An unauthorized developer inspection tool was detected. To protect sovereign financial vaults and billing records, this session has been terminated and purged from browser memory.
+      </p>
+      <a id="btn-sovereign-exit" href="/" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; background: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%); color: #ffffff; text-decoration: none; font-weight: 900; font-size: 0.95rem; padding: 0.95rem; border-radius: 12px; box-shadow: 0 0 25px rgba(6, 182, 212, 0.4); border: 1px solid rgba(255, 255, 255, 0.2); pointer-events: all; cursor: pointer;">
+        Return to Sovereign Portal ➔
+      </a>
+    </div>
+  </div>
+
+  <script data-wai-inline="1">
+    (function () {
+      'use strict';
+
+      window.__WAI_SHIELD_MOUNTED__ = true;
+      let isLockdownActive = false;
+      const shield = document.getElementById('wolvatarr-lockdown-shield');
+      const isPoisoningEnabled = true;
+      const poisonDensity = 30;
+
+      function buildPoisonTree(densityCount) {
+        const hexChars = "0123456789ABCDEF";
+        const registers = ["RAX", "RBX", "RCX", "RDX", "RSI", "RDI", "RBP", "RSP", "RIP", "CR0", "CR3", "EFLAGS"];
+        let dump = '<system-fault-matrix id="0xDEADBEEF" status="CRITICAL_KERNEL_PANIC" error="MEMORY_CORRUPTION_0xC0000005">';
+        dump += '<forensic-audit-intercept statutory-act="ACT_1038_SEC_49" data-protection="ACT_843_ENFORCED" canary="CANARY_CORRUPTED">';
+        dump += '<client-fingerprint hash="' + Array.from({length: 64}, () => hexChars[Math.floor(Math.random() * 16)]).join('') + '" forensic-docket="GH-CERT-' + Date.now() + '" ip-lockout="ACTIVE"></client-fingerprint>';
+        dump += '<hardware-registers status="TRAPPED">';
+        registers.forEach(function (reg) {
+          dump += '<register-state name="' + reg + '" val="0x' + Array.from({length: 16}, () => hexChars[Math.floor(Math.random() * 16)]).join('') + '"></register-state>';
+        });
+        dump += '</hardware-registers>';
+
+        for (let i = 0; i < densityCount; i++) {
+          const sectorAddr = "0x" + (0x7FFF5F000000 + (i * 0x1000)).toString(16).toUpperCase();
+          let rawBytes = [];
+          for (let b = 0; b < 16; b++) {
+            rawBytes.push(hexChars[Math.floor(Math.random() * 16)] + hexChars[Math.floor(Math.random() * 16)]);
+          }
+          dump += '<memory-sector sector="' + sectorAddr + '" parity="CORRUPTED_HEAP_DUMP">';
+          dump += '<stack-frame rip="0x' + Array.from({length: 16}, () => hexChars[Math.floor(Math.random() * 16)]).join('') + '" payload="' + rawBytes.join(' ') + '">';
+          dump += '0x' + Array.from({length: 32}, () => hexChars[Math.floor(Math.random() * 16)]).join('');
+          dump += '</stack-frame>';
+          dump += '</memory-sector>';
+        }
+
+        dump += '</forensic-audit-intercept></system-fault-matrix>';
+        return dump;
+      }
+
+      function triggerSecurityLockdown(reason) {
+        if (isLockdownActive) return;
+        isLockdownActive = true;
+
+        try {
+          const csrf = document.querySelector('input[name="csrfmiddlewaretoken"]')?.value || '';
+          const body = new URLSearchParams({ reason: String(reason || 'tamper'), path: window.location.pathname || '/login/' });
+          fetch('/api/wai/beacon/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrf },
+            body: body.toString(),
+            credentials: 'same-origin',
+            keepalive: true
+          }).catch(function () {});
+        } catch (e) {}
+
+        try { window.stop(); } catch (e) {}
+
+        ['click', 'mousedown', 'mouseup', 'pointerdown', 'touchstart', 'touchend', 'keydown', 'contextmenu'].forEach(function (evt) {
+          window.addEventListener(evt, function (e) {
+            if (e.target && e.target.closest && e.target.closest('#btn-sovereign-exit')) {
+              return;
+            }
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            return false;
+          }, true);
+        });
+
+        try {
+          sessionStorage.clear();
+          localStorage.clear();
+        } catch (e) {}
+
+        document.title = "CRITICAL_MEMORY_CORRUPTION | 0xC0000005";
+
+        const cardMarkup = shield ? shield.outerHTML : '';
+        const poisonMarkup = isPoisoningEnabled ? buildPoisonTree(poisonDensity) : '';
+
+        document.documentElement.innerHTML = `
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>CRITICAL_MEMORY_CORRUPTION | 0xC0000005</title>
+            <style>
+              * { box-sizing: border-box; margin: 0; padding: 0; }
+              body { background: #030712; color: #FFFFFF; font-family: monospace; overflow: hidden; }
+              system-fault-matrix, forensic-audit-intercept, memory-sector, stack-frame, hardware-registers, register-state { display: none !important; }
+            </style>
+          </head>
+          <body>
+            ${cardMarkup}
+            ${poisonMarkup}
+          </body>
+        `;
+
+        const activeShield = document.getElementById('wolvatarr-lockdown-shield');
+        if (activeShield) {
+          activeShield.style.setProperty('display', 'flex', 'important');
+          activeShield.style.setProperty('pointer-events', 'all', 'important');
+        }
+
+        setInterval(function () {
+          (function () { return false; })['constructor']('debugger')();
+        }, 50);
+      }
+
+      let pageFullySettled = false;
+      window.addEventListener('load', function () {
+        setTimeout(function () {
+          pageFullySettled = true;
+        }, 1500);
+      });
+
+      let consecutiveDelayCount = 0;
+      let lastExecutionTick = Date.now();
+
+      function executeDebuggerTrap() {
+        const now = Date.now();
+        const timeSinceLastTick = now - lastExecutionTick;
+        lastExecutionTick = now;
+
+        if (timeSinceLastTick > 2500) {
+          consecutiveDelayCount = 0;
+          return;
+        }
+
+        if (isLockdownActive || !pageFullySettled || document.hidden || !document.hasFocus()) {
+          consecutiveDelayCount = 0;
+          return;
+        }
+
+        const startTime = performance.now();
+        (function () { return false; })['constructor']('debugger')();
+        const delta = performance.now() - startTime;
+
+        if (delta > 500) {
+          consecutiveDelayCount++;
+          if (consecutiveDelayCount >= 2) {
+            triggerSecurityLockdown("Debugger Pause Detected");
+          }
+        } else {
+          consecutiveDelayCount = 0;
+        }
+      }
+
+      setInterval(executeDebuggerTrap, 1200);
+
+      const _nativeLog = (window.console && window.console.log) ? window.console.log.bind(window.console) : function () {};
+      const noop = function () {};
+      const methods = ['debug', 'info', 'warn', 'error', 'table', 'trace', 'dir', 'dirxml', 'group', 'groupCollapsed', 'groupEnd', 'time', 'timeEnd', 'profile', 'profileEnd', 'count'];
+      for (let i = 0; i < methods.length; i++) {
+        try { window.console[methods[i]] = noop; } catch (e) {}
+      }
+
+      document.addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        return false;
+      }, { capture: true });
+
+      window.addEventListener('keydown', function (e) {
+        const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+        const metaOrCtrl = isMac ? e.metaKey : e.ctrlKey;
+        const keyCode = e.keyCode || e.which;
+        const key = (e.key || '').toUpperCase();
+
+        if (keyCode === 123 || key === 'F12') {
+          e.preventDefault();
+          e.stopPropagation();
+          triggerSecurityLockdown("F12 Key");
+          return false;
+        }
+
+        if (metaOrCtrl && e.shiftKey && (
+          keyCode === 73 || key === 'I' ||
+          keyCode === 74 || key === 'J' ||
+          keyCode === 67 || key === 'C' ||
+          keyCode === 75 || key === 'K' ||
+          keyCode === 69 || key === 'E'
+        )) {
+          e.preventDefault();
+          e.stopPropagation();
+          triggerSecurityLockdown("DevTools Chord");
+          return false;
+        }
+
+        if ((metaOrCtrl && (keyCode === 85 || key === 'U')) || (isMac && e.altKey && metaOrCtrl && (keyCode === 85 || key === 'U'))) {
+          e.preventDefault();
+          e.stopPropagation();
+          triggerSecurityLockdown("View Source");
+          return false;
+        }
+
+        if (metaOrCtrl && (keyCode === 83 || key === 'S')) {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }
+      }, { capture: true });
+
+      const probeElement = new Image();
+      Object.defineProperty(probeElement, 'id', {
+        get: function () { triggerSecurityLockdown("Console Object Inspection"); }
+      });
+      setInterval(function () {
+        if (!isLockdownActive) _nativeLog(probeElement);
+      }, 250);
+    })();
+  </script>
+  {% endif %}
+
+  <div id="nbPwaIosModal" class="nb-pwa-ios-modal" role="dialog" aria-modal="true" aria-labelledby="nbPwaIosTitle">
+    <div class="nb-pwa-ios-card">
+      <div class="nb-pwa-ios-head">
+        <div class="nb-pwa-ios-brand">
+          <img src="{{ pwa_meta.icon_192_url|default:'/pwa/icon/192/any/' }}" alt="{{ pwa_meta.short_name|default:'NanaBill' }} icon">
+          <div>
+            <h3 id="nbPwaIosTitle">Install {{ pwa_meta.short_name|default:"NanaBill" }}</h3>
+            <span>Add to your iPhone Home Screen</span>
+          </div>
+        </div>
+        <button type="button" class="nb-pwa-ios-close" id="nbPwaIosClose" aria-label="Close install guide">&times;</button>
+      </div>
+      <p id="nbPwaIosBrowserNote" class="nb-pwa-ios-note">
+        Open this page in <strong>Safari</strong> first to add the app to your Home Screen.
+      </p>
+      <ol class="nb-pwa-ios-steps">
+        <li><span class="nb-pwa-ios-num">1</span><span>Tap the <strong>Share</strong> icon in Safari's toolbar.</span></li>
+        <li><span class="nb-pwa-ios-num">2</span><span>Scroll down and tap <strong>Add to Home Screen</strong>.</span></li>
+        <li><span class="nb-pwa-ios-num">3</span><span>Tap <strong>Add</strong> in the top corner to install.</span></li>
+      </ol>
+      <button type="button" class="nb-pwa-ios-done" id="nbPwaIosDone">Got It</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      if ('serviceWorker' in navigator && window.isSecureContext) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+        });
+      }
+
+      var ua = navigator.userAgent || '';
+      var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+      if (isStandalone) return;
+
+      var isIos = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var isSafari = /safari/i.test(ua) && !/crios|fxios|edgios|opios/i.test(ua);
+      var installBtns = document.querySelectorAll('[data-nb-pwa-install="1"]');
+      var iosModal = document.getElementById('nbPwaIosModal');
+      var iosNote = document.getElementById('nbPwaIosBrowserNote');
+      var deferredPrompt = null;
+
+      function showButtons() {
+        installBtns.forEach(function (btn) { btn.classList.add('is-visible'); });
+      }
+      function hideButtons() {
+        installBtns.forEach(function (btn) { btn.classList.remove('is-visible'); });
+      }
+      function closeIosModal() {
+        if (iosModal) iosModal.classList.remove('is-open');
+      }
+
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        showButtons();
+      });
+
+      if (isIos) {
+        showButtons();
+        if (!isSafari && iosNote) iosNote.classList.add('is-visible');
+      }
+
+      installBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.catch(function () {}).finally(function () {
+              deferredPrompt = null;
+              hideButtons();
+            });
+          } else if (isIos && iosModal) {
+            iosModal.classList.add('is-open');
+          }
+        });
+      });
+
+      document.getElementById('nbPwaIosClose')?.addEventListener('click', closeIosModal);
+      document.getElementById('nbPwaIosDone')?.addEventListener('click', closeIosModal);
+      iosModal?.addEventListener('click', function (e) {
+        if (e.target === iosModal) closeIosModal();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeIosModal();
+      });
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+        hideButtons();
+      });
+    })();
+  </script>
 </body>
 </html>

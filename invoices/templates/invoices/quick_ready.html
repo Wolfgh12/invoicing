@@ -1,0 +1,186 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/jpeg" href="{% static 'NanaBill_fintech_logo.jpg' %}">
+    <title>Your Clean PDF Is Ready | NanaBill</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #0b264e 0%, #030a17 65%, #01050d 100%);
+            color: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem 1rem;
+        }
+        .qr-card {
+            width: min(560px, 100%);
+            background: rgba(10, 21, 42, 0.96);
+            border: 1.5px solid rgba(212, 175, 55, 0.5);
+            border-radius: 24px;
+            padding: 2.25rem 2rem;
+            text-align: center;
+            box-shadow: 0 32px 75px rgba(0, 0, 0, 0.72);
+        }
+        .qr-check {
+            width: 68px;
+            height: 68px;
+            margin: 0 auto 1.15rem;
+            border-radius: 50%;
+            background: rgba(16, 185, 129, 0.16);
+            border: 2px solid #10b981;
+            color: #34d399;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.85rem;
+        }
+        .qr-kicker {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: rgba(212, 175, 55, 0.16);
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            color: #f7e29c;
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 0.6rem;
+        }
+        h1 { margin: 0 0 0.4rem; font-size: 1.6rem; font-weight: 900; letter-spacing: -0.02em; }
+        .qr-sub { margin: 0 0 1.4rem; color: #cbd5e1; font-size: 0.9rem; line-height: 1.55; }
+        .qr-meta {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 1.5rem;
+        }
+        .qr-meta-box {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 0.7rem 0.5rem;
+        }
+        .qr-meta-box small {
+            display: block;
+            font-size: 0.62rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #94a3b8;
+            margin-bottom: 3px;
+        }
+        .qr-meta-box strong { font-size: 0.85rem; color: #f7e29c; }
+        .qr-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            width: 100%;
+            padding: 0.95rem 1.4rem;
+            border-radius: 13px;
+            background: linear-gradient(135deg, #f7e29c 0%, #d4af37 100%);
+            color: #030a17;
+            text-decoration: none;
+            font-weight: 900;
+            font-size: 0.92rem;
+            box-shadow: 0 14px 32px rgba(212, 175, 55, 0.35);
+            margin-bottom: 0.85rem;
+        }
+        .qr-upsell {
+            margin-top: 1.35rem;
+            padding: 1.1rem 1.2rem;
+            border-radius: 16px;
+            background: rgba(16, 185, 129, 0.09);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            text-align: left;
+            font-size: 0.82rem;
+            line-height: 1.55;
+            color: #e2e8f0;
+        }
+        .qr-upsell strong { color: #6ee7b7; }
+        .qr-upsell-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 0.65rem;
+            color: #f7e29c;
+            font-weight: 800;
+            text-decoration: none;
+        }
+        .qr-secondary {
+            display: inline-block;
+            margin-top: 0.85rem;
+            color: #94a3b8;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        @media (max-width: 520px) {
+            .qr-card { padding: 1.6rem 1.2rem; }
+            .qr-meta { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <main class="qr-card">
+        <div class="qr-check"><i class="fas fa-check"></i></div>
+        <span class="qr-kicker">Payment Verified &bull; GH&#8373; {{ price_ghs }}</span>
+        <h1>Your Clean PDF Is Ready!</h1>
+        <p class="qr-sub">
+            {{ doc_type_label }} <strong>#{{ doc_number }}</strong> for <strong>{{ business_name }}</strong> has been unlocked with zero sample watermark.
+        </p>
+
+        <div class="qr-meta">
+            <div class="qr-meta-box">
+                <small>Document</small>
+                <strong>#{{ doc_number }}</strong>
+            </div>
+            <div class="qr-meta-box">
+                <small>Downloads Left</small>
+                <strong>{{ downloads_remaining }}</strong>
+            </div>
+            <div class="qr-meta-box">
+                <small>Expires At</small>
+                <strong>{{ expires_at|date:"H:i" }} GMT</strong>
+            </div>
+        </div>
+
+        {% if downloads_remaining > 0 %}
+        <a href="{% url 'quick_download_pdf' token %}" class="qr-btn">
+            <i class="fas fa-download"></i> Download Clean Stamped PDF
+        </a>
+        {% else %}
+        <p style="color: #fca5a5; font-size: 0.85rem; font-weight: 700;">
+            This link has reached its maximum download count.
+        </p>
+        {% endif %}
+
+        <div class="qr-upsell">
+            <strong>Sending bills regularly?</strong> Upgrade to a full annual NanaBill portal for <strong>MoMo/Card payment links, automated WhatsApp &amp; email delivery, smart reminders, inventory, and payroll</strong>. Optional one-time Guided Setup is available if you want us to configure your domain, Paystack, and WhatsApp API.
+            <br>
+            <a href="{% url 'landing' %}#pricing" class="qr-upsell-link">
+                View Annual Plans <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; margin-top: 0.85rem;">
+            <a href="{% url 'quick_generator' %}" class="qr-secondary" style="margin-top: 0;">
+                <i class="fas fa-plus"></i> Generate Another Document
+            </a>
+            <a href="{% url 'landing' %}" class="qr-secondary" style="margin-top: 0; color: #f7e29c;">
+                <i class="fas fa-home"></i> Back to Home
+            </a>
+        </div>
+    </main>
+</body>
+</html>
