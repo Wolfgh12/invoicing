@@ -939,8 +939,8 @@ def _call_gemini_public(question, history, web_context="", web_sources=None, att
 
     active_fence = fence or PromptFence()
     allowed_urls = {s['url'] for s in (web_sources or []) if isinstance(s, dict) and s.get('url')}
-    primary = (getattr(settings, 'ASK_NANABILL_AI_MODEL', 'gemini-2.5-flash') or 'gemini-2.5-flash').strip()
-    models = list(dict.fromkeys([primary, 'gemini-2.5-flash']))[:2]
+    primary = (getattr(settings, 'ASK_NANABILL_AI_MODEL', 'gemini-3.5-flash-lite') or 'gemini-3.5-flash-lite').strip()
+    models = list(dict.fromkeys([primary, 'gemini-3.5-flash-lite', 'gemini-4-hydrogen']))[:2]
     per_cap = 11.0 if attachment else 5.5
 
     contents = []
