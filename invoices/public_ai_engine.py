@@ -690,7 +690,7 @@ def _sanitize_verified_https_url(raw_url):
     return u
 
 
-def _lookup_live_web_knowledge(question):
+def _lookup_live_web_knowledge(question, deadline=None):
     """
     SSRF-locked outbound web lookup returning (snippet_text, provider_tag, verified_sources_list).
     """
@@ -698,9 +698,18 @@ def _lookup_live_web_knowledge(question):
     if len(query) < 3:
         return None
 
+    def _cap(max_sec):
+        if deadline is None:
+            return max_sec
+        rem = deadline - time.monotonic()
+        return min(max_sec, rem) if rem >= 0.8 else None
+
     # 1. Optional Tavily Search API
     tavily_key = (os.getenv('TAVILY_API_KEY', '') or '').strip()
     if tavily_key:
+        t_tavily = _cap(4.0)
+        if t_tavily is None:
+            return None
         try:
             req = urllib.request.Request(
                 'https://api.tavily.com/search',
@@ -714,7 +723,7 @@ def _lookup_live_web_knowledge(question):
                 method='POST',
                 headers={'Content-Type': 'application/json', 'User-Agent': 'NanaBill-PublicAI/2.0'},
             )
-            with urllib.request.urlopen(req, timeout=6) as resp:
+            with urllib.request.urlopen(req, timeout=t_tavily) as resp:
                 data = json.loads(resp.read().decode('utf-8'))
             snippets = []
             sources = []
@@ -735,6 +744,9 @@ def _lookup_live_web_knowledge(question):
             logger.info("PUBLIC AI TAVILY NOTE: %s", str(exc).replace(tavily_key, '***')[:140])
 
     # 2. Keyless DuckDuckGo Instant Answer API
+    t_ddg = _cap(3.0)
+    if t_ddg is None:
+        return None
     try:
         ddg_url = (
             "https://api.duckduckgo.com/?q="
@@ -742,7 +754,7 @@ def _lookup_live_web_knowledge(question):
             + "&format=json&no_html=1&skip_disambig=1"
         )
         req = urllib.request.Request(ddg_url, headers={'User-Agent': 'NanaBill-PublicAI/2.0'})
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        with urllib.request.urlopen(req, timeout=t_ddg) as resp:
             data = json.loads(resp.read().decode('utf-8'))
         abstract = (data.get('AbstractText') or '').strip()
         src_url = _sanitize_verified_https_url(data.get('AbstractURL'))
@@ -762,20 +774,26 @@ def _lookup_live_web_knowledge(question):
         pass
 
     # 3. Keyless Wikipedia Search -> Summary REST API
+    t_wiki = _cap(3.0)
+    if t_wiki is None:
+        return None
     try:
         search_url = (
             "https://en.wikipedia.org/w/api.php?action=opensearch&limit=1&namespace=0&format=json&search="
             + urllib.parse.quote(query)
         )
         req = urllib.request.Request(search_url, headers={'User-Agent': 'NanaBill-PublicAI/2.0 (https://wolvatarr.com)'})
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        with urllib.request.urlopen(req, timeout=t_wiki) as resp:
             search_data = json.loads(resp.read().decode('utf-8'))
         titles = search_data[1] if (isinstance(search_data, list) and len(search_data) > 1) else []
         if titles:
+            t_sum = _cap(2.5)
+            if t_sum is None:
+                return None
             slug = urllib.parse.quote(str(titles[0]).replace(' ', '_'))
             sum_url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{slug}"
             req2 = urllib.request.Request(sum_url, headers={'User-Agent': 'NanaBill-PublicAI/2.0 (https://wolvatarr.com)'})
-            with urllib.request.urlopen(req2, timeout=5) as resp2:
+            with urllib.request.urlopen(req2, timeout=t_sum) as resp2:
                 sum_data = json.loads(resp2.read().decode('utf-8'))
             extract = (sum_data.get('extract') or '').strip()
             page_url = _sanitize_verified_https_url(((sum_data.get('content_urls') or {}).get('desktop') or {}).get('page'))
@@ -1449,11 +1467,13 @@ def public_ask_ai_view(request):
     is_org_query = any(k in ql for k in _ORG_KEYWORDS)
 
     # 4. Pre-LLM Live Web Grounding (skip when inspecting a visitor's own uploaded file)
+    overall_deadline = time.monotonic() + (24.0 if attachment else 15.0)
     web_context = ""
     web_sources = []
     used_web = False
     if not attachment and _should_fetch_web_grounding(question, is_org_query):
-        web_res = _lookup_live_web_knowledge(question)
+        web_deadline = min(overall_deadline, time.monotonic() + 6.0)
+        web_res = _lookup_live_web_knowledge(question, deadline=web_deadline)
         if web_res:
             raw_web = web_res[0]
             web_hit, web_reason = detect_indirect_injection(raw_web)
@@ -1468,7 +1488,7 @@ def public_ask_ai_view(request):
     allowed_urls = {s['url'] for s in web_sources if isinstance(s, dict) and s.get('url')}
     answer_text = None
     source_tag = 'sovereign_org'
-    deadline = time.monotonic() + (20.0 if attachment else 12.0)
+    deadline = min(overall_deadline, time.monotonic() + (20.0 if attachment else 12.0))
 
     providers = (
         _call_gemini_public,

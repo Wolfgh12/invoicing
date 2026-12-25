@@ -5502,7 +5502,7 @@
                 const reqCtrl = new AbortController();
                 const reqTimer = setTimeout(() => {
                     try { reqCtrl.abort(); } catch (e) {}
-                }, fileToSend ? 30000 : 22000);
+                }, fileToSend ? 38000 : 28000);
                 let res;
                 try {
                     res = await fetch(form.dataset.endpoint, {

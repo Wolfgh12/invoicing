@@ -33,4 +33,4 @@ RUN DJANGO_SECRET_KEY=build-only-placeholder DEBUG=False python manage.py collec
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn core.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 3 --timeout 120"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn core.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 3 --worker-class gthread --threads 4 --timeout 120 --graceful-timeout 30"]
