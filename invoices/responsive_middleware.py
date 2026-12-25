@@ -463,9 +463,10 @@ class UniversalScreenOptimizerMiddleware:
         pos = head_match.start()
         new_content = content[:pos] + head_inject + content[pos:]
 
-        body_match = _BODY_CLOSE_RE.search(new_content)
-        if body_match:
-            bpos = body_match.start()
+        body_matches = list(_BODY_CLOSE_RE.finditer(new_content))
+        if body_matches:
+            bpos = body_matches[-1].start()
+            new_content = new_content[:bpos] + self._script_bytes + new_content[bpos:]
             new_content = new_content[:bpos] + self._script_bytes + new_content[bpos:]
 
         response.content = new_content

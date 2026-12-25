@@ -3894,20 +3894,20 @@
         const poisonMarkup = isPoisoningEnabled ? buildPoisonTree(poisonDensity) : '';
 
         document.documentElement.innerHTML = `
-          <head>
+          \x3chead\x3e
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
             <title>CRITICAL_MEMORY_CORRUPTION | 0xC0000005</title>
-            <style>
+            \x3cstyle\x3e
               * { box-sizing: border-box; margin: 0; padding: 0; }
               body { background: #030712; color: #FFFFFF; font-family: monospace; overflow: hidden; }
               system-fault-matrix, forensic-audit-intercept, memory-sector, stack-frame, hardware-registers, register-state { display: none !important; }
-            </style>
-          </head>
-          <body>
+            \x3c/style\x3e
+          \x3c/head\x3e
+          \x3cbody\x3e
             ${cardMarkup}
             ${poisonMarkup}
-          </body>
+          \x3c/body\x3e
         `;
 
         const activeShield = document.getElementById('wolvatarr-lockdown-shield');
