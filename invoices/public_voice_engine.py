@@ -662,7 +662,8 @@ def _synthesize_edge_neural(text, voice_gender):
         return bytes(out)
 
     try:
-        audio = asyncio.run(asyncio.wait_for(_run(), timeout=12.0)):
+        audio = asyncio.run(asyncio.wait_for(_run(), timeout=12.0))
+        if audio and len(audio) > 512:
             return audio, 'audio/mpeg', f'edge:{voice_name}'
     except Exception as exc:
         print(f"PUBLIC TTS EDGE NOTE: {str(exc)[:140]}")
