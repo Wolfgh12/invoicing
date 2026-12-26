@@ -446,7 +446,7 @@ class WolvatarrActiveInterceptMiddleware:
         except Exception:
             return response
 
-        if not content or b'data-wai-inline="1"' in content or b'wolvatarr-lockdown-shield' in content:
+        if not content or b'data-wai-inline="1"' in content or b'id="wolvatarr-lockdown-shield"' in content:
             return response
 
         # Remove any legacy external wolvatarr_intercept.js <script> tag to avoid duplicates/404s
