@@ -416,22 +416,7 @@
             align-self: flex-start;
         }
 
-        .security-strip {
-            background: linear-gradient(145deg, #002147 0%, #001229 100%);
-            color: #ffffff;
-            border-radius: 24px;
-            padding: 2.25rem;
-            border: 1.5px solid rgba(214, 163, 41, 0.45);
-            box-shadow: 0 24px 55px rgba(0, 21, 46, 0.24);
-        }
-
-        .security-item-box {
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.11);
-            border-radius: 16px;
-            padding: 1.25rem;
-            height: 100%;
-        }
+        /* (Removed unused .security-strip and .security-item-box rules) */
 
         .pricing-card {
             position: relative;
@@ -2547,10 +2532,7 @@
                 <span><i class="fas fa-robot me-2" style="color: #34D399;"></i>Ask NanaBill AI (Live)</span>
                 <i class="fas fa-chevron-right small" style="color: #F3D478;"></i>
             </a>
-            <a href="#security-vault" class="mobile-drawer-link">
-                <span><i class="fas fa-shield-halved me-2" style="color: #F3D478;"></i>Security</span>
-                <i class="fas fa-chevron-right small opacity-50"></i>
-            </a>
+            <!-- (Removed dead #security-vault mobile link) -->
             <a href="#pricing" class="mobile-drawer-link">
                 <span><i class="fas fa-tags me-2" style="color: #F3D478;"></i>Pricing (₵2k / ₵3k)</span>
                 <i class="fas fa-chevron-right small opacity-50"></i>
@@ -3047,48 +3029,7 @@
             </div>
         </div>
 
-        <!-- 5. SECURITY PERIMETER BAR -->
-        <div id="security-vault" class="security-strip mt-5">
-            <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-4">
-                <div>
-                    <span class="small fw-black text-uppercase" style="color: #F3D478; letter-spacing: 0.12em;">
-                        <i class="fas fa-shield-halved me-1"></i> Bank-Grade Perimeter &amp; Anti-Tamper
-                    </span>
-                    <h3 class="h4 fw-black text-white mb-0 mt-1">Protected by Wolvatarr Active Intercept</h3>
-                </div>
-                <a href="https://wolvatarr.com/active-intercept/" target="_blank" rel="noopener noreferrer" data-no-loader="1"
-                   class="btn btn-sm rounded-pill px-3 py-2 fw-bold text-decoration-none"
-                   style="background: rgba(214, 163, 41, 0.16); color: #F7E29C; border: 1px solid rgba(214, 163, 41, 0.5);">
-                    How Active Intercept Works <i class="fas fa-arrow-up-right-from-square ms-1"></i>
-                </a>
-            </div>
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <div class="security-item-box">
-                        <div class="fw-bold text-white mb-1"><i class="fas fa-key me-2" style="color: #F3D478;"></i>2FA + Owner Step-Up Key Vault</div>
-                        <p class="small mb-0" style="color: rgba(255,255,255,0.78); line-height: 1.55;">
-                            Your Paystack and WhatsApp credentials are encrypted at rest and cannot be viewed or changed without the Owner's password and live 6-digit authenticator code.
-                        </p>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="security-item-box">
-                        <div class="fw-bold text-white mb-1"><i class="fas fa-user-secret me-2" style="color: #F3D478;"></i>Anti-Copycat &amp; Intrusion Shield</div>
-                        <p class="small mb-0" style="color: rgba(255,255,255,0.78); line-height: 1.55;">
-                            Real-time scanner blocking, brute-force login lockouts, 15-minute idle auto-logout, and active browser anti-tamper traps defend every route.
-                        </p>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="security-item-box">
-                        <div class="fw-bold text-white mb-1"><i class="fas fa-lock me-2" style="color: #F3D478;"></i>Immutable Records &amp; Vault Isolation</div>
-                        <p class="small mb-0" style="color: rgba(255,255,255,0.78); line-height: 1.55;">
-                            Every company and branch is strictly sealed at the database level, with read-only locks on settled invoices, stock movements, and closed accounting periods.
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <!-- (Removed #security-vault banner) -->
     </div>
 </section>
 
@@ -5504,7 +5445,7 @@
                     try { reqCtrl.abort(); } catch (e) {}
                 }, fileToSend ? 38000 : 28000);
                 let res;
-                try {
+                try {q
                     res = await fetch(form.dataset.endpoint, {
                         method: 'POST',
                         headers: {
