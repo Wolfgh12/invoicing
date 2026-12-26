@@ -366,13 +366,123 @@
             margin-bottom: 1.1rem;
         }
 
-        /* --- CHAPTER TABS FOR FULL SUITE SHOWCASE --- */
+        /* --- CHAPTER PILLS FOR FULL SUITE MODAL SHOWCASE (ALL SCREENS) --- */
+        #suite .section-sub {
+            margin-bottom: 1.4rem;
+        }
+
+        .nb-suite-hint {
+            text-align: center;
+            margin-bottom: 1.75rem;
+            padding: 0 0.5rem;
+        }
+
+        .nb-suite-hint-pill {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            max-width: 100%;
+            padding: 0.62rem 1.35rem;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #002147 0%, #001229 100%);
+            border: 1.5px solid var(--brand-gold);
+            color: #F7E29C;
+            font-size: 0.82rem;
+            font-weight: 800;
+            letter-spacing: 0.025em;
+            line-height: 1.3;
+            text-align: center;
+            cursor: default;
+            user-select: none;
+            box-shadow: 0 10px 24px rgba(0, 21, 46, 0.22), 0 0 0 0 rgba(214, 163, 41, 0.45);
+            animation: nbHintPulse 2.2s ease-out infinite;
+        }
+
+        .nb-suite-hint-pill::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            bottom: -6px;
+            width: 10px;
+            height: 10px;
+            background: #001229;
+            border-right: 1.5px solid var(--brand-gold);
+            border-bottom: 1.5px solid var(--brand-gold);
+            transform: translateX(-50%) rotate(45deg);
+        }
+
+        body.dark-mode .nb-suite-hint-pill {
+            background: linear-gradient(180deg, #0b2d5e 0%, #04152e 100%);
+            border-color: #F7E29C;
+            color: #FEF08A;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(247, 226, 156, 0.5);
+        }
+
+        body.dark-mode .nb-suite-hint-pill::after {
+            background: #04152e;
+            border-right-color: #F7E29C;
+            border-bottom-color: #F7E29C;
+        }
+
+        .nb-suite-pointer-icon {
+            display: inline-block;
+            font-size: 1.05rem;
+            color: #F7E29C;
+            flex-shrink: 0;
+            filter: drop-shadow(0 0 6px rgba(247, 226, 156, 0.55));
+            animation: nbPointDown 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+            will-change: transform;
+        }
+
+        body.dark-mode .nb-suite-pointer-icon {
+            color: #FEF08A;
+        }
+
+        @keyframes nbPointDown {
+            0%, 100% { transform: translateY(-2px); }
+            30% { transform: translateY(4px); }
+            48% { transform: translateY(1px); }
+            66% { transform: translateY(5px); }
+        }
+
+        @keyframes nbHintPulse {
+            0% {
+                box-shadow: 0 10px 24px rgba(0, 21, 46, 0.22), 0 0 0 0 rgba(214, 163, 41, 0.48);
+            }
+            70% {
+                box-shadow: 0 10px 24px rgba(0, 21, 46, 0.22), 0 0 0 11px rgba(214, 163, 41, 0);
+            }
+            100% {
+                box-shadow: 0 10px 24px rgba(0, 21, 46, 0.22), 0 0 0 0 rgba(214, 163, 41, 0);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .nb-suite-hint-pill {
+                border-radius: 16px;
+                padding: 0.6rem 1rem;
+                font-size: 0.77rem;
+                gap: 8px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .nb-suite-hint-pill,
+            .nb-suite-pointer-icon {
+                animation: none;
+            }
+        }
+
         .chapter-pills {
             display: flex;
             flex-wrap: wrap;
             justify-content: center;
-            gap: 0.65rem;
-            margin-bottom: 2.25rem;
+            gap: 0.75rem;
+            margin-bottom: 0;
+            padding: 0;
+            list-style: none;
         }
 
         .chapter-pills .nav-link {
@@ -380,18 +490,37 @@
             color: var(--text-primary);
             border: 1.5px solid var(--border-subtle);
             border-radius: 14px;
-            padding: 0.78rem 1.25rem;
+            padding: 0.85rem 1.3rem;
             font-size: 0.86rem;
             font-weight: 800;
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            transition: all 0.22s ease;
+            gap: 9px;
+            cursor: pointer;
+            box-shadow: var(--card-shadow);
+            transition: transform 0.22s ease, border-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
         }
 
-        .chapter-pills .nav-link:hover:not(.active) {
+        .chapter-pills .nav-link .nb-suite-pill-cue {
+            font-size: 0.68rem;
+            opacity: 0.55;
+            margin-left: 2px;
+            transition: transform 0.22s ease, opacity 0.22s ease;
+        }
+
+        .chapter-pills .nav-link:hover:not(.active),
+        .chapter-pills .nav-link:focus-visible:not(.active) {
             border-color: var(--brand-gold);
             color: var(--brand-gold);
+            transform: translateY(-2px);
+            outline: none;
+        }
+
+        .chapter-pills .nav-link:hover .nb-suite-pill-cue,
+        .chapter-pills .nav-link:focus-visible .nb-suite-pill-cue,
+        .chapter-pills .nav-link.active .nb-suite-pill-cue {
+            opacity: 1;
+            transform: translateX(2px);
         }
 
         .chapter-pills .nav-link.active {
@@ -399,6 +528,11 @@
             color: #F7E29C;
             border-color: var(--brand-gold);
             box-shadow: 0 12px 26px rgba(0, 33, 71, 0.22);
+        }
+
+        .nb-suite-source,
+        #suiteChaptersContent {
+            display: none !important;
         }
 
         .feature-chip-tag {
@@ -543,6 +677,88 @@
         }
         .nb-compare-table tr:last-child td {
             border-bottom: none;
+        }
+
+        @media (max-width: 767.98px) {
+            .nb-compare-shell {
+                border-radius: 18px;
+            }
+            .nb-compare-head {
+                padding: 1.35rem 1.1rem 1rem;
+            }
+            .nb-compare-scroll {
+                overflow-x: visible;
+                padding: 0.85rem;
+            }
+            .nb-compare-table {
+                min-width: 0;
+                width: 100%;
+                display: block;
+            }
+            .nb-compare-table thead {
+                display: none;
+            }
+            .nb-compare-table tbody {
+                display: flex;
+                flex-direction: column;
+                gap: 0.85rem;
+            }
+            .nb-compare-table tr {
+                display: block;
+                background: var(--bg-surface);
+                border: 1px solid var(--border-subtle);
+                border-radius: 16px;
+                overflow: hidden;
+                box-shadow: 0 8px 20px rgba(0, 33, 71, 0.05);
+            }
+            body.dark-mode .nb-compare-table tr {
+                box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+            }
+            .nb-compare-table td {
+                display: block;
+                width: 100%;
+                padding: 0.72rem 0.95rem;
+                font-size: 0.84rem;
+                line-height: 1.5;
+                border-bottom: 1px solid var(--border-subtle);
+                overflow-wrap: break-word;
+            }
+            .nb-compare-table td:first-child {
+                background: linear-gradient(135deg, #002147 0%, #001229 100%);
+                color: #F7E29C;
+                font-size: 0.86rem;
+                font-weight: 800;
+                letter-spacing: 0.01em;
+                padding: 0.72rem 0.95rem;
+                border-bottom: 1.5px solid rgba(214, 163, 41, 0.45);
+            }
+            .nb-compare-table td:first-child strong {
+                color: inherit;
+                font-weight: 800;
+            }
+            .nb-compare-table td[data-label]::before {
+                content: attr(data-label);
+                display: block;
+                font-size: 0.67rem;
+                font-weight: 800;
+                text-transform: uppercase;
+                letter-spacing: 0.07em;
+                color: var(--text-secondary);
+                margin-bottom: 0.22rem;
+            }
+            .nb-compare-table td.is-nanabill {
+                background: rgba(214, 163, 41, 0.11);
+                border-left: 3px solid var(--brand-gold);
+            }
+            .nb-compare-table td.is-nanabill::before {
+                color: var(--brand-gold);
+            }
+            .nb-compare-table tr:last-child td {
+                border-bottom: 1px solid var(--border-subtle);
+            }
+            .nb-compare-table tr td:last-child {
+                border-bottom: none;
+            }
         }
 
         .lead-shell {
@@ -804,7 +1020,8 @@
         }
 
         body.modal-open .wa-help-dock,
-        body.modal-open #btn-back-to-top {
+        body.modal-open #btn-back-to-top,
+        body.modal-open #nbAiFloatBtn {
             opacity: 0 !important;
             pointer-events: none !important;
         }
@@ -951,16 +1168,63 @@
             transform: scale(1.05);
         }
 
+        #suiteChapterModal .modal-dialog {
+            --bs-modal-width: 540px;
+            max-width: 540px;
+        }
+
+        #suiteChapterModalBody {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.9rem;
+        }
+
         .nb-modal-feature-card {
             background: var(--bg-muted);
             border: 1px solid var(--border-subtle);
             border-radius: 16px;
-            padding: 1.15rem;
-            margin-bottom: 0.85rem;
+            padding: 1.2rem;
+            margin-bottom: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            transition: border-color 0.2s ease, transform 0.2s ease;
         }
 
-        .nb-modal-feature-card:last-child {
-            margin-bottom: 0;
+        .nb-modal-feature-card:hover {
+            border-color: rgba(214, 163, 41, 0.45);
+            transform: translateY(-2px);
+        }
+
+        .nb-modal-feature-title {
+            font-size: 0.96rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin: 0 0 0.4rem;
+            line-height: 1.3;
+        }
+
+        .nb-modal-feature-desc {
+            color: var(--text-secondary);
+            font-size: 0.87rem;
+            line-height: 1.6;
+            margin: 0 0 0.85rem;
+        }
+
+        .nb-modal-feature-card .feature-chip-tag {
+            margin-top: auto;
+        }
+
+        @media (min-width: 768px) {
+            #suiteChapterModal .modal-dialog {
+                --bs-modal-width: 820px;
+                max-width: 820px;
+            }
+
+            #suiteChapterModalBody {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 1rem;
+            }
         }
 
         /* --- MOBILE PRICING PLAN SWITCHER PILLS --- */
@@ -1078,9 +1342,11 @@
             background: linear-gradient(135deg, rgba(0, 33, 71, 0.96) 0%, #001229 100%);
             color: #F7E29C !important;
             border: 1.5px solid rgba(214, 163, 41, 0.65);
+            font-family: inherit;
             font-weight: 800;
             font-size: 0.82rem;
             text-decoration: none;
+            cursor: pointer;
             box-shadow: 0 6px 18px rgba(0, 33, 71, 0.16);
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
@@ -1088,6 +1354,168 @@
             transform: translateY(-2px);
             box-shadow: 0 10px 24px rgba(214, 163, 41, 0.32);
             color: #FFFFFF !important;
+        }
+        button.mobile-drawer-link {
+            width: 100%;
+            font-family: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        /* --- ASK NANABILL AI MODAL OVERLAY (PURE CUSTOM CSS) --- */
+        .nb-ai-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 10080;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+            background: rgba(2, 8, 22, 0.78);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+        }
+        .nb-ai-modal.is-open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+        .nb-ai-modal-dialog {
+            width: 100%;
+            max-width: 1060px;
+            height: min(88dvh, 690px);
+            max-height: 88dvh;
+            border-radius: 26px;
+            overflow: hidden;
+            border: 1.5px solid rgba(214, 163, 41, 0.58);
+            background: var(--bg-surface);
+            box-shadow: 0 34px 85px rgba(0, 0, 0, 0.65);
+            display: flex;
+            flex-direction: column;
+            transform: translateY(14px) scale(0.985);
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .nb-ai-modal.is-open .nb-ai-modal-dialog {
+            transform: translateY(0) scale(1);
+        }
+        .nb-ai-modal-bar {
+            background: linear-gradient(135deg, #002147 0%, #001229 100%);
+            color: #ffffff;
+            padding: 0.78rem 1.2rem;
+            border-bottom: 1px solid rgba(214, 163, 41, 0.38);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+        .nb-ai-modal-bar-title {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+            font-size: 0.88rem;
+            font-weight: 800;
+            letter-spacing: 0.01em;
+            color: #F7E29C;
+        }
+        .nb-ai-modal-bar-sub {
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.72);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .nb-ai-modal-grid {
+            display: grid;
+            grid-template-columns: 375px minmax(0, 1fr);
+            flex: 1;
+            min-height: 0;
+        }
+        .nb-ai-stage-col,
+        .nb-ai-chat-col {
+            display: flex;
+            min-height: 0;
+        }
+        .nb-ai-modal .ai-bot-stage {
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            padding: 1.75rem 1.5rem;
+        }
+        .nb-ai-modal .ai-chat-panel {
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            max-height: none;
+        }
+        .nb-ai-modal .ai-chat-stream {
+            min-height: 0;
+        }
+        .nb-ai-modal .ai-chat-head {
+            flex-wrap: wrap;
+            padding: 0.9rem 1.2rem;
+        }
+
+        /* --- COMPACT FLOATING ASK AI LAUNCHER (ZERO PAGE HEIGHT) --- */
+        .nb-ai-float-btn {
+            position: fixed;
+            bottom: 80px;
+            right: 18px;
+            z-index: 1030;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0.65rem 1.05rem;
+            border-radius: 999px;
+            border: 1.5px solid #D4AF37;
+            background: linear-gradient(135deg, #002147 0%, #001024 100%);
+            color: #F7E29C;
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 12px 28px rgba(0, 21, 46, 0.36), 0 0 18px rgba(214, 163, 41, 0.25);
+            transition: transform 0.22s ease, box-shadow 0.22s ease, opacity 0.2s ease;
+        }
+        .nb-ai-float-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 16px 34px rgba(0, 21, 46, 0.45), 0 0 24px rgba(214, 163, 41, 0.42);
+            color: #FFFFFF;
+        }
+        @media (max-width: 991.98px) {
+            .nb-ai-modal {
+                padding: 0.55rem;
+            }
+            .nb-ai-modal-dialog {
+                height: 92dvh;
+                max-height: 92dvh;
+                border-radius: 20px;
+            }
+            .nb-ai-modal-bar-sub {
+                display: none;
+            }
+            .nb-ai-modal-grid {
+                display: flex;
+                flex-direction: column;
+            }
+            .nb-ai-stage-col {
+                display: none;
+            }
+            .nb-ai-chat-col {
+                flex: 1;
+            }
+            .nb-ai-float-btn {
+                right: 12px;
+                bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+                padding: 0.58rem 0.9rem;
+                font-size: 0.74rem;
+            }
         }
         .nav-ai-dot {
             width: 7px;
@@ -2468,10 +2896,10 @@
             <a href="{% url 'quick_generator' %}" class="nav-anchor" style="color: var(--brand-gold); font-weight: 800;">
                 <i class="fas fa-bolt me-1"></i>GH&#8373; 20 Fast Bill
             </a>
-            <a href="#ask-ai-section" class="nav-ai-pill" onclick="focusLandingAiChat()">
+            <button type="button" class="nav-ai-pill" data-nb-open-ai="1" aria-haspopup="dialog" aria-controls="nbAiModal">
                 <span class="nav-ai-dot"></span>
                 <span>Ask AI</span>
-            </a>
+            </button>
             <a href="#pricing" class="nav-anchor">Pricing</a>
             <button type="button"
                     class="nav-anchor nb-pwa-nav-btn"
@@ -2528,10 +2956,10 @@
                 <span><i class="fas fa-bolt me-2" style="color: #F3D478;"></i>GH&#8373; 20 Fast Invoice / Receipt</span>
                 <i class="fas fa-chevron-right small" style="color: #F3D478;"></i>
             </a>
-            <a href="#ask-ai-section" class="mobile-drawer-link" onclick="focusLandingAiChat()" style="border-color: rgba(214, 163, 41, 0.5); background: rgba(214, 163, 41, 0.14);">
+            <button type="button" class="mobile-drawer-link" data-nb-open-ai="1" aria-haspopup="dialog" aria-controls="nbAiModal" style="border-color: rgba(214, 163, 41, 0.5); background: rgba(214, 163, 41, 0.14);">
                 <span><i class="fas fa-robot me-2" style="color: #34D399;"></i>Ask NanaBill AI (Live)</span>
                 <i class="fas fa-chevron-right small" style="color: #F3D478;"></i>
-            </a>
+            </button>
             <!-- (Removed dead #security-vault mobile link) -->
             <a href="#pricing" class="mobile-drawer-link">
                 <span><i class="fas fa-tags me-2" style="color: #F3D478;"></i>Pricing (₵2k / ₵3k)</span>
@@ -2698,51 +3126,51 @@
                     <tbody>
                         <tr>
                             <td><strong>Predictable Local Pricing</strong></td>
-                            <td class="is-nanabill"><strong>GH&#8373; 2,000 – 3,000 / yr</strong> (flat annual GHS license; GH&#8373; 20 Fast Bill option)</td>
-                            <td>GH&#8373; 2,988 – 5,388+ / yr billed monthly</td>
-                            <td>Billed in USD ($480 – $1,200+ / yr as Cedi fluctuates)</td>
+                            <td class="is-nanabill" data-label="NanaBill Suite"><strong>GH&#8373; 2,000 – 3,000 / yr</strong> (flat annual GHS license; GH&#8373; 20 Fast Bill option)</td>
+                            <td data-label="Basic Monthly Expense Apps">GH&#8373; 2,988 – 5,388+ / yr billed monthly</td>
+                            <td data-label="USD-Billed ERP Suites">Billed in USD ($480 – $1,200+ / yr as Cedi fluctuates)</td>
                         </tr>
                         <tr>
                             <td><strong>Ghana 2026 Tax &amp; Payroll</strong></td>
-                            <td class="is-nanabill"><strong>VAT Act 1151, PAYE Act 1178 &amp; SSNIT Act 766</strong> + Owner 2FA approval, PDF payslips &amp; Bank/MoMo payout CSVs</td>
-                            <td>No statutory payroll or GRA/SSNIT CSV schedules</td>
-                            <td>Generic foreign tax templates; no local PAYE/SSNIT bulk export</td>
+                            <td class="is-nanabill" data-label="NanaBill Suite"><strong>VAT Act 1151, PAYE Act 1178 &amp; SSNIT Act 766</strong> + Owner 2FA approval, PDF payslips &amp; Bank/MoMo payout CSVs</td>
+                            <td data-label="Basic Monthly Expense Apps">No statutory payroll or GRA/SSNIT CSV schedules</td>
+                            <td data-label="USD-Billed ERP Suites">Generic foreign tax templates; no local PAYE/SSNIT bulk export</td>
                         </tr>
                         <tr>
                             <td><strong>Extra Staff &amp; Branch Fees</strong></td>
-                            <td class="is-nanabill"><strong>GH&#8373; 0 extra</strong> (6 logins Individual; Unlimited + Branches Corporate)</td>
-                            <td>Single workspace; no multi-branch isolation</td>
-                            <td>Extra monthly USD fees per user &amp; per branch</td>
+                            <td class="is-nanabill" data-label="NanaBill Suite"><strong>GH&#8373; 0 extra</strong> (6 logins Individual; Unlimited + Branches Corporate)</td>
+                            <td data-label="Basic Monthly Expense Apps">Single workspace; no multi-branch isolation</td>
+                            <td data-label="USD-Billed ERP Suites">Extra monthly USD fees per user &amp; per branch</td>
                         </tr>
                         <tr>
                             <td><strong>Getting Paid Faster</strong></td>
-                            <td class="is-nanabill"><strong>Your Own Paystack (0% NanaBill cut)</strong> + Polite Auto-Chasing + Locked PAID Receipts</td>
-                            <td>Manual "mark as paid" tracking only</td>
-                            <td>Generic gateways without local MoMo/receipt locks</td>
+                            <td class="is-nanabill" data-label="NanaBill Suite"><strong>Your Own Paystack (0% NanaBill cut)</strong> + Polite Auto-Chasing + Locked PAID Receipts</td>
+                            <td data-label="Basic Monthly Expense Apps">Manual "mark as paid" tracking only</td>
+                            <td data-label="USD-Billed ERP Suites">Generic gateways without local MoMo/receipt locks</td>
                         </tr>
                         <tr>
                             <td><strong>WhatsApp Delivery</strong></td>
-                            <td class="is-nanabill"><strong>1-Click Share + White-Label Meta Cloud API PDFs</strong></td>
-                            <td>None (support chat only)</td>
-                            <td>Limited or paid third-party add-ons</td>
+                            <td class="is-nanabill" data-label="NanaBill Suite"><strong>1-Click Share + White-Label Meta Cloud API PDFs</strong></td>
+                            <td data-label="Basic Monthly Expense Apps">None (support chat only)</td>
+                            <td data-label="USD-Billed ERP Suites">Limited or paid third-party add-ons</td>
                         </tr>
                         <tr>
                             <td><strong>Anti-Theft Stock Control</strong></td>
-                            <td class="is-nanabill"><strong>Auto-deducts on invoice</strong>, oversell lock &amp; Owner Stock-Take audits</td>
-                            <td>Not included</td>
-                            <td>Heavy manufacturing menus with steep learning curve</td>
+                            <td class="is-nanabill" data-label="NanaBill Suite"><strong>Auto-deducts on invoice</strong>, oversell lock &amp; Owner Stock-Take audits</td>
+                            <td data-label="Basic Monthly Expense Apps">Not included</td>
+                            <td data-label="USD-Billed ERP Suites">Heavy manufacturing menus with steep learning curve</td>
                         </tr>
                         <tr>
                             <td><strong>AI Assistant &amp; Document OCR</strong></td>
-                            <td class="is-nanabill"><strong>AskNanaBill AI</strong> + Snap-to-Expense OCR + Bank/MoMo Auto-Reconciler</td>
-                            <td>Monthly message &amp; scan quotas</td>
-                            <td>Metered "AI Coins" / paid token packs</td>
+                            <td class="is-nanabill" data-label="NanaBill Suite"><strong>AskNanaBill AI</strong> + Snap-to-Expense OCR + Bank/MoMo Auto-Reconciler</td>
+                            <td data-label="Basic Monthly Expense Apps">Monthly message &amp; scan quotas</td>
+                            <td data-label="USD-Billed ERP Suites">Metered "AI Coins" / paid token packs</td>
                         </tr>
                         <tr>
                             <td><strong>Installable Branded App</strong></td>
-                            <td class="is-nanabill"><strong>Included (Android, iPhone &amp; Desktop)</strong> — installs with <em>your</em> logo &amp; name, no App Store wait</td>
-                            <td>Generic vendor app with their logo</td>
-                            <td>Vendor-branded app or costly enterprise add-on</td>
+                            <td class="is-nanabill" data-label="NanaBill Suite"><strong>Included (Android, iPhone &amp; Desktop)</strong> — installs with <em>your</em> logo &amp; name, no App Store wait</td>
+                            <td data-label="Basic Monthly Expense Apps">Generic vendor app with their logo</td>
+                            <td data-label="USD-Billed ERP Suites">Vendor-branded app or costly enterprise add-on</td>
                         </tr>
                     </tbody>
                 </table>
@@ -2751,42 +3179,51 @@
     </div>
 </section>
 
-<!-- 4. COMPLETE SUITE SHOWCASE (4 INTERACTIVE CHAPTERS — EVERYTHING COVERED, ZERO CLUTTER) -->
+<!-- 4. COMPLETE SUITE SHOWCASE (4 CLICKABLE PILLS — OPENS IN MODAL ON ALL SCREENS) -->
 <section id="suite" class="section-pad">
     <div class="container">
         <div class="text-center">
             <div class="eyebrow-pill">Everything Inside Your Portal</div>
             <h2 class="section-heading">NanaBill Sovereign Suite. Built for Real Commercial Scale.</h2>
             <p class="section-sub">
-                Switch between the four pillars below to see everything included in your workspace—all explained in plain English.
+                Select any of the four pillars below to inspect everything inside your workspace—all explained in plain English.
             </p>
         </div>
 
-        <div class="d-lg-none text-center mb-2">
-            <span class="badge rounded-pill px-3 py-1 fw-bold" style="background: var(--brand-gold-soft); color: var(--brand-gold); font-size: 0.72rem;">
-                <i class="fas fa-hand-pointer me-1"></i> Tap any pill below to read full details
+        <div class="nb-suite-hint">
+            <span class="nb-suite-hint-pill">
+                <i class="fas fa-hand-point-down nb-suite-pointer-icon" aria-hidden="true"></i>
+                <span>Select any pillar below to inspect everything inside</span>
             </span>
         </div>
 
-        <ul class="nav nav-pills chapter-pills" id="suiteChapters" role="tablist">
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#chap-collections" data-chapter-title="1. Polite Auto-Chasing &amp; Payments" type="button" role="tab">
-                    <i class="fas fa-bell"></i> 1. Polite Auto-Chasing &amp; Payments
+        <ul class="nav nav-pills chapter-pills" id="suiteChapters">
+            <li class="nav-item">
+                <button class="nav-link" data-chapter-target="#chap-collections" data-chapter-title="1. Polite Auto-Chasing &amp; Payments" type="button" aria-haspopup="dialog" aria-controls="suiteChapterModal">
+                    <i class="fas fa-bell" aria-hidden="true"></i>
+                    <span>1. Polite Auto-Chasing &amp; Payments</span>
+                    <i class="fas fa-chevron-right nb-suite-pill-cue" aria-hidden="true"></i>
                 </button>
             </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" data-bs-toggle="pill" data-bs-target="#chap-inventory" data-chapter-title="2. Inventory &amp; Stock Control" type="button" role="tab">
-                    <i class="fas fa-boxes-stacked"></i> 2. Inventory &amp; Stock Control
+            <li class="nav-item">
+                <button class="nav-link" data-chapter-target="#chap-inventory" data-chapter-title="2. Inventory &amp; Stock Control" type="button" aria-haspopup="dialog" aria-controls="suiteChapterModal">
+                    <i class="fas fa-boxes-stacked" aria-hidden="true"></i>
+                    <span>2. Inventory &amp; Stock Control</span>
+                    <i class="fas fa-chevron-right nb-suite-pill-cue" aria-hidden="true"></i>
                 </button>
             </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" data-bs-toggle="pill" data-bs-target="#chap-accounting" data-chapter-title="3. Payroll, Ghana 2026 Tax &amp; Ledger" type="button" role="tab">
-                    <i class="fas fa-book"></i> 3. Payroll, Ghana 2026 Tax &amp; Ledger
+            <li class="nav-item">
+                <button class="nav-link" data-chapter-target="#chap-accounting" data-chapter-title="3. Payroll, Ghana 2026 Tax &amp; Ledger" type="button" aria-haspopup="dialog" aria-controls="suiteChapterModal">
+                    <i class="fas fa-book" aria-hidden="true"></i>
+                    <span>3. Payroll, Ghana 2026 Tax &amp; Ledger</span>
+                    <i class="fas fa-chevron-right nb-suite-pill-cue" aria-hidden="true"></i>
                 </button>
             </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" data-bs-toggle="pill" data-bs-target="#chap-brand" data-chapter-title="4. Your Brand, Domain &amp; Website" type="button" role="tab">
-                    <i class="fas fa-globe"></i> 4. Your Brand, Domain &amp; Website
+            <li class="nav-item">
+                <button class="nav-link" data-chapter-target="#chap-brand" data-chapter-title="4. Your Brand, Domain &amp; Website" type="button" aria-haspopup="dialog" aria-controls="suiteChapterModal">
+                    <i class="fas fa-globe" aria-hidden="true"></i>
+                    <span>4. Your Brand, Domain &amp; Website</span>
+                    <i class="fas fa-chevron-right nb-suite-pill-cue" aria-hidden="true"></i>
                 </button>
             </li>
         </ul>
@@ -2831,7 +3268,7 @@
             </div>
         </div>
 
-        <div class="tab-content" id="suiteChaptersContent">
+        <div class="nb-suite-source" id="suiteChaptersContent" hidden aria-hidden="true">
             <!-- CHAPTER 1: POLITE AUTO-CHASING, PAYMENTS & WHATSAPP -->
             <div class="tab-pane fade show active" id="chap-collections" role="tabpanel">
                 <div class="row g-4">
@@ -3183,24 +3620,23 @@
     </div>
 </section>
 
-<!-- 5B. LIVE EMBEDDED ASK NANABILL AI CONCIERGE (LIVING CURSOR-TRACKING BOT + CHAT) -->
-<section id="ask-ai-section" class="section-pad">
-    <div class="container">
-        <div class="text-center">
-            <div class="eyebrow-pill"><span class="live-dot"></span> Live Interactive AI Concierge</div>
-            <h2 class="section-heading">Have a Question? <span style="color: var(--brand-gold);">Ask NanaBill AI Live.</span></h2>
-            <p class="section-sub">
-                Ask anything about NanaBill, Wolvatarr's custom web architecture, pricing, multi-branch stock control, or real-world accounting—backed by proprietary intelligence trained for serious business.
-            </p>
+<!-- 5B. LIVE ASK NANABILL AI CONCIERGE MODAL (OPENS FROM NAV, DRAWER, OR FLOATING BUTTON) -->
+<div id="nbAiModal" class="nb-ai-modal" role="dialog" aria-modal="true" aria-labelledby="nbAiModalTitle" aria-hidden="true">
+    <div class="nb-ai-modal-dialog">
+        <div class="nb-ai-modal-bar">
+            <div class="nb-ai-modal-bar-title">
+                <span class="nav-ai-dot" aria-hidden="true"></span>
+                <span id="nbAiModalTitle">AskNanaBill AI &bull; Live Concierge</span>
+                <span class="nb-ai-modal-bar-sub">&mdash; NanaBill, Pricing, Payroll, Stock &amp; Wolvatarr</span>
+            </div>
+            <button type="button" class="nb-modal-x-btn" id="closeNbAiModalBtn" aria-label="Close Ask NanaBill AI">
+                <i class="fas fa-times" aria-hidden="true"></i>
+            </button>
         </div>
-
-        <div class="row justify-content-center">
-            <div class="col-xl-11">
-                <div class="ai-stage-shell">
-                    <div class="row g-0">
-                        <!-- LEFT: LIVING CYBER-EXECUTIVE BOT + HOLOGRAM CORE -->
-                        <div class="col-lg-5">
-                            <div class="ai-bot-stage" id="aiBotStage">
+        <div class="nb-ai-modal-grid">
+            <!-- LEFT: LIVING CYBER-EXECUTIVE BOT + HOLOGRAM CORE -->
+            <div class="nb-ai-stage-col">
+                <div class="ai-bot-stage" id="aiBotStage">
                                 <div class="ai-bot-grid-bg" aria-hidden="true"></div>
 
                                 <div class="ai-status-chip" id="aiBotStatusChip">
@@ -3241,9 +3677,9 @@
                             </div>
                         </div>
 
-                        <!-- RIGHT: INTERACTIVE CHAT PANEL -->
-                        <div class="col-lg-7">
-                            <div class="ai-chat-panel">
+            <!-- RIGHT: INTERACTIVE CHAT PANEL -->
+            <div class="nb-ai-chat-col">
+                <div class="ai-chat-panel">
                                 <div class="ai-chat-head">
                                     <div class="d-flex align-items-center gap-2">
                                         <img src="{% static 'AskNanaBill_AI.jpg' %}"
@@ -3367,14 +3803,11 @@
                                         <span><strong>AI Disclosure:</strong> AskNanaBill AI can hallucinate or make mistakes. Informational support only — verify critical financial, tax, or legal calls independently. Neither NanaBill nor Wolvatarr assumes liability for AI outputs.</span>
                                     </div>
                                 </div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>
     </div>
-</section>
+</div>
 
 <!-- 6. SERIOUS ANNUAL PRICING (GH₵ 2,000 & GH₵ 3,000 + GH₵ 20 FAST BILL) -->
 <section id="pricing" class="section-pad" style="background: var(--bg-muted);">
@@ -3761,6 +4194,12 @@
     <span class="cedi-top-symbol">₵</span>
 </button>
 
+<button type="button" id="nbAiFloatBtn" class="nb-ai-float-btn" data-nb-open-ai="1" aria-haspopup="dialog" aria-controls="nbAiModal" aria-label="Open Ask NanaBill AI">
+    <span class="nav-ai-dot" aria-hidden="true"></span>
+    <i class="fas fa-robot" aria-hidden="true"></i>
+    <span>Ask AI</span>
+</button>
+
 <a href="https://wa.me/233560708067?text=Hello%20Wolvatarr%2C%20I%20would%20like%20help%20activating%20an%20annual%20license%20and%20setup%20for%20NanaBill."
    target="_blank"
    rel="noopener noreferrer"
@@ -3868,7 +4307,7 @@
         });
     })();
 
-    /* --- MOBILE SUITE CHAPTER MODAL (OPENS ON PILL TAP ON MOBILE SCREENS) --- */
+    /* --- SUITE CHAPTER MODAL (OPENS ON PILL CLICK/TAP ACROSS ALL SCREENS) --- */
     (function() {
         const pillsWrap = document.getElementById('suiteChapters');
         const modalEl = document.getElementById('suiteChapterModal');
@@ -3878,6 +4317,22 @@
         const closeFooterBtn = document.getElementById('closeSuiteModalFooterBtn');
         const trialCtaBtn = document.getElementById('suiteModalTrialCta');
         if (!pillsWrap || !modalEl || !modalTitleEl || !modalBodyEl) return;
+
+        const pillButtons = pillsWrap.querySelectorAll('.nav-link');
+        let lastTriggerBtn = null;
+        let skipFocusRestore = false;
+
+        function clearActivePills() {
+            pillButtons.forEach(b => b.classList.remove('active'));
+        }
+
+        function handleModalClosed() {
+            clearActivePills();
+            if (!skipFocusRestore && lastTriggerBtn) {
+                lastTriggerBtn.focus({ preventScroll: true });
+            }
+            skipFocusRestore = false;
+        }
 
         function closeSuiteModal() {
             if (window.bootstrap?.Modal) {
@@ -3893,26 +4348,43 @@
             document.body.classList.remove('modal-open');
             document.body.style.overflow = '';
             document.querySelectorAll('.modal-backdrop').forEach(b => b.remove());
+            handleModalClosed();
         }
+
+        modalEl.addEventListener('hidden.bs.modal', handleModalClosed);
+        modalEl.addEventListener('click', function(e) {
+            if (e.target === modalEl && !window.bootstrap?.Modal) {
+                closeSuiteModal();
+            }
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && modalEl.classList.contains('show') && !window.bootstrap?.Modal) {
+                closeSuiteModal();
+            }
+        });
 
         closeXBtn?.addEventListener('click', closeSuiteModal);
         closeFooterBtn?.addEventListener('click', closeSuiteModal);
         trialCtaBtn?.addEventListener('click', function(e) {
             e.preventDefault();
+            skipFocusRestore = true;
             closeSuiteModal();
             setTimeout(() => {
                 document.getElementById('trial-setup')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }, 220);
         });
 
-        pillsWrap.querySelectorAll('.nav-link').forEach(btn => {
+        pillButtons.forEach(btn => {
             btn.addEventListener('click', function() {
-                if (window.innerWidth >= 992) return;
-                const targetSel = this.getAttribute('data-bs-target');
+                const targetSel = this.getAttribute('data-chapter-target');
                 const pane = targetSel ? document.querySelector(targetSel) : null;
                 if (!pane) return;
 
-                modalTitleEl.textContent = (this.textContent || '').trim();
+                clearActivePills();
+                this.classList.add('active');
+                lastTriggerBtn = this;
+
+                modalTitleEl.textContent = (this.getAttribute('data-chapter-title') || this.textContent || '').trim();
                 modalBodyEl.textContent = '';
 
                 pane.querySelectorAll('.surface-card').forEach(card => {
@@ -3932,24 +4404,23 @@
                     }
                     if (titleText) {
                         const h = document.createElement('h6');
-                        h.className = 'fw-bold mb-1';
+                        h.className = 'nb-modal-feature-title';
                         h.textContent = titleText;
                         itemBox.appendChild(h);
                     }
                     if (descText) {
                         const p = document.createElement('p');
-                        p.className = 'small mb-0';
-                        p.style.color = 'var(--text-secondary)';
-                        p.style.lineHeight = '1.6';
+                        p.className = 'nb-modal-feature-desc';
                         p.textContent = descText;
                         itemBox.appendChild(p);
                     }
                     if (chipEl) {
-                        chipEl.style.marginTop = '0.65rem';
                         itemBox.appendChild(chipEl);
                     }
                     modalBodyEl.appendChild(itemBox);
                 });
+
+                modalBodyEl.scrollTop = 0;
 
                 if (window.bootstrap?.Modal) {
                     window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
@@ -4178,14 +4649,65 @@
         syncSetupFeeDisplay();
     })();
 
-    /* --- LIVING AI BOT (3D SPRING CURSOR TRACKING + REACTIVE MOODS) & PUBLIC CONCIERGE CHAT --- */
-    window.focusLandingAiChat = function() {
-        setTimeout(() => {
-            document.getElementById('landingAiInput')?.focus({ preventScroll: true });
-        }, 550);
-    };
-
+    /* --- ASK NANABILL AI MODAL CONTROLLER --- */
     (function() {
+        const aiModal = document.getElementById('nbAiModal');
+        const closeBtn = document.getElementById('closeNbAiModalBtn');
+        let lastAiTrigger = null;
+
+        window.isLandingAiModalOpen = function() {
+            return Boolean(aiModal && aiModal.classList.contains('is-open'));
+        };
+
+        window.openLandingAiModal = function(e) {
+            if (e && typeof e.preventDefault === 'function') e.preventDefault();
+            if (!aiModal) return;
+
+            lastAiTrigger = (e && e.currentTarget) ? e.currentTarget : document.activeElement;
+
+            const drawer = document.getElementById('mobileNavDrawer');
+            if (drawer && drawer.classList.contains('is-open')) {
+                document.getElementById('closeMobileNavBtn')?.click();
+            }
+
+            aiModal.classList.add('is-open');
+            aiModal.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('modal-open');
+            document.body.style.overflow = 'hidden';
+            aiModal.dispatchEvent(new CustomEvent('nb:aimodal:open'));
+
+            setTimeout(() => {
+                document.getElementById('landingAiInput')?.focus({ preventScroll: true });
+            }, 220);
+        };
+
+        window.closeLandingAiModal = function(skipFocusRestore = false) {
+            if (!aiModal || !aiModal.classList.contains('is-open')) return;
+            aiModal.classList.remove('is-open');
+            aiModal.setAttribute('aria-hidden', 'true');
+            aiModal.dispatchEvent(new CustomEvent('nb:aimodal:close'));
+
+            const suiteOpen = document.getElementById('suiteChapterModal')?.classList.contains('show');
+            if (!suiteOpen) {
+                document.body.classList.remove('modal-open');
+                document.body.style.overflow = '';
+            }
+            if (!skipFocusRestore && lastAiTrigger && typeof lastAiTrigger.focus === 'function') {
+                lastAiTrigger.focus({ preventScroll: true });
+            }
+        };
+
+        window.focusLandingAiChat = window.openLandingAiModal;
+
+        document.querySelectorAll('[data-nb-open-ai="1"]').forEach(btn => {
+            btn.addEventListener('click', window.openLandingAiModal);
+        });
+        closeBtn?.addEventListener('click', () => window.closeLandingAiModal(false));
+    })();
+
+    /* --- LIVING AI BOT (3D SPRING CURSOR TRACKING + REACTIVE MOODS) & PUBLIC CONCIERGE CHAT --- */
+    (function() {
+        const aiModalEl = document.getElementById('nbAiModal');
         const stage = document.getElementById('aiBotStage');
         const head = document.getElementById('aiBotHead');
         const coreEmblem = document.getElementById('aiCoreEmblem');
@@ -4198,6 +4720,7 @@
         const resetBtn = document.getElementById('landingAiResetBtn');
         if (!stage || !form || !input || !stream) return;
 
+        const isAiModalOpen = () => Boolean(window.isLandingAiModalOpen && window.isLandingAiModalOpen());
         const aiLoadedAt = Date.now();
         let chatHistory = [];
         let isBusy = false;
@@ -4217,12 +4740,13 @@
             if (statusText && label) statusText.textContent = label;
         }
 
-        // Smooth 3D Cursor Tracking with Spring Interpolation (Desktop)
-        let targetX = 0, targetY = 0, curX = 0, curY = 0;
+        // Smooth 3D Cursor Tracking with Spring Interpolation (runs only while modal is open)
+        let targetX = 0, targetY = 0, curX = 0, curY = 0, poseRafId = null;
         const canTrackPointer = window.matchMedia('(pointer: fine)').matches;
 
         if (canTrackPointer && head) {
             window.addEventListener('pointermove', (e) => {
+                if (!isAiModalOpen()) return;
                 const rect = stage.getBoundingClientRect();
                 const cx = rect.left + rect.width / 2;
                 const cy = rect.top + rect.height / 2;
@@ -4232,18 +4756,27 @@
                 targetY = ny;
             }, { passive: true });
 
-            function animateBotPose() {
-                curX += (targetX - curX) * 0.1;
-                curY += (targetY - curY) * 0.1;
-                const rotY = (curX * 14).toFixed(2);
-                const rotX = (-curY * 11).toFixed(2);
-                const coreX = (curX * 6).toFixed(2);
-                const coreY = (curY * 5).toFixed(2);
-                head.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
-                if (coreEmblem) coreEmblem.style.transform = `translate3d(${coreX}px, ${coreY}px, 0)`;
-                requestAnimationFrame(animateBotPose);
+            function startBotPoseLoop() {
+                if (poseRafId) return;
+                function animateBotPose() {
+                    if (!isAiModalOpen()) {
+                        poseRafId = null;
+                        return;
+                    }
+                    curX += (targetX - curX) * 0.1;
+                    curY += (targetY - curY) * 0.1;
+                    const rotY = (curX * 14).toFixed(2);
+                    const rotX = (-curY * 11).toFixed(2);
+                    const coreX = (curX * 6).toFixed(2);
+                    const coreY = (curY * 5).toFixed(2);
+                    head.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+                    if (coreEmblem) coreEmblem.style.transform = `translate3d(${coreX}px, ${coreY}px, 0)`;
+                    poseRafId = requestAnimationFrame(animateBotPose);
+                }
+                poseRafId = requestAnimationFrame(animateBotPose);
             }
-            requestAnimationFrame(animateBotPose);
+
+            aiModalEl?.addEventListener('nb:aimodal:open', startBotPoseLoop);
         }
 
         input.addEventListener('input', () => {
@@ -4513,6 +5046,7 @@
                     planBtn.addEventListener('click', (e) => {
                         e.preventDefault();
                         endLiveVoiceCall();
+                        window.closeLandingAiModal?.(true);
                         window.selectPlanAndScroll(chosenPlan);
                     });
                     targetEl.appendChild(planBtn);
@@ -4568,6 +5102,7 @@
                             a.addEventListener('click', (e) => {
                                 e.preventDefault();
                                 endLiveVoiceCall();
+                                window.closeLandingAiModal?.(true);
                                 document.querySelector(href)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                             });
                         }
@@ -5065,6 +5600,7 @@
                 cta.textContent = 'Request Annual License →';
                 cta.addEventListener('click', () => {
                     endLiveVoiceCall();
+                    window.closeLandingAiModal?.(true);
                     window.selectPlanAndScroll(options.suggestedPlan || 'Individual License — 6 Logins (₵2,000/yr)');
                 });
                 row.appendChild(cta);
@@ -5350,6 +5886,7 @@
         });
 
         stopVoiceBarBtn?.addEventListener('click', endLiveVoiceCall);
+        aiModalEl?.addEventListener('nb:aimodal:close', endLiveVoiceCall);
 
         async function sendQuestion(rawQ, opts = {}) {
             const fileToSend = pendingFile;
@@ -5423,7 +5960,7 @@
                         modePill.appendChild(document.createTextNode(' ' + cleanBadgeLabel));
                     }
 
-                    const shouldAutoSpeak = Boolean(opts.fromVoice || voiceCallActive || autoVoiceEnabled);
+                    const shouldAutoSpeak = Boolean((opts.fromVoice || voiceCallActive || autoVoiceEnabled) && isAiModalOpen());
                     chatHistory.push({ role: 'user', text: q });
                     chatHistory.push({ role: 'assistant', text: data.answer });
 
@@ -5514,7 +6051,7 @@
             } finally {
                 isBusy = false;
                 sendBtn.disabled = false;
-                if (!voiceCallActive) input.focus();
+                if (!voiceCallActive && isAiModalOpen()) input.focus();
             }
         }
 
