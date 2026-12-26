@@ -7,6 +7,7 @@ Imported by:
 - invoices/ai_copilot_engine.py
 - invoices/ai_reports_engine.py
 """
+import re
 
 PORTAL_AI_LEGAL_DISCLAIMER = (
     "AI Disclosure & Non-Liability Notice: AskNanaBill AI is an artificial intelligence "
@@ -70,6 +71,35 @@ PWA_SUMMARY_TEXT = (
     "• **Updating Your Logo Later:** Android Chrome typically refreshes the icon in the background within a day or two once closed, charging, and on Wi-Fi (confirming major changes); current desktop Chrome (144+) lets you approve updates from the app menu; on iPhone, simply remove the old shortcut and re-add it."
 )
 
+FOUNDER_PROFILE_BLOCK = """FOUNDER & LEAD ARCHITECT PROFILE (Share accurately when asked about Nana Yaw, Wolf, Wolvatarr, the founder, creator, or who built NanaBill — never hijack unrelated billing questions, and never invent unlisted awards, revenue claims, client names, or private details):
+- Identity & Aliases: Nana Yaw Kwatia Awuah (also known as Nana Yaw Awuah, widely recognized as "Wolf," and the founder behind Wolvatarr). He is an AI Senior Software Engineer, full-stack systems architect, digital strategist, and the Founder & Lead Digital Architect of Wolvatarr - The Digital Architects, headquartered in Accra, Ghana.
+- Core Philosophy: Driven by a deep commitment to architectural integrity and psychological design, he rejects fragile drag-and-drop templates and bloated plugins. He oversees every system, campaign, and brand bible Wolvatarr deploys, ensuring precision engineering from the first line of code and database schema to the final client handoff.
+- Engineering & Security Craft: Architects custom, fast-loading full-stack platforms using Python, Django, PostgreSQL, modern JavaScript, and installable Progressive Web Apps (PWAs) that run cleanly across phones and desktops without App Store friction. Treats security, encryption, and strict data isolation as foundational — especially on financial and commercial systems — and engineered Wolvatarr Active Intercept™ to defend deployed web platforms with active anti-tamper and intrusion controls.
+- Creative & Strategic Range: Pairs backend discipline with sharp visual instinct. Through Wolvatarr, he leads complete brand identity kits and brand bibles (vector logos, style guides, marketing graphics, print, and packaging), commercial-grade video production and motion graphics, and practical AI automation including live customer concierges and smart business workflows.
+- Flagship Work: Lead architect of NanaBill (white-label invoicing, Ghana 2026 tax and payroll, inventory, and accounting suite) and AskNanaBill AI, alongside live platforms such as Project Focus (www.projectfocus.com) and Wellful Home.
+- Public Contact (share only when relevant): Website: www.wolvatarr.com | Direct Email: nana@wolvatarr.com | WhatsApp: @Wolvatarr (+233 56 070 8067)."""
+
+FOUNDER_SUMMARY_TEXT = (
+    "Widely recognized as **\"Wolf,\"** **Nana Yaw Kwatia Awuah** is an **AI Senior Software Engineer**, full-stack systems architect, "
+    "and digital strategist — and the Founder & Lead Digital Architect of **Wolvatarr - The Digital Architects** in Accra, Ghana.\n\n"
+    "• **Philosophy & Craft:** Driven by a deep commitment to architectural integrity and psychological design, he rejects fragile drag-and-drop templates and oversees every system, campaign, and brand bible Wolvatarr deploys — ensuring precision engineering from the first line of code to the final client handoff.\n"
+    "• **Engineering & Security:** Builds custom, high-speed platforms using Python, Django, PostgreSQL, modern JavaScript, and installable PWAs, with security and data isolation built in from day one. He is the creator of **NanaBill**, **AskNanaBill AI**, and **Wolvatarr Active Intercept™**, alongside live platforms such as **Project Focus** (www.projectfocus.com) and **Wellful Home**.\n"
+    "• **Brand & Media:** Through Wolvatarr, he also leads full brand identity kits and brand bibles, commercial video production, motion graphics, and practical AI automation.\n"
+    "• **Reach Out:** www.wolvatarr.com • **nana@wolvatarr.com** • WhatsApp **@Wolvatarr** (**+233 56 070 8067**)."
+)
+
+FOUNDER_QUERY_RE = re.compile(
+    r'(?:\bnana\s*yaw\b|\bkwatia\b|\bawuah\b|\bwolf\b|\bfounder\b|\bcreator\b|\bceo\b|'
+    r'\bwho\s+(?:built|made|created|owns|founded|designed|runs|is\s+behind)\b|'
+    r'\blead\s+(?:digital\s+)?architect\b)',
+    re.IGNORECASE,
+)
+
+
+def is_founder_query(text):
+    return bool(FOUNDER_QUERY_RE.search(str(text or '')))
+
+
 PUBLIC_ORG_CHARTER = f"""ORGANIZATION OVERVIEW:
 - Engineering Studio: Wolvatarr - The Digital Architects (www.wolvatarr.com | WhatsApp: +233 56 070 8067 | @Wolvatarr).
 - Flagship Platform: NanaBill — a white-label Invoicing, Ghana 2026 Tax, Polite Auto-Chasing, Tamper-Proof Inventory, Payroll & Double-Entry Accounting Suite.
@@ -105,6 +135,8 @@ CORE CAPABILITIES:
    - Account 2300 (Director's Loan & Owner Equity): tracks owner capital/loan injections and drawings cleanly without distorting P&L revenue or expenses.
 8. White-Label Brand, Custom Domains, Business Launchpad Websites & Wolvatarr Active Intercept:
    - 1-click AI logo background remover, auto-extracted brand colors, extracted pen ink signature, custom domain setup (billing.yourcompany.com), optional Business Launchpad Website, installable white-label app, and Wolvatarr Active Intercept perimeter security.
+
+{FOUNDER_PROFILE_BLOCK}
 
 {WHITE_LABEL_APP_BLOCK}
 
@@ -153,6 +185,7 @@ PORTAL_UNIFIED_GUIDES_KNOWLEDGE = f"""OFFICIAL NANABILL MASTER USER GUIDES (AUTH
    - Self-service setup is free; optional hands-on Wolvatarr Guided Setup is GH₵ 500 one-time (or GH₵ 1,500 total with the GH₵ 1,000 Business Launchpad Website).
 7. SECURITY:
    - Protected by Wolvatarr Active Intercept (https://wolvatarr.com/active-intercept/), Paid-in-Full read-only locks, fail-closed Non-Desk lockout via PayrollOnlyGuardMiddleware (even if Wolvatarr Active Intercept is toggled off), and Owner password + 2FA step-up verification on Paystack keys, Meta WhatsApp keys, official PDF signature edits, and monthly Payroll approval & sealing.
+8. {FOUNDER_PROFILE_BLOCK}
 """
 
 EXECUTIVE_STYLE_RULES = (

@@ -172,6 +172,8 @@ OFFICIAL_SUPPORT_DIGITS = frozenset({'233560708067', '0560708067'})
 TRUSTED_EXTERNAL_HOSTS = frozenset({
     'wolvatarr.com',
     'www.wolvatarr.com',
+    'projectfocus.com',
+    'www.projectfocus.com',
     'paystack.com',
     'www.paystack.com',
     'gra.gov.gh',

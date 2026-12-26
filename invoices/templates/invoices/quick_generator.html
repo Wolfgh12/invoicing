@@ -1587,7 +1587,7 @@
             <a href="{% url 'quick_generator' %}" class="qg-nav-anchor is-active">
                 <i class="fas fa-bolt" style="margin-right: 4px;"></i>GH&#8373; 20 Fast Bill
             </a>
-            <a href="{% url 'landing' %}#ask-ai-section" class="qg-nav-ai-pill" data-open-qg-ai="1" role="button" aria-haspopup="dialog">
+            <a href="{% url 'landing' %}" class="qg-nav-ai-pill" data-open-qg-ai="1" role="button" aria-haspopup="dialog">
                 <span class="qg-nav-ai-dot"></span>
                 <span>Ask AI</span>
             </a>
@@ -1628,7 +1628,7 @@
         <a href="{% url 'landing' %}#headaches" class="qg-drawer-link"><span><i class="fas fa-bolt" style="color: #f3d478; margin-right: 8px;"></i>Why Switch</span><i class="fas fa-chevron-right" style="font-size: 0.72rem; opacity: 0.6;"></i></a>
         <a href="{% url 'landing' %}#suite" class="qg-drawer-link"><span><i class="fas fa-layer-group" style="color: #f3d478; margin-right: 8px;"></i>Everything Inside</span><i class="fas fa-chevron-right" style="font-size: 0.72rem; opacity: 0.6;"></i></a>
         <a href="{% url 'quick_generator' %}" class="qg-drawer-link is-active"><span><i class="fas fa-file-invoice-dollar" style="color: #f3d478; margin-right: 8px;"></i>GH&#8373; 20 Fast Bill</span><i class="fas fa-chevron-right" style="font-size: 0.72rem; color: #f3d478;"></i></a>
-        <a href="{% url 'landing' %}#ask-ai-section" class="qg-drawer-link" data-open-qg-ai="1" role="button" aria-haspopup="dialog" style="border-color: rgba(212, 175, 55, 0.5); background: rgba(212, 175, 55, 0.14);"><span><i class="fas fa-robot" style="color: #34d399; margin-right: 8px;"></i>Ask NanaBill AI (Live)</span><i class="fas fa-chevron-right" style="font-size: 0.72rem; color: #f7e29c;"></i></a>
+        <a href="{% url 'landing' %}" class="qg-drawer-link" data-open-qg-ai="1" role="button" aria-haspopup="dialog" style="border-color: rgba(212, 175, 55, 0.5); background: rgba(212, 175, 55, 0.14);"><span><i class="fas fa-robot" style="color: #34d399; margin-right: 8px;"></i>Ask NanaBill AI (Live)</span><i class="fas fa-chevron-right" style="font-size: 0.72rem; color: #f7e29c;"></i></a>
         <a href="{% url 'landing' %}#pricing" class="qg-drawer-link"><span><i class="fas fa-tags" style="color: #f3d478; margin-right: 8px;"></i>Pricing (₵2k / ₵3k)</span><i class="fas fa-chevron-right" style="font-size: 0.72rem; opacity: 0.6;"></i></a>
         <a href="{% url 'landing' %}#trial-setup" class="qg-drawer-link"><span><i class="fas fa-rocket" style="color: #f3d478; margin-right: 8px;"></i>Annual Setup</span><i class="fas fa-chevron-right" style="font-size: 0.72rem; opacity: 0.6;"></i></a>
         <a href="{% url 'landing' %}#faq" class="qg-drawer-link"><span><i class="fas fa-circle-question" style="color: #f3d478; margin-right: 8px;"></i>FAQ</span><i class="fas fa-chevron-right" style="font-size: 0.72rem; opacity: 0.6;"></i></a>
@@ -2012,14 +2012,14 @@
             </div>
 
             <div class="qg-ai-stage-foot">
-                <div class="qg-ai-stage-title">AskNanaBill <span style="color: #f3d478;">Organization AI</span></div>
+                <div class="qg-ai-stage-title">AskNanaBill <span style="color: #f3d478;">Fast Bill Assistant</span></div>
                 <p class="qg-ai-stage-desc">
-                    Engineered by Wolvatarr to answer questions on the GH&#8373; 20 Fast Generator, annual licensing, Ghana 2026 VAT &amp; payroll, inventory, and business strategy.
+                    Here first to help you finish your GH&#8373; {{ quick_price_ghs }} Fast Invoice or Receipt — from logo colors, VAT, and signatures to free preview and PDF unlock. Also open to any NanaBill, Wolvatarr, or business question.
                 </p>
                 <div class="qg-ai-stage-tags">
-                    <span class="qg-ai-stage-tag" style="background: rgba(214, 163, 41, 0.16); color: #f7e29c; border: 1px solid rgba(214, 163, 41, 0.4);">NanaBill Suite</span>
-                    <span class="qg-ai-stage-tag" style="background: rgba(52, 211, 153, 0.14); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.35);">Wolvatarr Web</span>
-                    <span class="qg-ai-stage-tag" style="background: rgba(255, 255, 255, 0.08); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.18);">Business Strategy</span>
+                    <span class="qg-ai-stage-tag" style="background: rgba(214, 163, 41, 0.16); color: #f7e29c; border: 1px solid rgba(214, 163, 41, 0.4);">Fast Bill Priority</span>
+                    <span class="qg-ai-stage-tag" style="background: rgba(52, 211, 153, 0.14); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.35);">NanaBill Suite</span>
+                    <span class="qg-ai-stage-tag" style="background: rgba(255, 255, 255, 0.08); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.18);">Ask Anything</span>
                 </div>
             </div>
         </div>
@@ -2037,7 +2037,7 @@
                             <span class="qg-ai-head-name" id="qgAiModalTitle">AskNanaBill AI</span>
                             <span class="qg-ai-mode-pill" id="qgAiModePill"><i class="fas fa-bolt"></i> Wolvatarr Core &bull; Live</span>
                         </div>
-                        <span class="qg-ai-head-sub">Executive strategist &bull; NanaBill, Wolvatarr &amp; Business Q&amp;A</span>
+                        <span class="qg-ai-head-sub">Fast Bill Guide &bull; Plus NanaBill, Wolvatarr &amp; General Q&amp;A</span>
                     </div>
                 </div>
 
@@ -2067,7 +2067,7 @@
 
             <div class="qg-ai-stream" id="qgAiStream" role="log" aria-live="polite">
                 <div class="qg-ai-msg-row is-bot">
-                    <div class="qg-ai-msg-bubble">Hello! I'm AskNanaBill AI. Ask me about the GH&#8373; {{ quick_price_ghs }} Fast Invoice &amp; Receipt Generator, how to compare our GH&#8373; 2,000 / GH&#8373; 3,000 annual licenses, Guided Setup (GH&#8373; 500) &amp; the Business Launchpad Website (GH&#8373; 1,000 add-on), Ghana 2026 VAT, or PAYE &amp; SSNIT payroll.</div>
+                    <div class="qg-ai-msg-bubble">Hello! I'm AskNanaBill AI — here first to help you build and download your <strong>GH&#8373; {{ quick_price_ghs }} Fast Invoice or Receipt</strong> (logo auto-colors, line items, VAT, signature placement, free watermarked preview, and clean PDF unlock). Ask me anything about this form — or feel free to ask about NanaBill, Wolvatarr, or any general business question.</div>
                     <div class="qg-ai-disclaimer" role="note">
                         <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
                         <span><strong>AI Notice — Can Hallucinate:</strong> AskNanaBill AI is artificial intelligence and can make mistakes. Always verify important pricing, accounting, tax, or legal details independently; neither NanaBill nor Wolvatarr is liable for decisions made from AI outputs.</span>
@@ -2075,10 +2075,10 @@
                 </div>
 
                 <div class="qg-ai-starters" id="qgAiStarters">
-                    <button type="button" class="qg-ai-chip" data-q="What is included in the GH₵ 20 Fast Invoice & Receipt Generator versus an annual plan?">GH&#8373; 20 Fast Bill vs Annual?</button>
-                    <button type="button" class="qg-ai-chip" data-q="How much is Guided Setup and the Business Launchpad Website, and what happens if I stop paying?">Setup &amp; Website Fees?</button>
-                    <button type="button" class="qg-ai-chip" data-q="Can clients pay in installments via MTN MoMo?">MoMo Installments?</button>
-                    <button type="button" class="qg-ai-chip" data-q="How does NanaBill handle Ghana 2026 VAT Act 1151 and PAYE/SSNIT payroll?">2026 VAT &amp; Payroll?</button>
+                    <button type="button" class="qg-ai-chip" data-q="How does the GH₵ {{ quick_price_ghs }} Fast Bill work step by step?">How Fast Bill Works?</button>
+                    <button type="button" class="qg-ai-chip" data-q="What is the difference between the A4 Invoice and A5 Receipt here, and how does the stamp work?">A4 Invoice vs A5 Receipt?</button>
+                    <button type="button" class="qg-ai-chip" data-q="How do logo color extraction, Ghana 2026 VAT, and the signature positioner work?">Logo, VAT &amp; Signature?</button>
+                    <button type="button" class="qg-ai-chip" data-q="How do I preview for free, download my clean PDF after paying GH₵ {{ quick_price_ghs }}, and what if payment is cancelled?">Preview &amp; Download Help?</button>
                 </div>
             </div>
 
@@ -2132,7 +2132,7 @@
                         <input type="text"
                                id="qgAiInput"
                                class="qg-ai-input"
-                               placeholder="Ask anything, upload a file, or tap Talk Live..."
+                               placeholder="Ask about this GH₵ {{ quick_price_ghs }} Fast Bill — or anything else..."
                                maxlength="600">
                         <button type="button" id="qgAiVoiceCallBtn" class="qg-ai-mic-btn"
                                 title="Start Two-Way Hands-Free Voice Chat"
@@ -2726,14 +2726,6 @@
             });
         });
         closeBtn?.addEventListener('click', closeAiModal);
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) closeAiModal();
-        });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && modal.classList.contains('is-open')) {
-                closeAiModal();
-            }
-        });
 
         stream.addEventListener('scroll', () => {
             userScrolledUpStream = (stream.scrollHeight - stream.scrollTop - stream.clientHeight) > 95;
@@ -3504,6 +3496,7 @@
                 const csrf = aiForm.querySelector('input[name="csrfmiddlewaretoken"]')?.value || '';
                 const fd = new FormData();
                 fd.append('question', q);
+                fd.append('page_context', 'fast_invoice');
                 fd.append('history', JSON.stringify(chatHistory.slice(-8)));
                 fd.append('loaded_at', String(aiLoadedAt));
                 fd.append('company_fax', document.getElementById('qgAiHpFax')?.value || '');

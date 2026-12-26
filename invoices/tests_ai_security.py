@@ -292,7 +292,7 @@ class AiEngineIntegrationSecurityTests(SimpleTestCase):
         )
         captured = {}
 
-        def _fake_gemini(question, history, web_context='', web_sources=None, attachment=None, deadline=None, fence=None):
+        def _fake_gemini(question, history, web_context='', web_sources=None, attachment=None, deadline=None, fence=None, page_context='landing'):
             captured['extracted'] = (attachment or {}).get('extracted_text', '')
             return 'The quote is for Cement totaling GHS 400.', 'gemini:mock'
 

@@ -46,11 +46,13 @@ from .ai_guard import (
 )
 from .ai_knowledge import (
     EXECUTIVE_STYLE_RULES,
+    FOUNDER_SUMMARY_TEXT,
     PORTAL_AI_LEGAL_DISCLAIMER as AI_LEGAL_DISCLAIMER,
     PORTAL_NAVIGATION_MAP as NANABILL_PORTAL_NAVIGATION_MAP,
     PORTAL_UNIFIED_GUIDES_KNOWLEDGE as NANABILL_UNIFIED_GUIDES_KNOWLEDGE,
     PRICING_SUMMARY_TEXT,
     PWA_SUMMARY_TEXT,
+    is_founder_query,
 )
 from .licensing import (
     scope_queryset_by_workspace,
@@ -2222,6 +2224,8 @@ def _fetch_portal_external_grounding(question):
     or vault data externally). Returns (web_context_text, verified_sources_list).
     """
     ql = str(question or '').lower()
+    if is_founder_query(ql):
+        return "", []
     external_cues = (
         'gra', 'vat', 'act 1151', 'act 1178', 'act 766', 'paye', 'ssnit', 'tier 1', 'tier 2', 'tier 3',
         'payroll', 'salary', 'salaries', 'pension', 'nhil', 'getfund', 'tax', 'withholding', 'bank of ghana',
@@ -2572,6 +2576,9 @@ def _answer_with_sovereign_cfo_engine(
 
     if any(k in ql for k in ('free trial', '30-day', '30 day', 'pricing', 'how much', 'fast bill', 'fast invoice', 'quick invoice', 'launchpad', 'setup fee', 'guided setup', 'stop paying', 'lose access')):
         return PRICING_SUMMARY_TEXT
+
+    if is_founder_query(ql):
+        return FOUNDER_SUMMARY_TEXT
 
     if any(k in ql for k in ('non-desk', 'non desk', 'desk staff', 'payroll-only', 'payroll only', 'needs team link', 'unlinked', 'view all employees', '10 per page', 'ghost worker')):
         return (

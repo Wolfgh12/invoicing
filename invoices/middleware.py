@@ -60,24 +60,7 @@ def _get_wai_brand_name(request=None):
     except Exception:
         pass
 
-    cached = cache.get('wai_brand_name_v1')
-    if cached:
-        return str(cached)
-    brand = 'NanaBill'
-    try:
-        from invoices.models import SystemConfiguration
-
-        name = (
-            SystemConfiguration.objects.order_by('id')
-            .values_list('institution_name', flat=True)
-            .first()
-        )
-        if name and name.strip():
-            brand = name.strip()
-    except Exception:
-        brand = 'NanaBill'
-    cache.set('wai_brand_name_v1', brand, timeout=300)
-    return brand
+    return 'NanaBill'
 
 
 _WAI_JS_MEM_CACHE = {'path': None, 'mtime': None, 'code': None}
@@ -174,6 +157,7 @@ class WolvatarrActiveInterceptMiddleware:
 
     WEBHOOK_PREFIXES = (
         '/webhooks/paystack/',
+        '/webhooks/paystack-approve/',
         '/webhooks/whatsapp/',
     )
 

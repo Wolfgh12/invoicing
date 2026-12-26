@@ -46,8 +46,10 @@ from .ai_guard import (
 )
 from .ai_knowledge import (
     EXECUTIVE_STYLE_RULES,
+    FOUNDER_SUMMARY_TEXT,
     PRICING_SUMMARY_TEXT,
     PWA_SUMMARY_TEXT,
+    is_founder_query,
 )
 from .models import (
     AccountingPeriodLock,
@@ -1141,6 +1143,9 @@ def _answer_page_copilot_locally(question, page_context, snapshot, config, histo
 
     if any(k in ql for k in ('free trial', '30-day', '30 day', 'pricing', 'how much', 'fast bill', 'fast invoice', 'quick invoice', 'launchpad', 'setup fee', 'guided setup', 'stop paying', 'lose access')):
         return PRICING_SUMMARY_TEXT
+
+    if is_founder_query(ql):
+        return FOUNDER_SUMMARY_TEXT
 
     if page_context not in ('payroll', 'team') and any(k in ql for k in ('non-desk', 'non desk', 'desk staff', 'payroll-only', 'payroll only', 'needs team link', 'unlinked', 'view all employees')):
         return (
